@@ -132,6 +132,8 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
         checking = !1,
         fallbackTimer = 0,
         generating = !1,
+        // 正在进行的生成类型（normal / swipe / regenerate / continue…），读剧情推进结果时用
+        genType = '',
         chatStartFloors = 0,
         pendingCheck = !1,
         pendingTimer = 0,
@@ -573,7 +575,7 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
     async function onEntriesLoaded(payload) {
         if (!(!payload || !Array.isArray(payload.chatLore))) {
             (opening && (await waitOpening()), refreshPersonas());
-            clueOnly() && (await clue.awaitPlotScene().catch((e) => log(`读剧情推进结果出错：${e.message}`)));
+            clueOnly() && (await clue.awaitPlotScene(generating ? genType : '').catch((e) => log(`读剧情推进结果出错：${e.message}`)));
             try {
                 payload.chatLore.push(...virtualEntries({ recordClue: !0 }));
             } catch (error) {
@@ -1496,7 +1498,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
             }, PENDING_MAX_MS)));
     }
     async function onGenerationStarted(type, options2, dryRun) {
-        dryRun || ((generating = !0), clueMode() && (clue.register(), clue.invalidate(), clue.ensureRound(String(type || 'generate'))));
+        dryRun || ((generating = !0), (genType = String(type || 'normal')), clueMode() && (clue.register(), clue.invalidate(), clue.ensureRound(String(type || 'generate'))));
         // 推进在这之后才跑（数据库在 GENERATION_AFTER_COMMANDS 里调用）：先确认它用的是带场景判断的最新复制品
         !dryRun && clueOnly() && (await clue.syncPlotPreset({ force: !0 }).catch((e) => log(`推进预设出错：${e.message}`)));
     }
@@ -1644,7 +1646,10 @@ ${finds.map((d) => `- ${d.text}`).join(`
         if (!(payload && payload.dryRun))
             try {
                 if (isBackgroundRequest(requestToText(payload))) return log('插件自己的后台请求（讨论、整理、导入、检测），不做正文核验');
-                clueMode() ? (clueOnly() && clue.stripPlotSceneFrom(payload), clue.auditFinalRequest(payload)) : auditOutline(payload);
+                // 推进标签（<pi_scene>、<pi_time>）是插件自己的，不交给正文模型：线索模式换回大纲模式后，
+                // 推进预设可能仍是带场景判断的复制品，所以大纲模式也去掉（GPT v0.4.20 审阅 R3）。跑团不动
+                isTrpg(activeProject()) || clue.stripPlotSceneFrom(payload);
+                clueMode() ? clue.auditFinalRequest(payload) : auditOutline(payload);
             } catch (error) {
                 log(`最终请求核验出错：${error.message}`);
             }

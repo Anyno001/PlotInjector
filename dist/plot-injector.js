@@ -1,4 +1,4 @@
-// PlotInjector v0.4.19
+// PlotInjector v0.4.20
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -6329,7 +6329,7 @@ ${brief.join(`
     if (frontier) {
       for (let n of compiled.nodes) {
         let id = n.unit.line ? n.unit.line.id : "";
-        (id === "" || started.has(id) && frontier.has(n)) && discoveryList2(isPlainObject(n.item) ? n.item : {}).forEach((d) => d.fact && facts.add(d.fact));
+        (id === "" || (started.has(id) || frontier.lines && frontier.lines.has(id)) && frontier.has(n)) && discoveryList2(isPlainObject(n.item) ? n.item : {}).forEach((d) => d.fact && facts.add(d.fact));
       }
       return { facts, future: new Set([...all].filter((f) => !facts.has(f))) };
     }
@@ -6361,11 +6361,21 @@ ${brief.join(`
     ], assumedKnows = knowledge.slice((snap2 && snap2.knowledge || []).length), tables = patchClueView(snap2 && snap2.tables, config && config.bindings, {
       facts: new Map([...have].map((id) => [id, "yes"])),
       knows: new Map(assumedKnows.map((k) => [knowKey(k.fact, k.actor), "yes"]))
-    }), sim = computeClueState2(compiled, { ...snap2 || {}, facts, knowledge, tables }, prog, config), added = 0;
-    for (let ns of sim.nodeStates) {
-      if (ns.status === "locked" || out.has(ns.node)) continue;
-      let fresh = gives2(ns.node).filter((f) => !have.has(f));
-      added + fresh.length > cap || (added += fresh.length, out.add(ns.node));
+    }), simSnap = { ...snap2 || {}, facts, knowledge, tables }, sims = [computeClueState2(compiled, simSnap, prog, config), computeClueState2(compiled, simSnap, prog, config, { timeAhead: !0 })], realStarted = startedLines(state) || /* @__PURE__ */ new Set(), byUid = new Map(compiled.nodes.filter((n) => n.uid).map((n) => [n.uid, n])), added = 0, take = (node) => {
+      if (!node || out.has(node)) return !1;
+      let fresh = gives2(node).filter((f) => !have.has(f));
+      return added + fresh.length > cap ? !1 : (added += fresh.length, out.add(node), !0);
+    };
+    out.lines = /* @__PURE__ */ new Set();
+    for (let st10 of [state, ...sims])
+      for (let ls of st10.lineStates || [])
+        !ls.started && ls.state === "可开启" && (ls.entries || []).forEach((uid) => {
+          let n = byUid.get(uid);
+          n && (take(n), out.has(n)) && out.lines.add(ls.line.id);
+        });
+    for (let sim of sims) {
+      for (let ls of sim.lineStates) ls.started && !realStarted.has(ls.line.id) && out.lines.add(ls.line.id);
+      for (let ns of sim.nodeStates) ns.status !== "locked" && take(ns.node);
     }
     return out;
   }
@@ -6866,17 +6876,31 @@ ${guide ? `${guide}
         return ![...refs.facts].some((f) => altFacts.has(f) && !gives2(n).includes(f)) && ![...refs.nodes].some((id) => altIds.has(id) && id !== n.uid);
       });
       if (starts.length < 2) continue;
-      let base = new Set(knownFacts), got2 = obtainable(), required = own.filter((n) => n.required);
-      for (let n of compiled.nodes)
-        (units.indexOf(n.unit) < ui || n.unit.line && n.unit.line !== u.line && n.unit.line.kind === "side") && gives2(n).forEach((f) => got2.has(f) && base.add(f));
-      if (!(units.length && computeClueState2(compiled, snapshot(base), emptyClueProgress2(), cfg).stageStates.get(u.id).entered.v !== TRI2.t))
+      let base = new Set(knownFacts), got2 = obtainable(), required = own.filter((n) => n.required), sideNodes = compiled.nodes.filter((n) => n.unit.line && n.unit.line !== u.line && n.unit.line.kind === "side"), sideLines = new Set(sideNodes.map((n) => n.unit.line.id));
+      for (let n of compiled.nodes) units.indexOf(n.unit) < ui && !sideNodes.includes(n) && gives2(n).forEach((f) => got2.has(f) && base.add(f));
+      let route = (have) => {
+        let lines3 = {};
+        for (let round = 0; round < 8; round++) {
+          let st10 = computeClueState2(compiled, snapshot(have), { ...emptyClueProgress2(), lines: lines3 }, cfg), more = !1;
+          for (let s of st10.lineStates)
+            sideLines.has(s.line.id) && !lines3[s.line.id] && (s.state === "可开启" || s.state === "未触发" && s.cond.v === TRI2.u) && (lines3[s.line.id] = { started: !0 }, more = !0);
+          if (!more) return st10;
+        }
+        return computeClueState2(compiled, snapshot(have), { ...emptyClueProgress2(), lines: lines3 }, cfg);
+      }, entry = new Set(base);
+      for (let round = 0; round < 32; round++) {
+        let st10 = route(entry), before = entry.size;
+        for (let ns of st10.nodeStates) sideNodes.includes(ns.node) && ns.status !== "locked" && gives2(ns.node).forEach((f) => entry.add(f));
+        if (entry.size === before) break;
+      }
+      if (!(units.length && route(entry).stageStates.get(u.id).entered.v !== TRI2.t))
         for (let start of starts) {
-          let allowed = /* @__PURE__ */ new Set([start, ...alts.filter((n) => !starts.includes(n)), ...required]), have = new Set(base), used = [start], state = null;
+          let allowed = /* @__PURE__ */ new Set([start, ...alts.filter((n) => !starts.includes(n)), ...required, ...sideNodes]), have = new Set(entry), used = [start], state = null;
           for (let round = 0; round < 32; round++) {
-            state = computeClueState2(compiled, snapshot(have), emptyClueProgress2(), cfg);
+            state = route(have);
             let before = have.size;
             for (let ns2 of state.nodeStates)
-              allowed.has(ns2.node) && ns2.status !== "locked" && (ns2.node.required || used.includes(ns2.node) || used.push(ns2.node), gives2(ns2.node).forEach((f) => have.add(f)));
+              allowed.has(ns2.node) && ns2.status !== "locked" && (ns2.node.required || sideNodes.includes(ns2.node) || used.includes(ns2.node) || used.push(ns2.node), gives2(ns2.node).forEach((f) => have.add(f)));
             if (have.size === before) break;
           }
           let s = state.stageStates.get(u.id), next = units[ui + 1] && units[ui + 1].line === u.line ? units[ui + 1] : null, ns = next && state.stageStates.get(next.id), tri = (x) => x && x.v, endV = s.done ? TRI2.t : s.entered.v !== TRI2.t ? tri(s.entered) : s.requiredLeft.length ? TRI2.f : tri(s.end), nextV = next ? tri(ns.entered) : TRI2.t, verdict = endV === TRI2.t && nextV === TRI2.t ? "ok" : endV === TRI2.f || endV === TRI2.t && nextV === TRI2.f ? "blocked" : "unknown", why = verdict === "ok" ? "" : endV !== TRI2.t ? `本阶段结束${verdict === "unknown" ? "要看运行时的情况" : "不了"}：${(s.entered.v !== TRI2.t ? s.entered.reasons : s.end.reasons).join("；") || s.requiredLeft.map((n) => n.uid).join("、")}` : `下一阶段${verdict === "unknown" ? "能否进入要看运行时的情况" : "进不去"}：${ns.entered.reasons.join("；")}`, need = verdict === "ok" ? null : endV !== TRI2.t ? s.entered.v !== TRI2.t ? u.clue && u.clue.enter : u.clue && u.clue.end : next && next.clue && next.clue.enter;
@@ -7217,6 +7241,7 @@ ${guide ? `${guide}
         }
         let paths = atom.kind === "time" ? withStarRows([].concat(env.timePath || []).filter(Boolean)) : [atom.path];
         if (!paths.length) return { v: TRI2.u, why: "未绑定故事时间" };
+        if (atom.kind === "time" && env.timeAhead && [">=", ">"].includes(atom.op)) return { v: TRI2.t, why: `（往前看）时间会到 ${atom.value}` };
         let cell = null, misses = [];
         for (let path of paths) {
           let got2 = readCell2(env.tables, path);
@@ -7417,6 +7442,7 @@ ${guide ? `${guide}
       tables: snapshot.tables || {},
       timePath: config.bindings && config.bindings.time && config.bindings.time.路径,
       roundTime: snapshot.roundTime || "",
+      timeAhead: !!opts.timeAhead,
       factOverrides: clueProg.factOverrides || {},
       nodeDone: (uid) => {
         let node = byUid.get(uid);
@@ -8514,16 +8540,21 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       }
       cur !== name && api.switchPlotPreset(name) && d.note(`本聊天的推进预设换成「${name}」`);
     }
-    async function awaitScene() {
-      scene = null, time2 = null;
+    let readFor = /* @__PURE__ */ new WeakMap(), fresh = (msg) => !!msg && readFor.get(msg) === String(msg.mes ?? "");
+    async function awaitScene(type = "") {
       let api = d.api();
-      if (!usable(api) || !current(api).endsWith(PLOT_SUFFIX)) return;
+      if (!usable(api) || !current(api).endsWith(PLOT_SUFFIX)) return scene = null, void (time2 = null);
       let chat = chatMessages(), i = chat.length - 1;
       for (; i >= 0 && chat[i] && chat[i].is_system; ) i--;
-      if (i < 0 || !chat[i] || !chat[i].is_user) return;
+      if (i < 0 || !chat[i]) return scene = null, void (time2 = null);
+      let tailUser = !!chat[i].is_user;
+      if (!tailUser && type !== "swipe" && type !== "continue") return;
+      for (; i >= 0 && !(chat[i] && chat[i].is_user); ) i--;
+      if (scene = null, time2 = null, i < 0) return;
       let msg = chat[i], end = Date.now() + PLOT_WAIT.ms, text3 = plotOutputOf(msg);
-      for (; !text3 && Date.now() < end; ) await new Promise((r) => hostWindow().setTimeout(r, PLOT_WAIT.step)), text3 = plotOutputOf(msg);
+      for (; tailUser && !text3 && Date.now() < end; ) await new Promise((r) => hostWindow().setTimeout(r, PLOT_WAIT.step)), text3 = plotOutputOf(msg);
       if (!text3) return void d.note("本轮没读到剧情推进的结果，场景按填表结果走");
+      if (readFor.has(msg) || readFor.set(msg, String(msg.mes ?? "")), !fresh(msg)) return void d.note("这条用户消息改过，存着的剧情推进结果对应改之前的内容，本轮不用（场景、时间按表格走）");
       let uid = readPlotScene(text3);
       scene = { msg, uid: uid && uid !== PLOT_SCENE_NONE ? uid : "" }, d.note(uid ? `剧情推进判断本轮${scene.uid ? `进入场景${scene.uid}` : "没有进入新场景"}` : "剧情推进的结果里没有场景判断");
       let t = readPlotTime(text3);
@@ -8532,13 +8563,13 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     function roundTime() {
       if (!time2 || d.off && d.off()) return "";
       let chat = chatMessages();
-      for (let i = chat.length - 1; i >= 0; i--) if (chat[i] && chat[i].is_user) return chat[i] === time2.msg ? time2.value : "";
+      for (let i = chat.length - 1; i >= 0; i--) if (chat[i] && chat[i].is_user) return chat[i] === time2.msg && fresh(time2.msg) ? time2.value : "";
       return "";
     }
     function roundScene() {
       if (!scene || !scene.uid || d.off && d.off()) return "";
       let chat = chatMessages();
-      for (let i = chat.length - 1; i >= 0; i--) if (chat[i] && chat[i].is_user) return chat[i] === scene.msg ? scene.uid : "";
+      for (let i = chat.length - 1; i >= 0; i--) if (chat[i] && chat[i].is_user) return chat[i] === scene.msg && fresh(scene.msg) ? scene.uid : "";
       return "";
     }
     return { syncPreset, awaitScene, roundScene, roundTime, clear: () => (scene = null, time2 = null, lastSync = 0) };
@@ -10057,9 +10088,10 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       stripPlotSceneFrom,
       // 读到本轮的时间跳跃时重算（条件要按跳到的时间算）；新开放的场景当轮写进场景目录——
       // 入口只提示目录里有的（填表模型要认得编号），平时目录在填表后才更新
-      awaitPlotScene: async () => {
+      // type：这次生成的类型（右滑、继续时沿用这一轮用户消息上存的推进结果）
+      awaitPlotScene: async (type = "") => {
         let before = roundTimeNow();
-        if (await plot.awaitScene(), roundTimeNow() === before) return;
+        if (await plot.awaitScene(type), roundTimeNow() === before) return;
         invalidate();
         let p = project(), c = p && compute();
         c && c.plan && await writeCatalog(p, c, ticket()).catch((e) => note(`场景目录写入出错：${e.message}`));
@@ -28258,7 +28290,7 @@ ${horrorGuide}` : "",
   function createRuntime({ data, notice, emit, askReason = async () => "" }) {
     let view = hostWindow();
     setIgsView(view);
-    let progress = null, progressFor = "", alignedFrom = null, alignedOutline = null, alignedPersonas = null, checking = !1, fallbackTimer = 0, generating = !1, chatStartFloors = 0, pendingCheck = !1, pendingTimer = 0, opening = !1, openGen = 0, openPromise = Promise.resolve(null), pendingTrigger = null, lastRead = null, listeners = [], stats = {}, logs = [];
+    let progress = null, progressFor = "", alignedFrom = null, alignedOutline = null, alignedPersonas = null, checking = !1, fallbackTimer = 0, generating = !1, genType = "", chatStartFloors = 0, pendingCheck = !1, pendingTimer = 0, opening = !1, openGen = 0, openPromise = Promise.resolve(null), pendingTrigger = null, lastRead = null, listeners = [], stats = {}, logs = [];
     function log(text3) {
       logs.push({ at: Date.now(), text: text3 }), logs.length > LOG_MAX2 && logs.shift();
     }
@@ -28566,7 +28598,7 @@ ${horrorGuide}` : "",
     }
     async function onEntriesLoaded(payload) {
       if (!(!payload || !Array.isArray(payload.chatLore))) {
-        opening && await waitOpening(), refreshPersonas(), clueOnly() && await clue.awaitPlotScene().catch((e) => log(`读剧情推进结果出错：${e.message}`));
+        opening && await waitOpening(), refreshPersonas(), clueOnly() && await clue.awaitPlotScene(generating ? genType : "").catch((e) => log(`读剧情推进结果出错：${e.message}`));
         try {
           payload.chatLore.push(...virtualEntries({ recordClue: !0 }));
         } catch (error) {
@@ -29273,7 +29305,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
       }, PENDING_MAX_MS));
     }
     async function onGenerationStarted(type, options2, dryRun) {
-      dryRun || (generating = !0, clueMode() && (clue.register(), clue.invalidate(), clue.ensureRound(String(type || "generate")))), !dryRun && clueOnly() && await clue.syncPlotPreset({ force: !0 }).catch((e) => log(`推进预设出错：${e.message}`));
+      dryRun || (generating = !0, genType = String(type || "normal"), clueMode() && (clue.register(), clue.invalidate(), clue.ensureRound(String(type || "generate")))), !dryRun && clueOnly() && await clue.syncPlotPreset({ force: !0 }).catch((e) => log(`推进预设出错：${e.message}`));
     }
     function onGenerationEnded() {
       generating = !1, clue.endRound(), clue.invalidate(), runPending(), emit("floor");
@@ -29346,7 +29378,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
       if (!(payload && payload.dryRun))
         try {
           if (isBackgroundRequest(requestToText(payload))) return log("插件自己的后台请求（讨论、整理、导入、检测），不做正文核验");
-          clueMode() ? (clueOnly() && clue.stripPlotSceneFrom(payload), clue.auditFinalRequest(payload)) : auditOutline(payload);
+          isTrpg(activeProject()) || clue.stripPlotSceneFrom(payload), clueMode() ? clue.auditFinalRequest(payload) : auditOutline(payload);
         } catch (error) {
           log(`最终请求核验出错：${error.message}`);
         }
@@ -33781,7 +33813,7 @@ ${suffix.trim()}` : body;
   }
 
   // src/index.js
-  var VERSION = "0.4.19", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  var VERSION = "0.4.20", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")

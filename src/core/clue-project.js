@@ -354,7 +354,8 @@ export function answerOverlap(record, answer) {
 //   未来：只由还没开始的线产出——不建行，也不报缺行。
 // started：已经开始过的线的编号集合；null = 整本都要（老大纲、没有线的项目，行为和以前一样）。
 // frontier（线索建行与登记方案 二.2）：按节点建行用的节点集合（nodeFrontier）。给了它，节点产出的线索只看产出它的节点：
-//   在已开始的线上、且在 frontier 里才建；条件里读到它不再是建行的理由（读条件本来就用完整模板参照）。
+//   在已开始的线上（或往前看的推演里才开始的线上，frontier.lines，D59）、且在 frontier 里才建；
+//   条件里读到它不再是建行的理由（读条件本来就用完整模板参照）。
 //   开线事件、老写法开场事实、孤立事实、不属于任何线的线索照旧。不给（跑团、中途开线索补登）就按线，和以前一样。
 // 返回 { facts: Set, future: Set }。
 export function rowScope(compiled, started, frontier = null) {
@@ -389,7 +390,7 @@ export function rowScope(compiled, started, frontier = null) {
     if (frontier) {
         for (let n of compiled.nodes) {
             let id = n.unit.line ? n.unit.line.id : '';
-            (id === '' || (started.has(id) && frontier.has(n))) &&
+            (id === '' || ((started.has(id) || (frontier.lines && frontier.lines.has(id))) && frontier.has(n))) &&
                 discoveryList(isPlainObject(n.item) ? n.item : {}).forEach((d) => d.fact && facts.add(d.fact));
         }
         return { facts, future: new Set([...all].filter((f) => !facts.has(f))) };
@@ -408,6 +409,8 @@ export function rowScope(compiled, started, frontier = null) {
 // 按节点建行的节点集合（线索建行与登记方案 二.2）：已开放、进行中、已完成的节点，再往前看一层——
 // 假设这些节点的线索都拿到了，推一遍会新开放的节点。往前看的一层只是表里的空行，正文仍按真实开放状态给材料；
 // 一批里正常连走两步（A 拿到马上开 B）时 B 也有行登记。往前看新增的线索最多 cap 条（和跑团一样 30）。
+// D59：往前看再推一遍，时间条件当作会到；可开启、还没走进去的线，入口节点也建（按状态里每条线自己的 entries）。
+// 推演里才开始的线、要建入口的线记在返回值的 .lines 上。
 export const FRONTIER_CAP = 30;
 export function nodeFrontier(compiled, state, snap, prog, config, { cap = FRONTIER_CAP } = {}) {
     if (!state || !state.nodeStates) return null;
@@ -437,13 +440,32 @@ export function nodeFrontier(compiled, state, snap, prog, config, { cap = FRONTI
             facts: new Map([...have].map((id) => [id, 'yes'])),
             knows: new Map(assumedKnows.map((k) => [knowKey(k.fact, k.actor), 'yes'])),
         }),
-        sim = computeClueState(compiled, { ...(snap || {}), facts, knowledge, tables }, prog, config),
-        added = 0;
-    for (let ns of sim.nodeStates) {
-        if (ns.status === 'locked' || out.has(ns.node)) continue;
-        let fresh = gives(ns.node).filter((f) => !have.has(f));
-        if (added + fresh.length > cap) continue;
-        ((added += fresh.length), out.add(ns.node));
+        simSnap = { ...(snap || {}), facts, knowledge, tables },
+        // D59（用户 2026-11-29：多建空行没事，别漏）：再推一遍，时间条件当作会到；别的线保持真实状态（GPT 审阅 R1：
+        // 不能把所有可开启的线一起当作开始，互斥的入口、要求某条支线没进行的定时节点会被一起挡掉）
+        sims = [computeClueState(compiled, simSnap, prog, config), computeClueState(compiled, simSnap, prog, config, { timeAhead: !0 })],
+        realStarted = startedLines(state) || /* @__PURE__ */ new Set(),
+        byUid = new Map(compiled.nodes.filter((n) => n.uid).map((n) => [n.uid, n])),
+        added = 0,
+        take = (node) => {
+            if (!node || out.has(node)) return !1;
+            let fresh = gives(node).filter((f) => !have.has(f));
+            return added + fresh.length > cap ? !1 : ((added += fresh.length), out.add(node), !0);
+        };
+    // 推演里才开始的线：rowScope 只认这些线里、在 out 里的节点
+    out.lines = /* @__PURE__ */ new Set();
+    // 可开启、等走进入口的线：入口节点先建（走进入口的同一楼写出来也能登记）。入口按每条线自己算，别的线用真实状态
+    for (let st of [state, ...sims])
+        for (let ls of st.lineStates || [])
+            !ls.started &&
+                ls.state === '可开启' &&
+                (ls.entries || []).forEach((uid) => {
+                    let n = byUid.get(uid);
+                    n && (take(n), out.has(n)) && out.lines.add(ls.line.id);
+                });
+    for (let sim of sims) {
+        for (let ls of sim.lineStates) ls.started && !realStarted.has(ls.line.id) && out.lines.add(ls.line.id);
+        for (let ns of sim.nodeStates) ns.status !== 'locked' && take(ns.node);
     }
     return out;
 }
@@ -1302,25 +1324,50 @@ export function clueAlternativeRoutes(volumes, { knownFacts = [], claimedFacts =
         // 起点：之前各阶段按大纲推演确实拿得到的事实。本阶段的必需节点不预先给。
         let base = new Set(knownFacts),
             got = obtainable(),
-            required = own.filter((n) => n.required);
-        // 支线和主线并行，不看它的卷排在前还是后：别的支线推演里拿得到的事实也算起点（跨线「全部」条件不误报）
-        for (let n of compiled.nodes)
-            (units.indexOf(n.unit) < ui || (n.unit.line && n.unit.line !== u.line && n.unit.line.kind === 'side')) && gives(n).forEach((f) => got.has(f) && base.add(f));
-        if (units.length && computeClueState(compiled, snapshot(base), emptyClueProgress(), cfg).stageStates.get(u.id).entered.v !== TRI.t)
-            continue;
+            required = own.filter((n) => n.required),
+            // 支线和主线并行，不看它的卷排在前还是后（D57 #7）。但别的支线拿得到什么要按这条路线自己的进度推，
+            // 不能用整本推演的结果：那里面有走另一条替代路线才拿得到的（GPT v0.4.20 审阅 R4）
+            sideNodes = compiled.nodes.filter((n) => n.unit.line && n.unit.line !== u.line && n.unit.line.kind === 'side'),
+            sideLines = new Set(sideNodes.map((n) => n.unit.line.id));
+        // 别的支线排在前面也不直接算起点（复核：卷顺序不代表已经玩完），统一按路线内推演解锁
+        for (let n of compiled.nodes) units.indexOf(n.unit) < ui && !sideNodes.includes(n) && gives(n).forEach((f) => got.has(f) && base.add(f));
+        // 推演里没开始的支线：可开启或开启条件判断不了的当作开始（同 clueReachability）
+        let route = (have) => {
+            let lines = {};
+            for (let round = 0; round < 8; round++) {
+                let st = computeClueState(compiled, snapshot(have), { ...emptyClueProgress(), lines }, cfg),
+                    more = !1;
+                for (let s of st.lineStates)
+                    sideLines.has(s.line.id) &&
+                        !lines[s.line.id] &&
+                        (s.state === '可开启' || (s.state === '未触发' && s.cond.v === TRI.u)) &&
+                        ((lines[s.line.id] = { started: !0 }), (more = !0));
+                if (!more) return st;
+            }
+            return computeClueState(compiled, snapshot(have), { ...emptyClueProgress(), lines }, cfg);
+        };
+        // 进入本阶段：只用之前阶段的事实，再加别的支线凭这些事实拿得到的
+        let entry = new Set(base);
+        for (let round = 0; round < 32; round++) {
+            let st = route(entry),
+                before = entry.size;
+            for (let ns of st.nodeStates) sideNodes.includes(ns.node) && ns.status !== 'locked' && gives(ns.node).forEach((f) => entry.add(f));
+            if (entry.size === before) break;
+        }
+        if (units.length && route(entry).stageStates.get(u.id).entered.v !== TRI.t) continue;
         for (let start of starts) {
-            // 这条线：起点节点 + 非起点的可选节点（共同后继）+ 本阶段必需节点；另一个起点不参与。都要在推演里开放了才收取产物。
-            let allowed = new Set([start, ...alts.filter((n) => !starts.includes(n)), ...required]),
-                have = new Set(base),
+            // 这条线：起点节点 + 非起点的可选节点（共同后继）+ 本阶段必需节点 + 别的支线；另一个起点不参与。都要在推演里开放了才收取产物。
+            let allowed = new Set([start, ...alts.filter((n) => !starts.includes(n)), ...required, ...sideNodes]),
+                have = new Set(entry),
                 used = [start],
                 state = null;
             for (let round = 0; round < 32; round++) {
-                state = computeClueState(compiled, snapshot(have), emptyClueProgress(), cfg);
+                state = route(have);
                 let before = have.size;
                 for (let ns of state.nodeStates)
                     allowed.has(ns.node) &&
                         ns.status !== 'locked' &&
-                        (ns.node.required || used.includes(ns.node) || used.push(ns.node), gives(ns.node).forEach((f) => have.add(f)));
+                        (ns.node.required || sideNodes.includes(ns.node) || used.includes(ns.node) || used.push(ns.node), gives(ns.node).forEach((f) => have.add(f)));
                 if (have.size === before) break;
             }
             // 「下一阶段」只在同一条剧情线内找：线的最后一个阶段之后是另一条独立的线，

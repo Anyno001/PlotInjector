@@ -307,6 +307,8 @@ export function evalAtom(atom, env) {
             }
             let paths = atom.kind === 'time' ? withStarRows([].concat(env.timePath || []).filter(Boolean)) : [atom.path];
             if (!paths.length) return { v: TRI.u, why: '未绑定故事时间' };
+            // 建行往前看（D59）：时间只会往后走，「到某个时间以后」当作会到；表里还没写时间也一样。只用于推演建哪些空行，不影响真实开放
+            if (atom.kind === 'time' && env.timeAhead && ['>=', '>'].includes(atom.op)) return { v: TRI.t, why: `（往前看）时间会到 ${atom.value}` };
             let cell = null,
                 misses = [];
             for (let path of paths) {
@@ -629,6 +631,7 @@ export function compileClue(volumes) {
 }
 
 // opts.endedOpen：判断新登记合不合法时用（线索建行与登记方案 二.3）——正常结束的线，节点照常按条件判断开放。
+// opts.timeAhead：建行往前看时用（D59）——「时间 >= / > 某时」当作已到。
 export function computeClueState(compiled, snapshot, clueProg, config = DEFAULT_CLUE, opts = {}) {
     let { units, nodes } = compiled,
         lines = compiled.lines || [],
@@ -646,6 +649,7 @@ export function computeClueState(compiled, snapshot, clueProg, config = DEFAULT_
             tables: snapshot.tables || {},
             timePath: config.bindings && config.bindings.time && config.bindings.time.路径,
             roundTime: snapshot.roundTime || '',
+            timeAhead: !!opts.timeAhead,
             factOverrides: clueProg.factOverrides || {},
             nodeDone: (uid) => {
                 let node = byUid.get(uid);

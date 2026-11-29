@@ -1911,9 +1911,10 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
         stripPlotSceneFrom,
         // 读到本轮的时间跳跃时重算（条件要按跳到的时间算）；新开放的场景当轮写进场景目录——
         // 入口只提示目录里有的（填表模型要认得编号），平时目录在填表后才更新
-        awaitPlotScene: async () => {
+        // type：这次生成的类型（右滑、继续时沿用这一轮用户消息上存的推进结果）
+        awaitPlotScene: async (type = '') => {
             let before = roundTimeNow();
-            await plot.awaitScene();
+            await plot.awaitScene(type);
             if (roundTimeNow() === before) return;
             invalidate();
             let p = project(),
