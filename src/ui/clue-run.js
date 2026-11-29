@@ -1468,7 +1468,7 @@ export const clueActions = {
         let liveNow = view.runtime.clue.compute(),
             again2 = clueTplMismatch(base, (liveNow && liveNow.snap.tables) || {});
         if (again2.length) return toast('warning', `确认期间当前聊天的表格有变化，未导入：${again2[0]}。请重新点「创建模板」。`);
-        let catalogNow = liveNow ? sceneCatalogCell(liveNow.state, liveNow.plan || { recognize: [] }, liveNow.prog) : '',
+        let catalogNow = liveNow ? sceneCatalogCell(liveNow.state, liveNow.plan || { recognize: [] }, liveNow.prog, liveNow.timed) : '',
             gen = synthesizeClueTemplate(base, {
                 clue: hasFacts
                     ? { scenes: plan.scenes }

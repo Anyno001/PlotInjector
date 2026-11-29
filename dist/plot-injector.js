@@ -1,4 +1,4 @@
-// PlotInjector v0.4.20
+// PlotInjector v0.4.21
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -6379,6 +6379,14 @@ ${brief.join(`
     }
     return out;
   }
+  function timedEntries(compiled, state, snap2, prog, config) {
+    if (!state || !state.nodeStates) return [];
+    let ahead = computeClueState2(compiled, snap2 || {}, prog || {}, config, { timeAhead: !0 }), real = new Map(state.nodeStates.map((s) => [s.node, s])), times = (c, out = []) => (c && (c.kind === "time" && [">=", ">"].includes(c.op) ? out.push(String(c.value).trim()) : c.kind === "group" && c.items.forEach((x) => times(x, out))), out), latest2 = (list2) => list2.reduce((a, b) => !a || (compareTime(b, a) ?? 0) > 0 ? b : a, "");
+    return ahead.nodeStates.filter((s) => s.node.uid && !s.disabled && (s.status === "available" || s.status === "active") && real.get(s.node) && real.get(s.node).status === "locked").map((s) => {
+      let it = isPlainObject(s.node.item) ? s.node.item : {}, after = latest2([...times(s.node.open), ...times(s.node.unit.clue && s.node.unit.clue.enter)]);
+      return { uid: s.node.uid, entry: clueText2(it.入口), place: clueText2(it.地点), after };
+    }).filter((x) => x.after);
+  }
   function admitRegistrations(compiled, snap2, prog, config, accepted) {
     let overs = prog.factOverrides || {}, pending = /* @__PURE__ */ new Set(), admit = /* @__PURE__ */ new Set();
     for (let [id, f] of snap2 && snap2.facts || [])
@@ -8004,7 +8012,7 @@ ${guide ? `${guide}
     }
     return last;
   }
-  function sceneCatalogCell(state, plan, clueProg) {
+  function sceneCatalogCell(state, plan, clueProg, timed = []) {
     if (clueProg && clueProg.paused) return "（剧情暂停中，当前场景写「无」）";
     let lineOf = new Map((state.lineStates || []).map((s) => [s.line, s])), seen = /* @__PURE__ */ new Set(), rows2 = [], push = (uid, entry, place) => {
       !uid || seen.has(uid) || (seen.add(uid), rows2.push(`${uid}：${[entry && String(entry).trim().replace(/[。；;，,\s]+$/, "") || "（没写入口）", place && `地点：${place}`].filter(Boolean).join("；")}`));
@@ -8015,6 +8023,7 @@ ${guide ? `${guide}
       push(s.node.uid, clueText2(it.入口), clueText2(it.地点));
     }
     for (let r of plan.catalog || plan.recognize || []) push(r.uid, r.entry, r.place);
+    for (let t of timed || []) push(t.uid, `（要到${t.after}以后）${String(t.entry || "").trim() || "（没写入口）"}`, t.place);
     return rows2.length ? rows2.join(`。
 `) : "（暂时没有可以去做的剧情，当前场景写「无」）";
   }
@@ -8453,7 +8462,8 @@ ${guide ? `${guide}
 表格记录的当前时间：{[sql "SELECT ${column} FROM ${table}"]}
 只有用户这一轮让故事时间明确跳过了一段，才判断跳到了什么时候。算跳过的：睡到第二天、等到晚上、几个小时后、几天后、直接说了要到哪天哪个时刻。
 不算的：正常对话、走动、做事（哪怕做了一阵子）；回忆过去；约好以后再做；只是提到别的日子。上面的当前时间是空的，也不写。
-算的话，跳到的时间照上面当前时间的写法写（同样的日期、钟点格式；只说了时段的，取那个时段常见的钟点），在 <${PLOT_SCENE_TAG}> 那一行之后再单独写一行 <${PLOT_TIME_TAG}>跳到的时间</${PLOT_TIME_TAG}>；不算就不写这一行。`;
+算的话，跳到的时间照上面当前时间的写法写（同样的日期、钟点格式；只说了时段的，取那个时段常见的钟点），在 <${PLOT_SCENE_TAG}> 那一行之后再单独写一行 <${PLOT_TIME_TAG}>跳到的时间</${PLOT_TIME_TAG}>；不算就不写这一行。
+场景列表里写着「要到某时以后」的场景，现在还没到时候：只有这一轮跳到了那个时间以后，才按上面的判断规则看要不要选它；没跳到就不能选。`;
   }
   function stripSceneTask(preset) {
     if (!isPlainObject(preset)) return preset;
@@ -8945,7 +8955,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
         round: aiFloors(),
         firstOffer: firstOffered(),
         known
-      }) : null, notReady = multi && snap2.api && (p.clue.bindings.facts || []).length ? factsNotReady(p, snap2) : /* @__PURE__ */ new Set(), restoring = multi && snap2.fold && snap2.fold.length ? foldNeedRestore({ compiled, state, snap: snap2 }, p) : /* @__PURE__ */ new Set(), away = multi ? linesAway(compiled, state, sceneCell && sceneCell.state === "ok" ? cellText2(sceneCell.value) : "") : {};
+      }) : null, notReady = multi && snap2.api && (p.clue.bindings.facts || []).length ? factsNotReady(p, snap2) : /* @__PURE__ */ new Set(), restoring = multi && snap2.fold && snap2.fold.length ? foldNeedRestore({ compiled, state, snap: snap2 }, p) : /* @__PURE__ */ new Set(), away = multi ? linesAway(compiled, state, sceneCell && sceneCell.state === "ok" ? cellText2(sceneCell.value) : "") : {}, timed = multi && snap2.api && usesTimeCond(compiled) ? timedEntries(compiled, state, cond, prog, p.clue) : [];
       return lastStatus = { projectId: p.id, map: status }, cache = {
         projectId: p.id,
         choiceOn: choiceOn(),
@@ -8960,6 +8970,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
         hints,
         unoffered,
         away,
+        timed,
         at: Date.now()
       }, dirty = !1, cache;
     }
@@ -9415,7 +9426,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     async function writeCatalog(p, c, t0) {
       let api = acuApi(), col = LINE_CATALOG_COL, path = p.clue.bindings.scene && p.clue.bindings.scene.路径;
       if (!api || typeof api.updateCell != "function" || !path) return;
-      let [table, row3] = String(path).split("/").map((x) => x.trim()), want = sceneCatalogCell(c.state, c.plan || { recognize: [] }, c.prog), found = findSheet2(c.snap.tables || {}, table);
+      let [table, row3] = String(path).split("/").map((x) => x.trim()), want = sceneCatalogCell(c.state, c.plan || { recognize: [] }, c.prog, c.timed), found = findSheet2(c.snap.tables || {}, table);
       if (found.error) return;
       let { col: colOf, rows: rows2 } = sheetRows2(found.sheet), ci = colOf(col), hits = findRow2(rows2, row3);
       if (ci < 0) return catalogMissing || (catalogMissing = !0, note(`线索控制表缺少「${col}」列：请点「创建模板」补上`));
@@ -9887,7 +9898,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     }
     function bindCandidatesToMessage(index) {
       let pc = pendingCandidates;
-      if (pendingCandidates = null, !pc || Date.now() - pc.at > ROUND_TTL_MS || !ticketValid(pc.ticket)) return;
+      if (pendingCandidates = null, !pc || Date.now() - pc.at > PENDING_TTL_MS || !ticketValid(pc.ticket)) return;
       pc.lines && bindLineFloor(index, pc.lines);
       let msg = chatMessages()[index];
       if (!msg || msg.is_user) return;
@@ -10109,7 +10120,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       }
     };
   }
-  var CLUE_LOG_MAX, ROUND_TTL_MS, CANDIDATE_KEEP, init_clue_runtime = __esm({
+  var CLUE_LOG_MAX, ROUND_TTL_MS, PENDING_TTL_MS, CANDIDATE_KEEP, init_clue_runtime = __esm({
     "src/app/clue-runtime.js"() {
       init_setting();
       init_clue_rules();
@@ -10127,7 +10138,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       init_clue_model();
       init_outline();
       init_clue_audit();
-      CLUE_LOG_MAX = 40, ROUND_TTL_MS = 18e4, CANDIDATE_KEEP = 40;
+      CLUE_LOG_MAX = 40, ROUND_TTL_MS = 18e4, PENDING_TTL_MS = 30 * 6e4, CANDIDATE_KEEP = 40;
     }
   });
 
@@ -18404,7 +18415,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
           view.runtime.clue.invalidate();
           let liveNow = view.runtime.clue.compute(), again2 = clueTplMismatch(base, liveNow && liveNow.snap.tables || {});
           if (again2.length) return toast("warning", `确认期间当前聊天的表格有变化，未导入：${again2[0]}。请重新点「创建模板」。`);
-          let catalogNow = liveNow ? sceneCatalogCell(liveNow.state, liveNow.plan || { recognize: [] }, liveNow.prog) : "", gen = synthesizeClueTemplate(base, {
+          let catalogNow = liveNow ? sceneCatalogCell(liveNow.state, liveNow.plan || { recognize: [] }, liveNow.prog, liveNow.timed) : "", gen = synthesizeClueTemplate(base, {
             clue: hasFacts ? { scenes: plan.scenes } : { controlRow: ["主线", "", catalogNow], factRows: picked, knowRows: plan.knows, scenes: plan.scenes }
           }), res = null, late = !hasFacts && aiFloorCount(chatMessages()) >= START_MIN_AI && view.runtime.clue.canStartFromNow();
           try {
@@ -33813,7 +33824,7 @@ ${suffix.trim()}` : body;
   }
 
   // src/index.js
-  var VERSION = "0.4.20", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  var VERSION = "0.4.21", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")

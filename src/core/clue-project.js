@@ -11,6 +11,7 @@ import {
     NODE_STATUS_LABELS,
     emptyClueProgress,
     TRI,
+    compareTime,
 } from './clue-rules.js';
 import { findSheet, sheetRows, cellText, findRow, cellEntries, pickEntry, tierOrderInNote, tierIndex, knowKey, knowKeyOf, readFacts, readKnowledge } from './clue-tables.js';
 
@@ -468,6 +469,25 @@ export function nodeFrontier(compiled, state, snap, prog, config, { cap = FRONTI
         for (let ns of sim.nodeStates) ns.status !== 'locked' && take(ns.node);
     }
     return out;
+}
+
+// 只差时间的场景（D62）：现在没开放，时间条件按会到算就开放的节点（所在的线已经在进行，其他条件都满足）。
+// 场景目录里列出来并写明要到什么时候，剧情推进判断出这一轮跳过了那个时间，同一轮就能选进这个场景、拿到材料。
+// 返回 [{ uid, entry, place, after }]，after 是条件里最晚的那个时间（写法照大纲）。
+export function timedEntries(compiled, state, snap, prog, config) {
+    if (!state || !state.nodeStates) return [];
+    let ahead = computeClueState(compiled, snap || {}, prog || {}, config, { timeAhead: !0 }),
+        real = new Map(state.nodeStates.map((s) => [s.node, s])),
+        times = (c, out = []) => (c && (c.kind === 'time' && ['>=', '>'].includes(c.op) ? out.push(String(c.value).trim()) : c.kind === 'group' && c.items.forEach((x) => times(x, out))), out),
+        latest = (list) => list.reduce((a, b) => (!a || (compareTime(b, a) ?? 0) > 0 ? b : a), '');
+    return ahead.nodeStates
+        .filter((s) => s.node.uid && !s.disabled && (s.status === 'available' || s.status === 'active') && real.get(s.node) && real.get(s.node).status === 'locked')
+        .map((s) => {
+            let it = isPlainObject(s.node.item) ? s.node.item : {},
+                after = latest([...times(s.node.open), ...times(s.node.unit.clue && s.node.unit.clue.enter)]);
+            return { uid: s.node.uid, entry: clueText(it.入口), place: clueText(it.地点), after };
+        })
+        .filter((x) => x.after);
 }
 
 // 越序登记检查（线索建行与登记方案 二.3）：只看还没认可的新登记。

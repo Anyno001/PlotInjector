@@ -60,6 +60,7 @@ import {
     clueText,
     rowScope,
     nodeFrontier,
+    timedEntries,
     admitRegistrations,
     withHeld,
     startedLines,
@@ -98,6 +99,9 @@ import { requestToText, auditRequest, dropConditionalBlocks } from '../core/clue
 export const CLUE_LOG_MAX = 40;
 
 export const ROUND_TTL_MS = 18e4;
+// 「这一轮给了正文哪些材料、入口」等回复到了再记到那一楼。正文模型一次写三四分钟很常见（实测 2026-11-29），
+// 不能用上面 3 分钟的本轮期限；中止生成会作废、下一轮读世界书会换成新的，这里只是兜底
+export const PENDING_TTL_MS = 30 * 60e3;
 
 export const CANDIDATE_KEEP = 40;
 
@@ -268,7 +272,9 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
                 : null,
             notReady = multi && snap.api && (p.clue.bindings.facts || []).length ? factsNotReady(p, snap) : /* @__PURE__ */ new Set(),
             restoring = multi && snap.fold && snap.fold.length ? foldNeedRestore({ compiled, state, snap }, p) : new Set(),
-            away = multi ? linesAway(compiled, state, sceneCell && sceneCell.state === 'ok' ? cellText(sceneCell.value) : '') : {};
+            away = multi ? linesAway(compiled, state, sceneCell && sceneCell.state === 'ok' ? cellText(sceneCell.value) : '') : {},
+            // 只差时间的场景，写进场景目录（D62）
+            timed = multi && snap.api && usesTimeCond(compiled) ? timedEntries(compiled, state, cond, prog, p.clue) : [];
         return (
             (lastStatus = { projectId: p.id, map: status }),
             (cache = {
@@ -285,6 +291,7 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
                 hints,
                 unoffered,
                 away,
+                timed,
                 at: Date.now(),
             }),
             (dirty = !1),
@@ -946,7 +953,7 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
         let [table, row] = String(path)
                 .split('/')
                 .map((x) => x.trim()),
-            want = sceneCatalogCell(c.state, c.plan || { recognize: [] }, c.prog),
+            want = sceneCatalogCell(c.state, c.plan || { recognize: [] }, c.prog, c.timed),
             found = findSheet(c.snap.tables || {}, table);
         if (found.error) return;
         let { col: colOf, rows } = sheetRows(found.sheet),
@@ -1648,7 +1655,7 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
     }
     function bindCandidatesToMessage(index) {
         let pc = pendingCandidates;
-        if (((pendingCandidates = null), !pc || Date.now() - pc.at > ROUND_TTL_MS || !ticketValid(pc.ticket))) return;
+        if (((pendingCandidates = null), !pc || Date.now() - pc.at > PENDING_TTL_MS || !ticketValid(pc.ticket))) return;
         pc.lines && bindLineFloor(index, pc.lines);
         let msg = chatMessages()[index];
         if (!msg || msg.is_user) return;

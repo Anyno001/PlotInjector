@@ -292,7 +292,8 @@ export function appendTargetFloor(chat, isoKey = null) {
 
 export const LINE_CATALOG_COL = '场景目录';
 
-export function sceneCatalogCell(state, plan, clueProg) {
+// timed：只差时间的场景（clue-project.js timedEntries，D62），排在后面并写明「要到某时以后」；时间没到不能选
+export function sceneCatalogCell(state, plan, clueProg, timed = []) {
     if (clueProg && clueProg.paused) return '（剧情暂停中，当前场景写「无」）';
     let lineOf = new Map((state.lineStates || []).map((s) => [s.line, s])),
         seen = /* @__PURE__ */ new Set(),
@@ -308,6 +309,7 @@ export function sceneCatalogCell(state, plan, clueProg) {
         push(s.node.uid, clueText(it.入口), clueText(it.地点));
     }
     for (let r of plan.catalog || plan.recognize || []) push(r.uid, r.entry, r.place);
+    for (let t of timed || []) push(t.uid, `（要到${t.after}以后）${String(t.entry || '').trim() || '（没写入口）'}`, t.place);
     return rows.length
         ? rows.join(`。
 `)
