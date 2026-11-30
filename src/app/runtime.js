@@ -43,6 +43,7 @@ import {
     goToIn,
     undoGoToIn,
     remapStages,
+    resetStages as resetStageProgress,
 } from '../core/progress.js';
 
 import {
@@ -1471,6 +1472,30 @@ ${finds.map((d) => `- ${d.text}`).join(`
         const next = { ...prog, lastCheckFloor: floorCount() };
         (delete next.lastFailFloor, setProgress(next, 'floor'));
     }
+    // 大纲模式：所有阶段回到初始状态，检测从当前楼重新计数；提示卡里可撤销（之后进度又变过就不撤）。
+    function resetStages() {
+        const prog = currentProgress();
+        if (!prog) return;
+        log('手动重置了全部阶段状态');
+        setProgress({ ...resetStageProgress(prog), lastCheckFloor: floorCount() }, 'progress');
+        const after = JSON.stringify(currentProgress());
+        notice.hide('advance');
+        notice.show({
+            id: 'reset-stages',
+            title: '已重置阶段状态',
+            body: '从第一段重新开始。',
+            actions: [
+                {
+                    label: '撤销',
+                    run: () => {
+                        if (JSON.stringify(currentProgress()) !== after) return toast('info', '之后进度又有变化，未撤销。');
+                        setProgress(prog, 'progress');
+                    },
+                },
+            ],
+            timeout: 12e3,
+        });
+    }
     function runPending() {
         (view.clearTimeout(pendingTimer), pendingCheck && ((pendingCheck = !1), checkNow()));
         (view.clearTimeout(kpTimer), kpPending && ((kpPending = !1), kpRunner.run({ floor: kpFloor })));
@@ -1763,6 +1788,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
         deleteWorld,
         note: log,
         resetBase,
+        resetStages,
         rebind: start,
         injectMode: () => (hasEntriesEvent() ? 'virtual' : 'book'),
         clue,

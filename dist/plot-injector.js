@@ -1,4 +1,4 @@
-// PlotInjector v0.4.22
+// PlotInjector v0.4.23
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -1590,6 +1590,13 @@ ${value.name}`);
     if (cur < 0 || cur >= units.length - 1) return null;
     let from = units[cur], to = units[cur + 1];
     return { progress: goTo(progress, units, to.id), from, to };
+  }
+  function resetStages(progress) {
+    let slots = {};
+    for (let [id, slot] of Object.entries(progress.slots || {}))
+      slot && slot.enabled !== void 0 && (slots[id] = { enabled: slot.enabled });
+    let { threads, lines: lines3, olOps, lastFailFloor, ...rest } = progress;
+    return { ...rest, current: null, slots, muted: [], offMuted: [] };
   }
   function isMuted(progress, unitId) {
     return progress.muted.includes(unitId);
@@ -25513,7 +25520,7 @@ ${b}`.trim();
     for (let ck of chunks) entryOf3(ck).error && problems2.push({ kind: "chunk-failed", where: ck.key, text: `章节「${ck.name}」提取失败：${entryOf3(ck).error}` });
     saveModule(view, projectId, module, yaml), await patch({ problems: problems2, problemsLeft: problems2.length, yaml }), writePeople(view, projectId, a.NPC);
     let incoming = chunks.flatMap(
-      (ck, i) => sliceItems(((entryOf3(ck).obj || {}).切片 || []).slice(0, 8), structure.places).flatMap((it) => verifySlices([it], chunkText(ck), i).map((s) => ({ ...s, node: it.node, stage: "" })))
+      (ck, i) => sliceItems(((entryOf3(ck).obj || {}).切片 || []).slice(0, 8), structure.places).flatMap((it) => verifySlices([it], chunkText(ck), i).map((s) => ({ ...s, node: it.node, stage: ck.beat || "" })))
     );
     incoming.length && view.data.updateProject(projectId, (p) => p.trpg ? { ...p, trpg: { ...p.trpg, slices: mergeSlices(p.trpg.slices || [], incoming) } } : p), await store.update(jobId, (j) => ({ ...j, step: "review" })), redraw();
   }
@@ -29171,6 +29178,7 @@ ${recent.map((m) => m.text).join(`
   init_module();
   init_trpg();
   init_trpg_kp();
+  init_trpg_slices();
   init_run_state();
   function modSettingText(mod) {
     let parts = [mod.premise && `【开场前提】
@@ -29230,8 +29238,20 @@ ${mod.lore}`].filter(Boolean);
 `);
   }
   var MOD_SLOT = "@trpgmod";
+  function modSliceLines(project, mod, st10, checks) {
+    let slices = !project.trpg.sliceOff && project.trpg.slices || [], b = currentBeat(mod, st10), sceneId = st10.scene || (b && b.kind === "fixed" ? b.scene : "");
+    if (!slices.length || !sceneId) return [];
+    let got2 = allGot(mod, st10, checks), secrets = [
+      ...moduleClues(mod).filter((c) => c.check && !got2[c.id]).map((c) => c.content),
+      ...(mod.npcs || []).map((n) => n.secret).filter(Boolean)
+    ], pool = slices.filter((s) => s.node === sceneId && (!s.stage || s.stage === st10.beat) && (s.kind === "line" || s.kind === "scene"));
+    return pool.length ? sliceLines(pickSlices(pool, { sceneUid: sceneId, activeUids: /* @__PURE__ */ new Set([sceneId]), held: heldSlices(pool, secrets), planted: /* @__PURE__ */ new Set(), counts: /* @__PURE__ */ new Map() })) : [];
+  }
   function modEntries(project, prog, { settingSlot, defaults, pick, settings, checks }) {
-    let mod = project.trpg.module, out = [], setting = modSettingText(mod), story = modStoryText(mod, modState(mod, prog), checks, settings);
+    let mod = project.trpg.module, out = [], setting = modSettingText(mod), st10 = modState(mod, prog), slices = modSliceLines(project, mod, st10, checks), story = [modStoryText(mod, st10, checks, settings), slices.join(`
+`)].filter(Boolean).join(`
+
+`);
     return setting && out.push({ slotId: settingSlot, kind: "setting", title: "设定", content: setting, ...pick(defaults.setting, prog.slots[settingSlot]) }), story && out.push({ slotId: MOD_SLOT, kind: "detail", title: "剧情场景", content: story, ...pick(defaults.detail, prog.slots[MOD_SLOT]) }), out;
   }
 
@@ -30391,6 +30411,27 @@ ${finds.map((d) => `- ${d.text}`).join(`
       let next = { ...prog, lastCheckFloor: floorCount() };
       delete next.lastFailFloor, setProgress(next, "floor");
     }
+    function resetStages2() {
+      let prog = currentProgress();
+      if (!prog) return;
+      log("手动重置了全部阶段状态"), setProgress({ ...resetStages(prog), lastCheckFloor: floorCount() }, "progress");
+      let after = JSON.stringify(currentProgress());
+      notice.hide("advance"), notice.show({
+        id: "reset-stages",
+        title: "已重置阶段状态",
+        body: "从第一段重新开始。",
+        actions: [
+          {
+            label: "撤销",
+            run: () => {
+              if (JSON.stringify(currentProgress()) !== after) return toast("info", "之后进度又有变化，未撤销。");
+              setProgress(prog, "progress");
+            }
+          }
+        ],
+        timeout: 12e3
+      });
+    }
     function runPending() {
       view.clearTimeout(pendingTimer), pendingCheck && (pendingCheck = !1, checkNow()), view.clearTimeout(kpTimer), kpPending && (kpPending = !1, kpRunner.run({ floor: kpFloor }));
     }
@@ -30596,6 +30637,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
       deleteWorld,
       note: log,
       resetBase,
+      resetStages: resetStages2,
       rebind: start,
       injectMode: () => hasEntriesEvent() ? "virtual" : "book",
       clue,
@@ -32698,10 +32740,11 @@ ${suffix.trim()}` : body;
         ${units.length ? `${seqBack ? '<div class="pi-row"><p class="pi-hint">本聊天按顺序推进，整本当一条线。</p><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost" data-act="ol-flow" data-flow="line">改回按线</button></div>' : ""}${st10.indexOpen ? `<pre class="pi-pre pi-index">${esc(buildIndexText(units, states, progress, { carryOver: settings.carryOver, hookCap: settings.hookCap, olView: ov }))}</pre>` : ""}
         <div class="pi-pace"><span class="pi-pace-label">推进速度</span><div class="pi-seg">${PACES.map((pace) => `<button type="button" class="pi-seg-btn${pace.value === progress.pace ? " is-sel" : ""}" data-act="pace" data-pace="${pace.value}">${pace.label}</button>`).join("")}</div></div>
         ${switchRow(sw)}
-        <div class="pi-tools is-c3">
+        <div class="pi-tools is-c4">
             <button type="button" class="pi-btn is-primary is-sm" data-act="next">打开下一段</button>
             <button type="button" class="pi-btn is-sm" data-act="check"${checking ? " disabled" : ""}>${checking ? '<span class="pi-spin"></span>检测中' : "立即检测"}</button>
-            <button type="button" class="pi-btn is-sm" data-act="rewrite">改写后续</button></div>
+            <button type="button" class="pi-btn is-sm" data-act="rewrite">改写后续</button>
+            <button type="button" class="pi-btn is-sm" data-act="reset-stages">重置阶段</button></div>
         ${ov ? `<p class="pi-hint">${ov.cur ? "只显示正在演的线。其他线在上面「剧情线」里查看。" : "没有正在演的剧情线。在上面「剧情线」里开始一条。"}</p>` : ""}
         ${timeline(tlUnits, states, progress, settings.carryOver ? carriedNodes(tlUnits, states, progress, { withOff: !0 }) : [], liveOf(units, states, progress, settings), sw, st10.expiredOpen)}` : '<p class="pi-hint">大纲为空。可在「大纲」页导入剧情YAML、导入长文或由AI生成。</p>'}
         </div>`;
@@ -32874,6 +32917,14 @@ ${suffix.trim()}` : body;
       }), view.runtime.refresh(), view.renderBody();
     },
     rewrite: (view) => startRewrite(view),
+    async "reset-stages"(view) {
+      await confirmDialog({
+        title: "重置阶段",
+        body: "本聊天所有阶段回到初始状态：从第一段开始，清除手动设置的状态、已演节点、不再提醒、可选事件与世界动态的进度、剧情线记录。大纲、设定和人设阶段不变。",
+        okLabel: "重置",
+        danger: !0
+      }) && view.runtime.resetStages();
+    },
     preview(view) {
       let entries = view.runtime.entries().filter((entry) => entry.enabled && entry.content), html = entries.length ? POSITIONS.map((pos) => {
         let list3 = entries.filter((entry) => entry.position === pos.value).sort((a, b) => a.order - b.order);
@@ -34921,7 +34972,7 @@ ${suffix.trim()}` : body;
   }
 
   // src/index.js
-  var VERSION = "0.4.22", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  var VERSION = "0.4.23", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")

@@ -263,10 +263,11 @@ export function render(view) {
                 ? `${seqBack ? '<div class="pi-row"><p class="pi-hint">本聊天按顺序推进，整本当一条线。</p><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost" data-act="ol-flow" data-flow="line">改回按线</button></div>' : ''}${st.indexOpen ? `<pre class="pi-pre pi-index">${esc(buildIndexText(units, states, progress, { carryOver: settings.carryOver, hookCap: settings.hookCap, olView: ov }))}</pre>` : ''}
         <div class="pi-pace"><span class="pi-pace-label">推进速度</span><div class="pi-seg">${PACES.map((pace) => `<button type="button" class="pi-seg-btn${pace.value === progress.pace ? ' is-sel' : ''}" data-act="pace" data-pace="${pace.value}">${pace.label}</button>`).join('')}</div></div>
         ${switchRow(sw)}
-        <div class="pi-tools is-c3">
+        <div class="pi-tools is-c4">
             <button type="button" class="pi-btn is-primary is-sm" data-act="next">打开下一段</button>
             <button type="button" class="pi-btn is-sm" data-act="check"${checking ? ' disabled' : ''}>${checking ? '<span class="pi-spin"></span>检测中' : '立即检测'}</button>
-            <button type="button" class="pi-btn is-sm" data-act="rewrite">改写后续</button></div>
+            <button type="button" class="pi-btn is-sm" data-act="rewrite">改写后续</button>
+            <button type="button" class="pi-btn is-sm" data-act="reset-stages">重置阶段</button></div>
         ${ov ? `<p class="pi-hint">${ov.cur ? '只显示正在演的线。其他线在上面「剧情线」里查看。' : '没有正在演的剧情线。在上面「剧情线」里开始一条。'}</p>` : ''}
         ${timeline(tlUnits, states, progress, settings.carryOver ? carriedNodes(tlUnits, states, progress, { withOff: !0 }) : [], liveOf(units, states, progress, settings), sw, st.expiredOpen)}`
                 : '<p class="pi-hint">大纲为空。可在「大纲」页导入剧情YAML、导入长文或由AI生成。</p>'
@@ -509,6 +510,15 @@ export const actions = {
             view.renderBody());
     },
     rewrite: (view) => startRewrite(view),
+    async 'reset-stages'(view) {
+        const ok = await confirmDialog({
+            title: '重置阶段',
+            body: '本聊天所有阶段回到初始状态：从第一段开始，清除手动设置的状态、已演节点、不再提醒、可选事件与世界动态的进度、剧情线记录。大纲、设定和人设阶段不变。',
+            okLabel: '重置',
+            danger: !0,
+        });
+        ok && view.runtime.resetStages();
+    },
     preview(view) {
         let entries = view.runtime.entries().filter((entry) => entry.enabled && entry.content),
             html = entries.length

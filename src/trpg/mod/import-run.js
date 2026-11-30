@@ -234,7 +234,7 @@ export async function runModImport({ view, jobId, text: rawText, still, ask, run
     // 9. NPC 写进人物档案；切片来自提取结果，核对后挂靠地点 id（node），走 trpg-slices 的合并与存储
     writePeople(view, projectId, a.NPC);
     let incoming = chunks.flatMap((ck, i) =>
-        sliceItems(((entryOf(ck).obj || {}).切片 || []).slice(0, 8), structure.places).flatMap((it) => verifySlices([it], chunkText(ck), i).map((s) => ({ ...s, node: it.node, stage: '' }))),
+        sliceItems(((entryOf(ck).obj || {}).切片 || []).slice(0, 8), structure.places).flatMap((it) => verifySlices([it], chunkText(ck), i).map((s) => ({ ...s, node: it.node, stage: ck.beat || '' }))),
     );
     incoming.length && view.data.updateProject(projectId, (p) => (p.trpg ? { ...p, trpg: { ...p.trpg, slices: mergeSlices(p.trpg.slices || [], incoming) } } : p));
 

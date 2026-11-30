@@ -4,6 +4,7 @@ import { moduleScene, moduleClues, sceneAt } from './module.js';
 import { trpgSettingText } from '../trpg-changes.js';
 import { checkLine, checkRule } from '../trpg.js';
 import { KP_HOST_RULE } from '../trpg-kp.js';
+import { heldSlices, pickSlices, sliceLines } from '../trpg-slices.js';
 import { allGot, currentBeat, clockText, dueEvents, placesOf, modState } from './run-state.js';
 
 export function modSettingText(mod) {
@@ -82,12 +83,33 @@ export function modStoryText(mod, st, checks, settings) {
 
 export const MOD_SLOT = '@trpgmod';
 
+// 原文切片：只给挂在当前地点（node = 地点 id）、且属于当前这一幕或不限幕（stage = 幕 id 或空）的台词和场景描写。
+// 与未获检定线索、NPC 秘密有 6 字重合的扣住不给，防止原文把线索带出来。伏笔、暂不说破要记录埋设，新结构暂不注入。
+export function modSliceLines(project, mod, st, checks) {
+    let slices = (!project.trpg.sliceOff && project.trpg.slices) || [],
+        b = currentBeat(mod, st),
+        sceneId = st.scene || (b && b.kind === 'fixed' ? b.scene : '');
+    if (!slices.length || !sceneId) return [];
+    let got = allGot(mod, st, checks),
+        secrets = [
+            ...moduleClues(mod)
+                .filter((c) => c.check && !got[c.id])
+                .map((c) => c.content),
+            ...(mod.npcs || []).map((n) => n.secret).filter(Boolean),
+        ],
+        pool = slices.filter((s) => s.node === sceneId && (!s.stage || s.stage === st.beat) && (s.kind === 'line' || s.kind === 'scene'));
+    if (!pool.length) return [];
+    return sliceLines(pickSlices(pool, { sceneUid: sceneId, activeUids: new Set([sceneId]), held: heldSlices(pool, secrets), planted: new Set(), counts: new Map() }));
+}
+
 // 注入条目（沿用 buildClueEntries 的 slot/kind 结构）：设定 + 剧情。pick = pickParams，defaults = 项目默认参数
 export function modEntries(project, prog, { settingSlot, defaults, pick, settings, checks }) {
     let mod = project.trpg.module,
         out = [],
         setting = modSettingText(mod),
-        story = modStoryText(mod, modState(mod, prog), checks, settings);
+        st = modState(mod, prog),
+        slices = modSliceLines(project, mod, st, checks),
+        story = [modStoryText(mod, st, checks, settings), slices.join('\n')].filter(Boolean).join('\n\n');
     setting && out.push({ slotId: settingSlot, kind: 'setting', title: '设定', content: setting, ...pick(defaults.setting, prog.slots[settingSlot]) });
     story && out.push({ slotId: MOD_SLOT, kind: 'detail', title: '剧情场景', content: story, ...pick(defaults.detail, prog.slots[MOD_SLOT]) });
     return out;

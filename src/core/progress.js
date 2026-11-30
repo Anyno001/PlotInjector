@@ -173,6 +173,16 @@ export function advance(progress, units) {
     return { progress: goTo(progress, units, to.id), from, to };
 }
 
+// 重置大纲模式的阶段进度：回到第一段，清手动状态、已演节点、提醒开关、支线与世界动态、剧情线记录。
+// 留下：条目启用开关、推进速度、按线/按顺序、人设阶段。
+export function resetStages(progress) {
+    const slots = {};
+    for (const [id, slot] of Object.entries(progress.slots || {}))
+        if (slot && slot.enabled !== void 0) slots[id] = { enabled: slot.enabled };
+    const { threads, lines, olOps, lastFailFloor, ...rest } = progress;
+    return { ...rest, current: null, slots, muted: [], offMuted: [] };
+}
+
 export function isMuted(progress, unitId) {
     return progress.muted.includes(unitId);
 }
