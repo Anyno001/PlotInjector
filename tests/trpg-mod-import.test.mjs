@@ -54,6 +54,10 @@ test('变化归并：地点常驻部分按 id 拼接去重，变化挂到对应�
     assert.equal(a.描写, '老祠堂。');
     assert.deepEqual(a.线索.map((c) => c.id), ['C_1', 'C_2']);
     assert.equal(r.schedule[0].变化, undefined);
+    let fin = P.finalSchedule([{ id: 'D1', 接下来: ['D2'], 条件: '去祠堂', 终局: true }], r.schedule);
+    assert.deepEqual(fin[0].接下来, ['D2']);
+    assert.equal(fin[0].终局, true);
+    assert.equal(fin[1].id, 'D2');
     assert.equal(r.schedule[1].变化.length, 1);
     assert.equal(r.schedule[1].变化[0].持续, true);
     assert.equal(r.schedule[1].变化[0].线索[0].beat, undefined);

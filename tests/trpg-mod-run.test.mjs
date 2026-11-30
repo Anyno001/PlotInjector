@@ -71,3 +71,28 @@ test('同一地点不同幕：只注入已到幕的叠加内容', () => {
     assert.ok(t2.includes('夜里空无一人') && t2.includes('夜里的血迹'));
     assert.ok(!t2.includes('白天人来人往') && !t2.includes('白天的账本'));
 });
+
+test('日程分支：多候选不自动进，选中后进对应幕，终局不再推进', () => {
+    let { module: m } = normalizeModule({
+        日程: [
+            { id: 'A', 天: 1, 时段: '开始', 类型: '固定', 这一幕: '开场。', 接下来: ['B', 'C'] },
+            { id: 'B', 天: 2, 时段: '甲路', 类型: '固定', 这一幕: '甲。', 条件: '玩家去了甲', 终局: true },
+            { id: 'C', 天: 2, 时段: '乙路', 类型: '固定', 这一幕: '乙。', 条件: '玩家去了乙' },
+        ],
+        场景: [],
+    });
+    let st = advanceBeat(m, modState(m, null));
+    assert.equal(st.beat, 'A');
+    assert.ok(st.pendingBranch);
+    assert.ok(modStoryText(m, st, {}, {}).includes('不要替玩家决定'));
+    assert.ok(!modStoryText(m, st, {}, {}).includes('玩家去了甲'));
+    st = applyDetection(m, st, { next: 'Z' }, {});
+    assert.equal(st.beat, 'A');
+    st = applyDetection(m, st, { next: 'B' }, {});
+    assert.equal(st.beat, 'B');
+    assert.deepEqual(st.trail, ['A']);
+    assert.ok(modStoryText(m, st, {}, {}).includes('这是结局'));
+    st = advanceBeat(m, st);
+    assert.ok(st.ended && st.beat === 'B');
+    assert.equal(advanceBeat(m, st).beat, 'B');
+});

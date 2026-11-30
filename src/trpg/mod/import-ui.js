@@ -43,7 +43,7 @@ export function renderModImport(view, job, opts) {
         summary = `识别为${word}：${scenes}个地点${endings ? `、${endings}种结局` : ''}${days ? `、${days}天日程` : ''}`,
         open = !!s.modOpen,
         beats = mod ? mod.schedule : [],
-        beatLine = (b, i) => `${b.day ? `第${b.day}天` : `第${i + 1}幕`}${b.slot ? ` ${b.slot}` : ''}：${b.changes.length}处变化`;
+        beatLine = (b, i) => `${b.day ? `第${b.day}天` : `第${i + 1}幕`}${b.slot ? ` ${b.slot}` : ''}：${b.changes.length}处变化${b.next.length > 1 ? `，分支${b.next.length}路` : ''}${b.end ? '，结局' : ''}`;
     return `${opts.crumbs}<div class="pi-card"><h3>导入结果<span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost" data-act="import-back">返回</button></h3>
         <p class="pi-hint"><b>${esc(summary)}</b></p>
         <p class="pi-hint">${left ? `程序核对后还有${left}处疑点没能自动解决，内容涉及剧情，默认不显示。` : '程序核对没有发现需要处理的问题。'}已保存到模组，可以直接开始游戏。</p>

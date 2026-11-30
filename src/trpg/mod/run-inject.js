@@ -1,6 +1,6 @@
 // 跑团新结构的注入文本（纯逻辑）：开场前提 + 世界百科；当前这一幕、当前场景、检定、已获线索、到点事件、KP 口径。
 // 真相、NPC 秘密不在这里出现；没拿到的线索内容只有判定成功（或失败但写了「仍然得到」）才进来。
-import { moduleScene, moduleClues, sceneAt } from './module.js';
+import { moduleScene, moduleClues, sceneAt, nextBeats } from './module.js';
 import { trpgSettingText } from '../trpg-changes.js';
 import { checkLine, checkRule } from '../trpg.js';
 import { KP_HOST_RULE } from '../trpg-kp.js';
@@ -33,6 +33,8 @@ export function modStoryText(mod, st, checks, settings) {
         got = allGot(mod, st, checks),
         out = [...beatLines(mod, b, st)],
         skills = [];
+    if (b && (b.end || st.ended)) out.push('这是结局，演完后收尾。');
+    else if (b && nextBeats(mod, b.id).length > 1) out.push('这一幕的走向取决于玩家此刻的选择与行动，不要替玩家决定。');
     if (scene) {
         out.push('', `当前场景：${scene.name}`, scene.desc || scene.entry);
         let lines = [],

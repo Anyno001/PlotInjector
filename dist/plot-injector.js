@@ -1,4 +1,4 @@
-// PlotInjector v0.4.23
+// PlotInjector v0.4.24
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -14958,6 +14958,10 @@ ${CLUE_LINE_RULES.join(`
       what: text3(raw.这一幕),
       rounds,
       places: ids(raw.可去),
+      // 分支：接下来 = 候选的下一幕（多于一个时按各幕的「条件」选）；空 = 日程里的下一幕。终局 = 演完就结束，不再往下推。
+      next: ids(raw.接下来),
+      cond: text3(raw.条件),
+      end: raw.终局 === !0 || /^(true|是)$/.test(text3(raw.终局)),
       changes: list2(raw.变化).map((c) => normChange(c, id, problems2)).filter(Boolean)
     };
   }
@@ -14977,6 +14981,11 @@ ${CLUE_LINE_RULES.join(`
       b.scene && !sceneIds.has(b.scene) && problems2.push({ kind: "ref", where: b.id, text: `日程引用了不存在的场景 ${b.scene}` });
       for (let p of b.places) sceneIds.has(p) || problems2.push({ kind: "ref", where: b.id, text: `可去里有不存在的场景 ${p}` });
       for (let ch of b.changes) sceneIds.has(ch.scene) || problems2.push({ kind: "ref", where: b.id, text: `变化里有不存在的场景 ${ch.scene}` });
+    }
+    let beatIds = new Set(module.schedule.map((b) => b.id));
+    for (let b of module.schedule) {
+      for (let n of b.next) beatIds.has(n) || problems2.push({ kind: "ref", where: b.id, text: `接下来里有不存在的幕 ${n}` });
+      b.next.length > 1 && b.next.some((n) => !(module.schedule.find((x) => x.id === n) || {}).cond) && problems2.push({ kind: "branch-cond", where: b.id, text: "有多个候选的下一幕，但其中有的没写条件" });
     }
     for (let c of allClues) for (let p of c.points) sceneIds.has(p) || clueIds.has(p) || problems2.push({ kind: "ref", where: `${c.scene} 的 ${c.id}`, text: `指向不存在的 ${p}` });
     for (let e of module.endings) for (let c of e.clues) clueIds.has(c) || problems2.push({ kind: "ref", where: `结局 ${e.name}`, text: `关联了不存在的线索 ${c}` });
@@ -15005,6 +15014,14 @@ ${CLUE_LINE_RULES.join(`
     }), { ...base, desc: [base.desc, ...notes].filter(Boolean).join(`
 `), reveals, clues, notes };
   }
+  function nextBeats(module, id) {
+    let schedule = module && module.schedule || [], i = schedule.findIndex((b2) => b2.id === id), b = schedule[i];
+    if (!b || b.end) return [];
+    if (b.next.length) return b.next.map((n) => schedule.find((x) => x.id === n)).filter(Boolean);
+    let branchOnly = new Set(schedule.flatMap((x) => x.next.length > 1 ? x.next : []));
+    for (let k = i + 1; k < schedule.length; k++) if (!branchOnly.has(schedule[k].id)) return [schedule[k]];
+    return [];
+  }
   var STRUCTURES, NATURES, LEVELS2, isModuleProject, text3, list2, ids, readHidden, moduleScene, init_module = __esm({
     "src/trpg/mod/module.js"() {
       init_outline();
@@ -15021,7 +15038,7 @@ ${CLUE_LINE_RULES.join(`
   }
   function modState(mod, prog) {
     let raw = prog && prog.trpgMod || null, first = enter(mod, (mod.schedule || [])[0]);
-    if (!raw || typeof raw != "object") return { got: {}, ...first, revealed: [], events: [], due: [] };
+    if (!raw || typeof raw != "object") return { got: {}, ...first, revealed: [], events: [], due: [], trail: [], pendingBranch: !1, ended: !1 };
     let has = beatIndex(mod, raw.beat) >= 0;
     return {
       got: raw.got && typeof raw.got == "object" ? raw.got : {},
@@ -15030,16 +15047,20 @@ ${CLUE_LINE_RULES.join(`
       roundsLeft: Math.max(0, Number(raw.roundsLeft) || 0),
       revealed: Array.isArray(raw.revealed) ? raw.revealed : [],
       events: Array.isArray(raw.events) ? raw.events : [],
-      due: Array.isArray(raw.due) ? raw.due : []
+      due: Array.isArray(raw.due) ? raw.due : [],
+      trail: Array.isArray(raw.trail) ? raw.trail.map(String) : [],
+      pendingBranch: raw.pendingBranch === !0,
+      ended: raw.ended === !0
     };
   }
-  function advanceBeat(mod, st10) {
-    let i = beatIndex(mod, st10.beat), next = (mod.schedule || [])[i + 1];
-    return next ? { ...st10, ...enter(mod, next), events: usedEvents(mod, st10) } : st10;
+  function advanceBeat(mod, st10, pick = "") {
+    if (st10.ended) return st10;
+    let cands = nextBeats(mod, st10.beat), chosen = cands.find((x) => x.id === pick) || (cands.length === 1 ? cands[0] : null);
+    return chosen ? go(mod, st10, chosen) : cands.length ? { ...st10, pendingBranch: !0 } : { ...st10, ended: !0, pendingBranch: !1, events: usedEvents(mod, st10) };
   }
   function prevBeat(mod, st10) {
-    let i = beatIndex(mod, st10.beat), prev = (mod.schedule || [])[i - 1];
-    return prev ? { ...st10, ...enter(mod, prev) } : st10;
+    let trail = [...st10.trail], id = trail.pop();
+    return id && beatIndex(mod, id) >= 0 ? { ...st10, ...enter(mod, (mod.schedule || []).find((b) => b.id === id)), trail, pendingBranch: !1, ended: !1 } : st10;
   }
   function checkGot(mod, checks) {
     let out = {};
@@ -15075,16 +15096,16 @@ ${CLUE_LINE_RULES.join(`
     for (let r of det.reveals || []) next.revealed.includes(r) || next.revealed.push(r);
     for (let i of det.events || []) next.events.includes(i) || next.due.includes(i) || next.due.push(i);
     let b = currentBeat(mod, next);
-    if (!b) return next;
+    if (!b || next.ended) return next;
     let used = usedEvents(mod, st10);
-    return next.events = used, next.due = next.due.filter((i) => !used.includes(i)), b.kind === "free" && det.freeUsed && (next.roundsLeft = Math.max(0, next.roundsLeft - 1)), b.kind === "fixed" && det.beatDone || b.kind === "free" && next.roundsLeft <= 0 ? { ...advanceBeat(mod, next), events: next.events } : next;
+    return next.events = used, next.due = next.due.filter((i) => !used.includes(i)), b.kind === "free" && det.freeUsed && (next.roundsLeft = Math.max(0, next.roundsLeft - 1)), b.kind === "fixed" && det.beatDone || b.kind === "free" && next.roundsLeft <= 0 || next.pendingBranch ? { ...advanceBeat(mod, next, det.next), events: next.events } : next;
   }
-  var beatIndex, currentBeat, allGot, clockText3, usedEvents, whenEvents, init_run_state = __esm({
+  var beatIndex, currentBeat, go, allGot, clockText3, usedEvents, whenEvents, init_run_state = __esm({
     "src/trpg/mod/run-state.js"() {
       init_module();
       init_trpg();
       beatIndex = (mod, id) => (mod.schedule || []).findIndex((b) => b.id === id);
-      currentBeat = (mod, st10) => (mod.schedule || []).find((b) => b.id === st10.beat) || null;
+      currentBeat = (mod, st10) => (mod.schedule || []).find((b) => b.id === st10.beat) || null, go = (mod, st10, b) => ({ ...st10, ...enter(mod, b), trail: [...st10.trail, st10.beat], pendingBranch: !1, events: usedEvents(mod, st10) });
       allGot = (mod, st10, checks) => ({ ...checkGot(mod, checks), ...st10.got }), clockText3 = (b) => b ? [b.day ? `第${b.day}天` : "", b.slot].filter(Boolean).join("·") : "";
       usedEvents = (mod, st10) => [.../* @__PURE__ */ new Set([...st10.events, ...dueEvents2(mod, st10)])], whenEvents = (mod, st10) => (mod.timeline || []).map((t, i) => ({ i, when: t.when, at: t.at })).filter((x) => !x.at && x.when && !st10.events.includes(x.i) && !st10.due.includes(x.i));
     }
@@ -18763,10 +18784,11 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
 
   // src/trpg/mod/run-card.js
   function renderModRun(view, project) {
-    let mod = project.trpg.module, prog = view.runtime.progress(), st10 = modState(mod, prog), b = currentBeat(mod, st10), scene = moduleScene(mod, st10.scene) || (b && b.kind === "fixed" ? moduleScene(mod, b.scene) : null), n = clueCounts(mod, allGot(mod, st10, trpgCheckResults(chatMessages()))), i = beatIndex(mod, st10.beat), last = i >= mod.schedule.length - 1, clock = clockText3(b), row3 = (label, text6) => `<div class="pi-row"><b>${label}</b><span class="pi-meta pi-grow">${esc(text6)}</span></div>`;
+    let mod = project.trpg.module, prog = view.runtime.progress(), st10 = modState(mod, prog), b = currentBeat(mod, st10), scene = moduleScene(mod, st10.scene) || (b && b.kind === "fixed" ? moduleScene(mod, b.scene) : null), n = clueCounts(mod, allGot(mod, st10, trpgCheckResults(chatMessages()))), clock = clockText3(b), row3 = (label, text6) => `<div class="pi-row"><b>${label}</b><span class="pi-meta pi-grow">${esc(text6)}</span></div>`;
     return `<div class="pi-card"><h3>KP<span class="pi-spacer"></span>
-        <button type="button" class="pi-btn is-sm is-ghost" data-act="mod-prev"${i > 0 ? "" : " disabled"} title="回到上一幕：已获线索不变">回到上一幕</button>
-        <button type="button" class="pi-btn is-sm" data-act="mod-next"${last ? " disabled" : ""} title="手动推进到下一幕">下一幕</button></h3>
+        <button type="button" class="pi-btn is-sm is-ghost" data-act="mod-prev"${st10.trail.length ? "" : " disabled"} title="回到上一幕：已获线索不变">回到上一幕</button>
+        ${st10.ended ? "" : '<button type="button" class="pi-btn is-sm" data-act="mod-next" title="手动推进到下一幕">下一幕</button>'}</h3>
+        ${st10.ended ? '<p class="pi-hint"><span class="pi-badge is-ok">已到结局</span></p>' : st10.pendingBranch ? '<p class="pi-hint">这一幕之后有多条走向，等待选择。</p>' : ""}
         ${b ? row3("日程", `${clock}${b.kind === "free" ? `，剩余${st10.roundsLeft}个回合` : ""}`) : '<p class="pi-hint">这个模组没有日程，只有场景池，由KP按玩家行动主持。</p>'}
         ${row3("当前场景", scene ? scene.name : "尚未确定")}
         ${row3("已获线索", `${n.got}条${n.keyTotal ? `，关键线索${n.keyGot}/${n.keyTotal}` : ""}`)}
@@ -18780,9 +18802,9 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
       init_module();
       init_run_state();
       save2 = (view, next) => view.runtime.setProgress({ ...view.runtime.progress(), trpgMod: next }, "trpg-mod"), modActions = {
-        "mod-next"(view) {
-          let mod = view.project().trpg.module;
-          save2(view, advanceBeat(mod, modState(mod, view.runtime.progress()))), view.renderBody();
+        async "mod-next"(view) {
+          let mod = view.project().trpg.module, st10 = modState(mod, view.runtime.progress()), cands = st10.ended ? [] : nextBeats(mod, st10.beat), pick = "";
+          cands.length > 1 && (!await confirmDialog({ title: "选择下一幕", body: "接下来会列出各条走向的时段和进入条件，属于 KP 视角，会剧透。", okLabel: "展开" }) || (pick = await menuDialog({ title: "选择下一幕（会剧透）", items: cands.map((x) => ({ label: `${clockText3(x) || x.id}${x.cond ? `：${x.cond}` : ""}`, value: x.id })) }), !pick)) || (save2(view, advanceBeat(mod, st10, pick)), view.renderBody());
         },
         "mod-prev"(view) {
           let mod = view.project().trpg.module;
@@ -25012,6 +25034,7 @@ ${src.slice(h.pos + h.title.length, h.pos + h.title.length + head + 20).trim().s
         "- 章节：原文的章节顺序，程序要按它切分原文。起必须一字不差地抄原文里的标题或句子。每章写所属的「幕」：这一章写的是日程里哪一幕发生的事；地点介绍、背景、规则等不属于某一幕的写「通用」。",
         "- 地点：玩家可以前往调查或经历的地方，宁可多分不要合并；规则说明、KP 须知、角色卡、附录不是地点。id 用 S_ 加英文或拼音，全模组唯一。同一个地点在不同的天可能有不同的样子，仍然只列一个地点。",
         "- 日程：模组按「第几天、哪个时段」推进时才写，只写骨架（幕 id、天、时段、类型、回合）。固定幕写它发生的地点；自由幕按回合数调查若干地点。幕 id 用 D 加天数和时段，如 D1_morning。",
+        "- 分支：模组有多条路线或结局分支时，分叉前的那一幕写「接下来」（各路线第一幕的 id 列表），各路线的幕写「条件」（进入这一幕的条件，一句话）；路线内部按顺序；每条路线的最后一幕（或死亡结局）写「终局: true」；路线汇合就在路线最后一幕的「接下来」写汇合幕的 id。没有分支就不写这三项。",
         "- 结局数只写数量。NPC、结局内容、真相不在这一步写。",
         byHeads ? "" : "材料没有章节标题，是按位置取样的开头，起请尽量抄取样里能看到的句子。",
         "只输出一个 yaml 代码块，格式如下：",
@@ -25034,7 +25057,10 @@ ${src.slice(h.pos + h.title.length, h.pos + h.title.length + head + 20).trim().s
       时段: text4(b.时段),
       类型: text4(b.类型) === "自由" ? "自由" : "固定",
       ...Number(b.回合) ? { 回合: Number(b.回合) } : {},
-      ...text4(b.场景) ? { 场景: text4(b.场景) } : {}
+      ...text4(b.场景) ? { 场景: text4(b.场景) } : {},
+      ...arr(b.接下来).length ? { 接下来: arr(b.接下来).map(text4).filter(Boolean) } : {},
+      ...text4(b.条件) ? { 条件: text4(b.条件) } : {},
+      ...b.终局 === !0 || /^(true|是)$/.test(text4(b.终局)) ? { 终局: !0 } : {}
     })), beatIds = new Set(beats.map((b) => b.id)), chapters = arr(v.章节).filter(isPlainObject).map((c, i) => ({ id: `H${i + 1}`, name: text4(c.标题) || `第${i + 1}章`, from: text4(c.起) || text4(c.标题), to: "", beat: beatIds.has(text4(c.幕)) ? text4(c.幕) : "" }));
     if (!chapters.length) throw new Error("没有识别出任何章节");
     if (!places.length) throw new Error("没有识别出任何地点");
@@ -25262,6 +25288,7 @@ ${tail}`)
         "- 时间线：世界上到点会发生的事（和主角在哪无关）。写「时点」（如「第2天 夜晚」），没有明确时点的写「情况」（一句话），再写事件和影响。没有就省略。",
         "- 结局：每种结局写名称、条件（一句话，由 KP 判断）、关联线索（线索 id）。",
         "- 日程：按时间顺序排好，补全或修正下面给的骨架。固定幕写场景 id 和「这一幕」（这一幕发生什么，不剧透后面）；自由幕写回合数和可去的场景 id。场景 id 只能用摘要里有的。各幕的「变化」由程序合并，你不用写，保留幕 id 即可。模组没有日程就整段省略。",
+        "分支：模组有多条路线或结局分支时，分叉前的那一幕写「接下来」（各路线第一幕的 id 列表），各路线的幕写「条件」（进入这一幕的条件，一句话）；路线内部按顺序；每条路线的最后一幕（或死亡结局）写「终局: true」；路线汇合就在路线最后一幕的「接下来」写汇合幕的 id。骨架里已有的分支字段要保留，缺的补全；没有分支就不写。",
         ORGANIZE_SHARED,
         `\`\`\`yaml
 时间线:
@@ -25285,6 +25312,19 @@ ${tail}`)
     类型: 自由
     回合: 4
     可去: [S_village]
+    接下来: [D2_a, D2_b]
+  - id: D2_a
+    天: 2
+    时段: 白天
+    类型: 固定
+    场景: S_x
+    条件: 玩家选择去祠堂
+  - id: D2_end
+    天: 3
+    时段: 夜晚
+    类型: 固定
+    场景: S_y
+    终局: true
 \`\`\``,
         needs ? `作者的要求：${needs}` : ""
       ]),
@@ -25339,7 +25379,9 @@ ${tail}`)
         "  - {id: S_school, 名称: 学校}",
         "日程:               # 模组按天、按时段推进时才写；没有就整段省略",
         "  - {id: D1_morning, 天: 1, 时段: 清晨, 类型: 固定, 场景: S_home}",
-        "  - {id: D1_free, 天: 1, 时段: 课后, 类型: 自由, 回合: 4}",
+        "  - {id: D1_free, 天: 1, 时段: 课后, 类型: 自由, 回合: 4, 接下来: [D2_a, D2_b]}   # 有分支才写接下来",
+        "  - {id: D2_a, 天: 2, 时段: 白天, 类型: 固定, 场景: S_x, 条件: 玩家选择去祠堂}",
+        "  - {id: D2_end, 天: 3, 时段: 夜晚, 类型: 固定, 场景: S_y, 终局: true}",
         "```"
       ].join(`
 `);
@@ -25552,7 +25594,7 @@ ${b}`.trim();
   }
   function renderModImport(view, job, opts) {
     if (job.step !== "review") return progressCard(view, job, opts);
-    let s = modState2(view), m = job.mod || {}, project = view.project(), mod = project && project.trpg && project.trpg.module || null, scenes = mod ? mod.scenes.length : (m.structure && m.structure.places || []).length, endings = mod && mod.endings.length ? mod.endings.length : m.structure && m.structure.endings || 0, days = mod ? new Set(mod.schedule.map((b) => b.day).filter((d) => d > 0)).size : 0, left = m.problemsLeft || 0, word = STRUCTURE_WORD[mod && mod.structure || m.structure && m.structure.structure] || "混合式", summary = `识别为${word}：${scenes}个地点${endings ? `、${endings}种结局` : ""}${days ? `、${days}天日程` : ""}`, open = !!s.modOpen, beats = mod ? mod.schedule : [], beatLine = (b, i) => `${b.day ? `第${b.day}天` : `第${i + 1}幕`}${b.slot ? ` ${b.slot}` : ""}：${b.changes.length}处变化`;
+    let s = modState2(view), m = job.mod || {}, project = view.project(), mod = project && project.trpg && project.trpg.module || null, scenes = mod ? mod.scenes.length : (m.structure && m.structure.places || []).length, endings = mod && mod.endings.length ? mod.endings.length : m.structure && m.structure.endings || 0, days = mod ? new Set(mod.schedule.map((b) => b.day).filter((d) => d > 0)).size : 0, left = m.problemsLeft || 0, word = STRUCTURE_WORD[mod && mod.structure || m.structure && m.structure.structure] || "混合式", summary = `识别为${word}：${scenes}个地点${endings ? `、${endings}种结局` : ""}${days ? `、${days}天日程` : ""}`, open = !!s.modOpen, beats = mod ? mod.schedule : [], beatLine = (b, i) => `${b.day ? `第${b.day}天` : `第${i + 1}幕`}${b.slot ? ` ${b.slot}` : ""}：${b.changes.length}处变化${b.next.length > 1 ? `，分支${b.next.length}路` : ""}${b.end ? "，结局" : ""}`;
     return `${opts.crumbs}<div class="pi-card"><h3>导入结果<span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost" data-act="import-back">返回</button></h3>
         <p class="pi-hint"><b>${esc(summary)}</b></p>
         <p class="pi-hint">${left ? `程序核对后还有${left}处疑点没能自动解决，内容涉及剧情，默认不显示。` : "程序核对没有发现需要处理的问题。"}已保存到模组，可以直接开始游戏。</p>
@@ -28771,7 +28813,7 @@ ${body}` : body;
     };
   }
   function modCheckMessages({ mod, st: st10, recent }) {
-    let b = currentBeat(mod, st10), { scene, direct, reveals } = candidates(mod, st10), whens = whenEvents(mod, st10), beat = b ? `${clockText3(b)}，${b.kind === "fixed" ? `固定幕：${b.what || ""}${moduleScene(mod, b.scene) ? `（${moduleScene(mod, b.scene).name}）` : ""}` : `自由探索，剩${st10.roundsLeft}回合，可去：${placesOf(mod, b).map((s) => s.name).join("、")}`}` : "（没有日程）";
+    let b = currentBeat(mod, st10), { scene, direct, reveals } = candidates(mod, st10), whens = whenEvents(mod, st10), cands = b ? nextBeats(mod, b.id) : [], beat = b ? `${clockText3(b)}，${b.kind === "fixed" ? `固定幕：${b.what || ""}${moduleScene(mod, b.scene) ? `（${moduleScene(mod, b.scene).name}）` : ""}` : `自由探索，剩${st10.roundsLeft}回合，可去：${placesOf(mod, b).map((s) => s.name).join("、")}`}` : "（没有日程）";
     return [
       {
         role: "system",
@@ -28784,9 +28826,10 @@ ${body}` : body;
           "4. freeRound：当前是自由探索时，本轮玩家是否去调查了一个地点、用掉一个回合；不是自由探索填 false。",
           "5. beatDone：当前是固定幕时，这一幕的事情本轮是否已经演完；不是固定幕填 false。",
           "6. events：「待判断的情况」里本轮已经成立的，填序号。",
-          "7. off：正文明显偏离了模组（编了模组里没有的重要人物、地点、线索，或提前说破了真相）才写一句话说明，否则留空。玩家做了计划外的小事不算。",
+          "7. next：只在【候选的下一幕】存在、且本幕已经结束时填，写其中一个 id；还不能判断就留空。",
+          "8. off：正文明显偏离了模组（编了模组里没有的重要人物、地点、线索，或提前说破了真相）才写一句话说明，否则留空。玩家做了计划外的小事不算。",
           "严格输出一个 JSON，不要写别的：",
-          '{"scene":"","clues":[{"id":"","quote":""}],"reveals":[{"n":1,"quote":""}],"freeRound":false,"beatDone":false,"events":[],"off":""}'
+          '{"scene":"","clues":[{"id":"","quote":""}],"reveals":[{"n":1,"quote":""}],"freeRound":false,"beatDone":false,"events":[],"next":"","off":""}'
         ].join(`
 `)
       },
@@ -28810,6 +28853,9 @@ ${reveals.map((r, i) => `- ${i + 1}：${r}`).join(`
           `【场景】
 ${mod.scenes.map((s) => `- ${s.id}：${s.name}`).join(`
 `) || "（没有）"}`,
+          cands.length > 1 ? `【候选的下一幕】
+${cands.map((x) => `- ${x.id}：${clockText3(x)}${x.cond ? `，条件：${x.cond}` : ""}`).join(`
+`)}` : "",
           whens.length ? `【待判断的情况】
 ${whens.map((x) => `- ${x.i}：${x.when}`).join(`
 `)}` : "",
@@ -28830,7 +28876,7 @@ ${mod.truth}` : ""
     } catch {
       throw new Error("检测结果 JSON 无法解析");
     }
-    let hay = strip(haystack), quoted = (q) => strip(q).length >= 4 && hay.includes(strip(q)), list3 = (x) => Array.isArray(x) ? x.filter((i) => i && typeof i == "object") : [], cand = candidates(mod, st10), direct = new Set(cand.direct.map((c) => c.id)), reveals = cand.reveals, whens = new Set(whenEvents(mod, st10).map((x) => x.i));
+    let hay = strip(haystack), quoted = (q) => strip(q).length >= 4 && hay.includes(strip(q)), list3 = (x) => Array.isArray(x) ? x.filter((i) => i && typeof i == "object") : [], cand = candidates(mod, st10), direct = new Set(cand.direct.map((c) => c.id)), reveals = cand.reveals, whens = new Set(whenEvents(mod, st10).map((x) => x.i)), cb = currentBeat(mod, st10), nexts = cb ? nextBeats(mod, cb.id).map((x) => x.id) : [];
     return {
       scene: typeof v.scene == "string" ? v.scene.trim() : "",
       clues: list3(v.clues).filter((c) => direct.has(String(c.id)) && quoted(c.quote)).map((c) => String(c.id)),
@@ -28838,6 +28884,7 @@ ${mod.truth}` : ""
       freeUsed: v.freeRound === !0,
       beatDone: v.beatDone === !0,
       events: (Array.isArray(v.events) ? v.events : []).map(Number).filter((i) => whens.has(i)),
+      next: typeof v.next == "string" && nexts.length > 1 && nexts.includes(v.next.trim()) ? v.next.trim() : "",
       off: typeof v.off == "string" ? v.off.trim() : ""
     };
   }
@@ -29202,7 +29249,7 @@ ${mod.lore}`].filter(Boolean);
   }
   function modStoryText(mod, st10, checks, settings) {
     let b = currentBeat(mod, st10), scene = sceneAt(mod, st10.scene, st10.beat) || (b && b.kind === "fixed" ? sceneAt(mod, b.scene, st10.beat) : null), got2 = allGot(mod, st10, checks), out = [...beatLines(mod, b, st10)], skills = [];
-    if (scene) {
+    if (b && (b.end || st10.ended) ? out.push("这是结局，演完后收尾。") : b && nextBeats(mod, b.id).length > 1 && out.push("这一幕的走向取决于玩家此刻的选择与行动，不要替玩家决定。"), scene) {
       out.push("", `当前场景：${scene.name}`, scene.desc || scene.entry);
       let lines3 = [], direct = [];
       for (let c of scene.clues) {
@@ -34424,7 +34471,7 @@ ${suffix.trim()}` : body;
         view.busy = { ...view.busy, [key]: value }, hostWindow().clearTimeout(busyTimer), busyTimer = hostWindow().setTimeout(renderBody, 0);
       },
       selectProject,
-      go
+      go: go2
     };
     function tabState(key) {
       return view.state[key] || (view.state[key] = {}), view.state[key];
@@ -34561,8 +34608,8 @@ ${suffix.trim()}` : body;
       let page = PAGES[ui.page] ? ui.page : "";
       id && selectProject(id, TABS.some((tab) => tab.key === ui.tab) ? ui.tab : void 0), page && (view.page = page, writeUi({ page }), render13());
     }
-    view.switchTab = go;
-    function go(tab) {
+    view.switchTab = go2;
+    function go2(tab) {
       view.page = "", view.tab = tab, writeUi({ tab, page: "" }), render13();
     }
     let NEW_GROUP = "::new";
@@ -34807,7 +34854,7 @@ ${suffix.trim()}` : body;
       if (act === "tour-reset") return data.updateSettings({ tourState: { revision: TOUR_REVISION, done: [] } }), startTour("core");
       if (act === "project") return selectProject(target.dataset.id);
       if (act === "new-project") return newProject2();
-      if (act === "tab") return go(target.dataset.tab);
+      if (act === "tab") return go2(target.dataset.tab);
       if (act === "page") return view.page = target.dataset.page, writeUi({ page: view.page }), setDrawer(!1), render13();
       if (act === "drawer") return setDrawer(!view.drawer);
       if (act === "theme") return setNight(!isNight()), writeUi({ night: isNight() }), renderSide();
@@ -34972,7 +35019,7 @@ ${suffix.trim()}` : body;
   }
 
   // src/index.js
-  var VERSION = "0.4.23", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  var VERSION = "0.4.24", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")

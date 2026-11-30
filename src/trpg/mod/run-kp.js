@@ -5,7 +5,7 @@ import { requestLlm } from '../../host/llm.js';
 import { resolveLlm } from '../../core/store.js';
 import { trpgCheckResults } from '../trpg.js';
 import { recentTwo, kpAutoOn } from '../trpg-kp-check.js';
-import { moduleScene, sceneAt } from './module.js';
+import { moduleScene, sceneAt, nextBeats } from './module.js';
 import { modState, currentBeat, clockText, applyDetection, whenEvents, placesOf } from './run-state.js';
 
 const RETRIES = 2;
@@ -27,6 +27,7 @@ export function modCheckMessages({ mod, st, recent }) {
     let b = currentBeat(mod, st),
         { scene, direct, reveals } = candidates(mod, st),
         whens = whenEvents(mod, st),
+        cands = b ? nextBeats(mod, b.id) : [],
         beat = b ? `${clockText(b)}，${b.kind === 'fixed' ? `固定幕：${b.what || ''}${moduleScene(mod, b.scene) ? `（${moduleScene(mod, b.scene).name}）` : ''}` : `自由探索，剩${st.roundsLeft}回合，可去：${placesOf(mod, b).map((s) => s.name).join('、')}`}` : '（没有日程）';
     return [
         {
@@ -40,9 +41,10 @@ export function modCheckMessages({ mod, st, recent }) {
                 '4. freeRound：当前是自由探索时，本轮玩家是否去调查了一个地点、用掉一个回合；不是自由探索填 false。',
                 '5. beatDone：当前是固定幕时，这一幕的事情本轮是否已经演完；不是固定幕填 false。',
                 '6. events：「待判断的情况」里本轮已经成立的，填序号。',
-                '7. off：正文明显偏离了模组（编了模组里没有的重要人物、地点、线索，或提前说破了真相）才写一句话说明，否则留空。玩家做了计划外的小事不算。',
+                '7. next：只在【候选的下一幕】存在、且本幕已经结束时填，写其中一个 id；还不能判断就留空。',
+                '8. off：正文明显偏离了模组（编了模组里没有的重要人物、地点、线索，或提前说破了真相）才写一句话说明，否则留空。玩家做了计划外的小事不算。',
                 '严格输出一个 JSON，不要写别的：',
-                '{"scene":"","clues":[{"id":"","quote":""}],"reveals":[{"n":1,"quote":""}],"freeRound":false,"beatDone":false,"events":[],"off":""}',
+                '{"scene":"","clues":[{"id":"","quote":""}],"reveals":[{"n":1,"quote":""}],"freeRound":false,"beatDone":false,"events":[],"next":"","off":""}',
             ].join('\n'),
         },
         {
@@ -54,6 +56,7 @@ export function modCheckMessages({ mod, st, recent }) {
                 `【直接线索】\n${direct.map((c) => `- id ${c.id}：${c.content}`).join('\n') || '（没有）'}`,
                 `【应让玩家得知的信息】\n${reveals.map((r, i) => `- ${i + 1}：${r}`).join('\n') || '（没有）'}`,
                 `【场景】\n${mod.scenes.map((s) => `- ${s.id}：${s.name}`).join('\n') || '（没有）'}`,
+                cands.length > 1 ? `【候选的下一幕】\n${cands.map((x) => `- ${x.id}：${clockText(x)}${x.cond ? `，条件：${x.cond}` : ''}`).join('\n')}` : '',
                 whens.length ? `【待判断的情况】\n${whens.map((x) => `- ${x.i}：${x.when}`).join('\n')}` : '',
                 mod.truth ? `【真相（只用来判断是否偏离或说破，不要写进结果）】\n${mod.truth}` : '',
             ]
@@ -81,7 +84,9 @@ export function parseModReply(text, { mod, st, haystack }) {
         cand = candidates(mod, st),
         direct = new Set(cand.direct.map((c) => c.id)),
         reveals = cand.reveals,
-        whens = new Set(whenEvents(mod, st).map((x) => x.i));
+        whens = new Set(whenEvents(mod, st).map((x) => x.i)),
+        cb = currentBeat(mod, st),
+        nexts = cb ? nextBeats(mod, cb.id).map((x) => x.id) : [];
     return {
         scene: typeof v.scene == 'string' ? v.scene.trim() : '',
         clues: list(v.clues).filter((c) => direct.has(String(c.id)) && quoted(c.quote)).map((c) => String(c.id)),
@@ -89,6 +94,7 @@ export function parseModReply(text, { mod, st, haystack }) {
         freeUsed: v.freeRound === !0,
         beatDone: v.beatDone === !0,
         events: (Array.isArray(v.events) ? v.events : []).map(Number).filter((i) => whens.has(i)),
+        next: typeof v.next == 'string' && nexts.length > 1 && nexts.includes(v.next.trim()) ? v.next.trim() : '',
         off: typeof v.off == 'string' ? v.off.trim() : '',
     };
 }

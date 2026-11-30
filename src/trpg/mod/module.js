@@ -127,6 +127,10 @@ function normBeat(raw, i, problems) {
         what: text(raw.这一幕),
         rounds,
         places: ids(raw.可去),
+        // 分支：接下来 = 候选的下一幕（多于一个时按各幕的「条件」选）；空 = 日程里的下一幕。终局 = 演完就结束，不再往下推。
+        next: ids(raw.接下来),
+        cond: text(raw.条件),
+        end: raw.终局 === !0 || /^(true|是)$/.test(text(raw.终局)),
         changes: list(raw.变化)
             .map((c) => normChange(c, id, problems))
             .filter(Boolean),
@@ -171,6 +175,11 @@ export function normalizeModule(raw) {
         b.scene && !sceneIds.has(b.scene) && problems.push({ kind: 'ref', where: b.id, text: `日程引用了不存在的场景 ${b.scene}` });
         for (let p of b.places) sceneIds.has(p) || problems.push({ kind: 'ref', where: b.id, text: `可去里有不存在的场景 ${p}` });
         for (let ch of b.changes) sceneIds.has(ch.scene) || problems.push({ kind: 'ref', where: b.id, text: `变化里有不存在的场景 ${ch.scene}` });
+    }
+    let beatIds = new Set(module.schedule.map((b) => b.id));
+    for (let b of module.schedule) {
+        for (let n of b.next) beatIds.has(n) || problems.push({ kind: 'ref', where: b.id, text: `接下来里有不存在的幕 ${n}` });
+        b.next.length > 1 && b.next.some((n) => !(module.schedule.find((x) => x.id === n) || {}).cond) && problems.push({ kind: 'branch-cond', where: b.id, text: '有多个候选的下一幕，但其中有的没写条件' });
     }
     for (let c of allClues) for (let p of c.points) sceneIds.has(p) || clueIds.has(p) || problems.push({ kind: 'ref', where: `${c.scene} 的 ${c.id}`, text: `指向不存在的 ${p}` });
     for (let e of module.endings) for (let c of e.clues) clueIds.has(c) || problems.push({ kind: 'ref', where: `结局 ${e.name}`, text: `关联了不存在的线索 ${c}` });
@@ -218,3 +227,15 @@ export function sceneAt(module, sceneId, beatId) {
 
 export const moduleScene = (module, id) => ((module && module.scenes) || []).find((s) => s.id === id) || null;
 export const moduleBeat = (module, id) => ((module && module.schedule) || []).find((b) => b.id === id) || null;
+
+// 某一幕之后的候选幕：终局 → []；写了接下来 → 那几幕；否则日程里的下一幕（若下一幕是只能从分支进入的幕，则跳过它往后找）。
+export function nextBeats(module, id) {
+    let schedule = (module && module.schedule) || [],
+        i = schedule.findIndex((b) => b.id === id),
+        b = schedule[i];
+    if (!b || b.end) return [];
+    if (b.next.length) return b.next.map((n) => schedule.find((x) => x.id === n)).filter(Boolean);
+    let branchOnly = new Set(schedule.flatMap((x) => (x.next.length > 1 ? x.next : [])));
+    for (let k = i + 1; k < schedule.length; k++) if (!branchOnly.has(schedule[k].id)) return [schedule[k]];
+    return [];
+}

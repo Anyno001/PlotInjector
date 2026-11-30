@@ -1,8 +1,9 @@
 // 跑团新结构的运行时进度（纯逻辑）：progress.trpgMod = { got, scene, beat, roundsLeft, revealed, events, due }
 //   got：{ 线索id: { floor, by: 'direct' | 'check' } }；scene：当前场景 id；beat：当前日程幕 id；roundsLeft：自由幕剩余回合
 //   revealed：已让玩家得知的信息原文；events：已用掉的时间线事件下标；due：KP 判定「情况」已成立、还没用掉的事件下标
+//   trail：走过的幕 id（回退用）；pendingBranch：多个候选下一幕、等检测或手动选；ended：终局已演完
 // 读进度不写盘：没有 trpgMod 时按日程第一幕现算。
-import { moduleClueIndex, moduleScene } from './module.js';
+import { moduleClueIndex, moduleScene, nextBeats } from './module.js';
 import { GOT_ANYWAY } from '../trpg.js';
 
 export const beatIndex = (mod, id) => (mod.schedule || []).findIndex((b) => b.id === id);
@@ -15,7 +16,7 @@ function enter(mod, b) {
 export function modState(mod, prog) {
     let raw = (prog && prog.trpgMod) || null,
         first = enter(mod, (mod.schedule || [])[0]);
-    if (!raw || typeof raw != 'object') return { got: {}, ...first, revealed: [], events: [], due: [] };
+    if (!raw || typeof raw != 'object') return { got: {}, ...first, revealed: [], events: [], due: [], trail: [], pendingBranch: false, ended: false };
     let has = beatIndex(mod, raw.beat) >= 0;
     return {
         got: raw.got && typeof raw.got == 'object' ? raw.got : {},
@@ -25,21 +26,30 @@ export function modState(mod, prog) {
         revealed: Array.isArray(raw.revealed) ? raw.revealed : [],
         events: Array.isArray(raw.events) ? raw.events : [],
         due: Array.isArray(raw.due) ? raw.due : [],
+        trail: Array.isArray(raw.trail) ? raw.trail.map(String) : [],
+        pendingBranch: raw.pendingBranch === true,
+        ended: raw.ended === true,
     };
 }
 
 export const currentBeat = (mod, st) => (mod.schedule || []).find((b) => b.id === st.beat) || null;
 
-// 走到下一幕（已是最后一幕则不动）。本幕还没用掉的时间线事件一并算用掉
-export function advanceBeat(mod, st) {
-    let i = beatIndex(mod, st.beat),
-        next = (mod.schedule || [])[i + 1];
-    return next ? { ...st, ...enter(mod, next), events: usedEvents(mod, st) } : st;
+// 进入某一幕（记下来路）
+const go = (mod, st, b) => ({ ...st, ...enter(mod, b), trail: [...st.trail, st.beat], pendingBranch: false, events: usedEvents(mod, st) });
+
+// 候选下一幕：只有一个直接进；多个时必须给 pick（候选之一），否则标 pendingBranch 等检测或手动选；终局或没有后继 → ended。
+export function advanceBeat(mod, st, pick = '') {
+    if (st.ended) return st;
+    let cands = nextBeats(mod, st.beat),
+        chosen = cands.find((x) => x.id === pick) || (cands.length === 1 ? cands[0] : null);
+    if (chosen) return go(mod, st, chosen);
+    return cands.length ? { ...st, pendingBranch: true } : { ...st, ended: true, pendingBranch: false, events: usedEvents(mod, st) };
 }
+// 按来路回退一幕
 export function prevBeat(mod, st) {
-    let i = beatIndex(mod, st.beat),
-        prev = (mod.schedule || [])[i - 1];
-    return prev ? { ...st, ...enter(mod, prev) } : st;
+    let trail = [...st.trail],
+        id = trail.pop();
+    return id && beatIndex(mod, id) >= 0 ? { ...st, ...enter(mod, (mod.schedule || []).find((b) => b.id === id)), trail, pendingBranch: false, ended: false } : st;
 }
 
 // 判定成功（或失败但文字写了「仍然得到」）的线索 → { id: { floor, by:'check' } }
@@ -100,12 +110,12 @@ export function applyDetection(mod, st, det, { floor = 0, checks = null } = {}) 
     for (let r of det.reveals || []) next.revealed.includes(r) || next.revealed.push(r);
     for (let i of det.events || []) next.events.includes(i) || next.due.includes(i) || next.due.push(i);
     let b = currentBeat(mod, next);
-    if (!b) return next;
+    if (!b || next.ended) return next;
     // 先把这一轮用上的事件记为用掉（它们已经注入过），再决定要不要换幕
     let used = usedEvents(mod, st);
     next.events = used;
     next.due = next.due.filter((i) => !used.includes(i));
     if (b.kind === 'free' && det.freeUsed) next.roundsLeft = Math.max(0, next.roundsLeft - 1);
-    if ((b.kind === 'fixed' && det.beatDone) || (b.kind === 'free' && next.roundsLeft <= 0)) return { ...advanceBeat(mod, next), events: next.events };
+    if ((b.kind === 'fixed' && det.beatDone) || (b.kind === 'free' && next.roundsLeft <= 0) || next.pendingBranch) return { ...advanceBeat(mod, next, det.next), events: next.events };
     return next;
 }
