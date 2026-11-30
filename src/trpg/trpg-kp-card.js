@@ -13,6 +13,7 @@ import { ask, runTask } from '../ui/ai.js';
 import { kpSummary, kpOffText, RECHECK_FLOORS, RECHECK_MAX, AUTO_VERIFY_STEPS } from './trpg-kp-check.js';
 import { confirmRecheck } from './trpg-kp-verify-ui.js';
 import { checkSection } from './trpg-check-card.js';
+import { modActions } from './mod/run-card.js';
 
 // 体检结果只留在内存里，换项目就丢
 let shown = null;
@@ -151,6 +152,7 @@ export function kpCard(view, project, c, d) {
 
 export const kpActions = {
     ...steerActions,
+    ...modActions,
     async 'kp-menu'(view) {
         let pick = await menuDialog({
             title: 'KP',

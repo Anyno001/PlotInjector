@@ -52,10 +52,13 @@ import { toast, hostDocument } from '../host/st.js';
 import { adoptKey } from './trpg-import-store.js';
 // 跑团模式（core/trpg.js）：PDF 转文字、跑团模组导入
 import { isPdfFile, pdfFileToText } from '../host/pdf-load.js';
-import { isTrpg } from './trpg.js';
+import { isTrpg, KP_SECTIONS_MOD } from './trpg.js';
 import { peopleLines } from './trpg-people.js';
 import { normalizePersonas } from '../core/personas.js';
 import { runKpRules } from './trpg-kp-rules.js';
+import { isModuleProject } from './mod/module.js';
+import { runModImport } from './mod/import-run.js';
+import { renderModImport, modImportActions } from './mod/import-ui.js';
 
 export const IMPORT_PART_CHARS = 8e3;
 
@@ -160,7 +163,7 @@ export function syncSlices(view) {
             .map((id) => view.data.imports.get(id))
             .filter((j) => j && j.trpg && j.slicesByPart),
         incoming = jobs.flatMap((j) => Object.keys(j.slicesByPart).sort((a, b) => a - b).flatMap((k) => j.slicesByPart[k] || []));
-    if (!project || !project.trpg || !project.outline) return;
+    if (!project || !project.trpg || !project.outline || isModuleProject(project)) return; // 新结构的切片已按场景挂靠，不再按节点重挂
     let cur = project.trpg.slices || [],
         merged = attachSlices(mergeSlices(cur, incoming), project.outline.volumes);
     if (JSON.stringify(merged) === JSON.stringify(cur)) return;
@@ -237,8 +240,19 @@ async function runImportJobInner(view, jobId, signal) {
         task = { projectId: view.projectId };
     if (!job) throw new Error('找不到这个导入任务');
     if (job.projectId !== task.projectId) throw new Error('这个导入任务不属于当前项目');
-    let still = () => !signal.aborted && view.projectId === task.projectId && store.get(jobId),
-        parts =
+    let still = () => !signal.aborted && view.projectId === task.projectId && store.get(jobId);
+    // 跑团新结构（场景池 + 日程）：整套流程在 mod/import-run.js，请求、停止、并发用这里的
+    if (job.mod)
+        return runModImport({
+            view,
+            jobId,
+            text,
+            still,
+            ask: (label, messages) => askLive(view, jobId, label, messages),
+            runPool,
+            concurrency: IMPORT_CONCURRENCY,
+        });
+    let parts =
             job.parts && job.parts.length ? job.parts : splitLongText(text, { target: IMPORT_PART_CHARS }).map(({ text: _t, ...p }) => p);
     (job.parts && job.parts.length) || (await store.update(jobId, (j) => ({ ...j, parts, step: 'index' })));
     let partText = (p) => text.slice(Math.max(0, p.start - p.lead), p.end),
@@ -484,6 +498,7 @@ function pendingImportNote(view, project) {
         : '';
 }
 function jobState(j) {
+    if (j.mod) return j.step === 'review' ? '已导入' : '整理中';
     if (importJobKind(j) === 'edit') return j.review && j.review.savedAt ? '保存过' : '待审阅';
     if (j.step !== 'review') return '整理中';
     if (j.review && j.review.adoptedId && !j.review.reopened) return '已采用';
@@ -544,7 +559,7 @@ export function renderImport(view) {
         <label class="pi-field"><span>要求（可空）</span><textarea class="pi-ta" rows="3" data-imp-needs placeholder="${esc(kind0 === 'side' ? IMPORT_NEEDS_SIDE : kind0 === 'lines' ? IMPORT_NEEDS_LINES : IMPORT_NEEDS_EXAMPLE)}">${esc(s.needs || '')}</textarea></label>
         <input type="hidden" data-imp-mode value="${clue0 ? (kind0 === 'lines' ? 'lines' : 'clue') : 'outline'}"><input type="hidden" data-imp-kind value="${kind0}">
         <div class="pi-tools is-end is-c1"><button type="button" class="pi-btn is-primary" data-act="import-start">开始整理</button></div></div>
-        ${list.length || lost.length ? `<div class="pi-card"><h3>之前的导入</h3>${list.map((j) => `<div class="pi-set-row"><span>${esc(new Date(j.createdAt).toLocaleString('zh-CN', { hour12: !1 }))}，${j.chars}字，${KIND_WORD[importJobKind(j)]}，${jobState(j)}</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm" data-act="import-open" data-id="${esc(j.id)}">打开</button><button type="button" class="pi-btn is-sm is-ghost is-danger" data-act="import-drop" data-id="${esc(j.id)}">删除</button></div>`).join('')}${lost.map((id) => `<div class="pi-set-row"><span class="is-warn">读不到这条导入记录的文件</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost is-danger" data-act="import-drop" data-id="${esc(id)}">移除</button></div>`).join('')}</div>` : ''}`;
+        ${list.length || lost.length ? `<div class="pi-card"><h3>之前的导入</h3>${list.map((j) => `<div class="pi-set-row"><span>${esc(new Date(j.createdAt).toLocaleString('zh-CN', { hour12: !1 }))}，${j.chars}字，${j.mod ? '场景池' : KIND_WORD[importJobKind(j)]}，${jobState(j)}</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm" data-act="import-open" data-id="${esc(j.id)}">打开</button><button type="button" class="pi-btn is-sm is-ghost is-danger" data-act="import-drop" data-id="${esc(j.id)}">删除</button></div>`).join('')}${lost.map((id) => `<div class="pi-set-row"><span class="is-warn">读不到这条导入记录的文件</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost is-danger" data-act="import-drop" data-id="${esc(id)}">移除</button></div>`).join('')}</div>` : ''}`;
     }
     let job = importJobOf(view, s.jobId);
     if (!job)
@@ -560,6 +575,7 @@ export function renderImport(view) {
                     .finally(() => ((s.loadingJob = !1), view.renderBody()))),
             '<div class="pi-empty"><span class="pi-spin"></span> 正在读取导入任务…</div>'
         );
+    if (job.mod) return renderModImport(view, job, { crumbs: job.step === 'review' ? crumbs(2) : crumbs(1), busy, liveText: importLiveText(job.id) });
     if (importJobKind(job) === 'edit') {
         if (!job.review) return '<div class="pi-empty">这次修改的内容读不出来。</div>';
         // 顶上那行路径写当前位置（大纲里）；从讨论页来的，右边另给「返回讨论」（GPT 界面审阅第 3 条）
@@ -656,6 +672,7 @@ function keepStartInputs(view, target) {
 }
 export const importActions = {
     ...rvActions,
+    ...modImportActions,
     'import-kind'(view, target) {
         (keepStartInputs(view, target), (sti(view).kind = target.dataset.kind), view.renderBody());
     },
@@ -714,11 +731,13 @@ export const importActions = {
         let trpgBox = card.querySelector('[data-imp-trpg]'),
             trpg = !!(trpgBox && trpgBox.checked && mode === 'clue');
         let job = await view.data.imports.create({ projectId, text, mode, needs, kind, trpg });
+        // 跑团模组走新结构（场景池 + 日程）；旧项目、旧任务照旧
+        trpg && (await view.data.imports.update(job.id, (j) => ({ ...j, mod: { step: 'start' } })));
         sti(view).trpg = void 0;
         // 跑团模组：项目记为跑团模式，后台另外整理 KP 规则（和大纲整理并行）
         trpg &&
             (view.data.updateProject(projectId, (p) => ({ ...p, trpg: { ...(p.trpg || {}), on: !0, rule: 'coc7' } })),
-            runKpRules(view, projectId, text));
+            runKpRules(view, projectId, text, KP_SECTIONS_MOD));
         ((sti(view).text = ''), (sti(view).needs = ''), (sti(view).file = null));
         if ((view.data.updateProject(projectId, (p) => ({ ...p, imports: [...importJobIds(p), job.id] })), view.projectId !== projectId))
             return toast('info', '导入任务已建好，记在原来的项目里。');

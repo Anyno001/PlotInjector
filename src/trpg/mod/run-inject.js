@@ -1,0 +1,94 @@
+// 跑团新结构的注入文本（纯逻辑）：开场前提 + 世界百科；当前这一幕、当前场景、检定、已获线索、到点事件、KP 口径。
+// 真相、NPC 秘密不在这里出现；没拿到的线索内容只有判定成功（或失败但写了「仍然得到」）才进来。
+import { moduleScene, moduleClues, sceneAt } from './module.js';
+import { trpgSettingText } from '../trpg-changes.js';
+import { checkLine, checkRule } from '../trpg.js';
+import { KP_HOST_RULE } from '../trpg-kp.js';
+import { allGot, currentBeat, clockText, dueEvents, placesOf, modState } from './run-state.js';
+
+export function modSettingText(mod) {
+    let parts = [mod.premise && `【开场前提】\n${mod.premise}`, mod.lore && `【世界百科】\n${mod.lore}`].filter(Boolean);
+    return parts.length ? trpgSettingText(parts.join('\n\n'), null) : '';
+}
+
+// 当前幕的描述
+function beatLines(mod, b, st) {
+    if (!b) return [];
+    let out = [`当前日程：${clockText(b) || '这一幕'}。`];
+    if (b.kind === 'fixed') {
+        let sc = moduleScene(mod, b.scene);
+        out.push(`这一幕：${b.what || (sc ? `在${sc.name}` : '')}${b.what && sc ? `（地点：${sc.name}）` : ''}。这一幕由你主动推进，不等玩家自己提起；这一幕的事情演完后，剧情自然过渡到下一幕。`);
+    } else {
+        let places = placesOf(mod, b).map((s) => s.name);
+        out.push(`自由探索，还剩${st.roundsLeft}个回合，每个回合调查一个地点。可去的地点：${places.join('、') || '（未列出）'}。`);
+    }
+    return out;
+}
+
+// st = 进度（modState），checks = trpgCheckResults(chat)，settings = 注入器设置（取检定写法）
+export function modStoryText(mod, st, checks, settings) {
+    let b = currentBeat(mod, st),
+        scene = sceneAt(mod, st.scene, st.beat) || (b && b.kind === 'fixed' ? sceneAt(mod, b.scene, st.beat) : null),
+        got = allGot(mod, st, checks),
+        out = [...beatLines(mod, b, st)],
+        skills = [];
+    if (scene) {
+        out.push('', `当前场景：${scene.name}`, scene.desc || scene.entry);
+        let lines = [],
+            direct = [];
+        for (let c of scene.clues) {
+            if (got[c.id]) {
+                // 刚掷出的判定在下面「判定结果」里连内容一起给
+                continue;
+            }
+            if (!c.check) {
+                direct.push(`- ${c.content}`);
+                continue;
+            }
+            let ck = checkLine({ fact: c.id, check: c.check, text: c.content }, checks);
+            ck && (lines.push(ck.line), skills.push(...c.check.skills));
+        }
+        // 已获的判定线索：本轮刚出结果的，把内容放进同一个请求
+        let fresh = scene.clues
+            .filter((c) => c.check && got[c.id] && checks && checks[c.id] && checks[c.id].fresh)
+            .map((c) => checkLine({ fact: c.id, check: c.check, text: c.content }, checks))
+            .filter(Boolean)
+            .map((x) => x.line);
+        direct.length && out.push('', '玩家在此调查、问到或看到时可写出；不要一次全部倒出，等玩家的行动触及：', ...direct);
+        lines.length && out.push('', '这里还有可调查的东西，具体是什么不要写出来，玩家的行动到了才有结果。');
+        lines.length && out.push(...lines);
+        fresh.length && out.push('刚才的判定结果（用户这一轮掷的骰）：', ...fresh);
+        let reveals = scene.reveals.filter((r) => !st.revealed.includes(r));
+        reveals.length && out.push('', '这一幕应让玩家得知（通过对话、物件或见闻自然带出，不要当成旁白宣布）：', ...reveals.map((r) => `- ${r}`));
+    } else if (b && b.kind === 'free') {
+        let list = placesOf(mod, b).filter((s) => s.entry);
+        list.length && out.push('', '各地点的入口：', ...list.map((s) => `- ${s.name}：${s.entry}`));
+    }
+    // 已获线索（本轮刚出结果的判定线索已在上面给过，这里不重复）
+    let seen = new Set(),
+        known = [];
+    for (let c of moduleClues(mod)) {
+        if (!got[c.id] || seen.has(c.id)) continue;
+        seen.add(c.id);
+        const fresh = c.check && checks && checks[c.id] && checks[c.id].fresh && scene && scene.clues.includes(c);
+        fresh || known.push(`- ${c.content}`);
+    }
+    known.length && out.push('', '玩家已经得知的线索（可以直接引用，不必再当新发现写）：', ...known);
+    let events = dueEvents(mod, st).map((i) => mod.timeline[i]);
+    events.length && out.push('', '到点的时间线事件（这一轮自然发生）：', ...events.map((t) => `- ${t.event}${t.effect ? `（影响：${t.effect}）` : ''}`));
+    let rule = skills.length ? checkRule(settings, skills) : '';
+    return [out.join('\n').trim(), rule, KP_HOST_RULE].filter(Boolean).join('\n\n');
+}
+
+export const MOD_SLOT = '@trpgmod';
+
+// 注入条目（沿用 buildClueEntries 的 slot/kind 结构）：设定 + 剧情。pick = pickParams，defaults = 项目默认参数
+export function modEntries(project, prog, { settingSlot, defaults, pick, settings, checks }) {
+    let mod = project.trpg.module,
+        out = [],
+        setting = modSettingText(mod),
+        story = modStoryText(mod, modState(mod, prog), checks, settings);
+    setting && out.push({ slotId: settingSlot, kind: 'setting', title: '设定', content: setting, ...pick(defaults.setting, prog.slots[settingSlot]) });
+    story && out.push({ slotId: MOD_SLOT, kind: 'detail', title: '剧情场景', content: story, ...pick(defaults.detail, prog.slots[MOD_SLOT]) });
+    return out;
+}

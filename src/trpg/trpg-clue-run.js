@@ -20,6 +20,8 @@ import { PLOT_MODES, isClueMode, normalizeClue } from './trpg-clue-model.js';
 import { stringifyYaml, parseYaml } from '../core/yaml.js';
 import { acuApi } from './trpg-clue-runtime.js';
 import { isTrpg } from './trpg.js';
+import { isModuleProject } from './mod/module.js';
+import { renderModRun } from './mod/run-card.js';
 import { kpCard } from './trpg-kp-card.js';import { sceneHintHtml } from './trpg-steer.js';
 import { trpgWantFacts, trpgRowFilter } from './trpg-rows.js';
 import { NODE_STATUS_LABELS, AWAY_PREFIX } from './trpg-clue-rules.js';
@@ -216,6 +218,7 @@ function lineOpts(c, project) {
           <label class="pi-check"><input type="checkbox" data-clue-linetoast${project.clue.lineToast !== !1 ? ' checked' : ''}><span>剧情线自动开始时在顶端提示</span></label></div>`;
 }
 export function renderClueRun(view, project, st7) {
+    if (isModuleProject(project)) return renderModRun(view, project);
     let { runtime } = view,
         clue = runtime.clue,
         c = clue.compute(),

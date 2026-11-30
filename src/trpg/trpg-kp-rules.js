@@ -2,24 +2,25 @@
 // 和线索大纲的导入任务并行、互不等待；结果合并进项目设定（只换 KP规则 这一块，其他分块不动）。
 import { splitLongText } from './trpg-long-import.js';
 import { mergeBlocks } from '../core/setting.js';
-import { kpRulesMessages, kpMergeMessages, kpBlockText, KP_BLOCK } from './trpg.js';
+import { kpRulesMessages, kpMergeMessages, kpBlockText, KP_BLOCK, KP_SECTIONS } from './trpg.js';
 import { ask } from '../ui/ai.js';
 import { toast } from '../host/st.js';
 
 const running = new Set();
 
-export async function runKpRules(view, projectId, text) {
+// sections：要整理的小标题，默认全部；新结构项目传 KP_SECTIONS_MOD
+export async function runKpRules(view, projectId, text, sections = KP_SECTIONS) {
     if (running.has(projectId)) return toast('info', 'KP规则还在整理中。');
     running.add(projectId);
     try {
         let parts = splitLongText(text, { target: 12e3, overlap: 200 }),
             pieces = [];
         for (let part of parts) {
-            let reply = String((await ask(view, 'setting', kpRulesMessages({ part, total: parts.length }))) || '').trim();
+            let reply = String((await ask(view, 'setting', kpRulesMessages({ part, total: parts.length, sections }))) || '').trim();
             reply && pieces.push(reply);
         }
         if (!pieces.length) return toast('warning', 'KP规则没有整理出内容，可以到设定页手动补。');
-        let merged = pieces.length > 1 ? String((await ask(view, 'setting', kpMergeMessages(pieces))) || '').trim() || pieces.join('\n\n') : pieces[0],
+        let merged = pieces.length > 1 ? String((await ask(view, 'setting', kpMergeMessages(pieces, sections))) || '').trim() || pieces.join('\n\n') : pieces[0],
             block = kpBlockText(merged);
         if (!block) return toast('warning', 'KP规则没有整理出内容，可以到设定页手动补。');
         view.data.updateProject(projectId, (p) => {

@@ -15,6 +15,8 @@ import { checkProblems, problemText, rollNoticeText, isKnownCode } from './trpg-
 import { steerContext } from './trpg-steer.js';
 import { seedCandidates, plantedSeeds } from './trpg-slices.js';
 import { confirmRecheck, recheckHits } from './trpg-kp-verify-ui.js';
+import { isModuleProject } from './mod/module.js';
+import { createModKp } from './mod/run-kp.js';
 import {
     KP_NOTE,
     kpAutoOn,
@@ -44,6 +46,8 @@ export function createKpRunner(deps) {
     let running = false,
         again = false,
         lastKey = '';
+    // 新结构（场景池）项目的每轮检测走 mod/run-kp.js
+    const modKp = createModKp(deps);
 
     function kpOf() {
         return (deps.getProgress() || {}).trpgKp || {};
@@ -56,6 +60,7 @@ export function createKpRunner(deps) {
     // floor：刚收到的那一楼；manual：手动重试时不看「已经检测过这一楼」
     async function run({ floor = -1, manual = false } = {}) {
         let project = deps.getProject();
+        if (isModuleProject(project)) return modKp.run({ floor, manual });
         // 每轮检测关着也照样数层数做自动核实
         if (!project || !kpAutoOn(data.settings())) return (project && deps.setTimeout(() => autoVerify(), 0), null);
         if (running) return ((again = true), log('跑团检测：上一次还没结束，结束后再检测'), null);
@@ -454,6 +459,6 @@ export function createKpRunner(deps) {
         actions.push({ label: '关闭', run: () => {} });
         notice.show({ id: 'kp-roll', title: parts.length === 1 ? parts[0].title : '判定结果', body, actions, ...(rescueOf ? {} : { timeout: 8e3 }) });
     }
-    const api = { run, recheck, applyRecheck, clearKp, autoVerifyEvery, setAutoVerify, rollNotice, reset: () => ((again = false), (lastKey = '')) };
+    const api = { run, recheck, applyRecheck, clearKp, autoVerifyEvery, setAutoVerify, rollNotice, reset: () => ((again = false), (lastKey = ''), modKp.reset()) };
     return api;
 }

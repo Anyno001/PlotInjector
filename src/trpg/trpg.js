@@ -23,6 +23,9 @@ export function normalizeTrpg(value) {
         ...(value.sliceOff === !0 ? { sliceOff: !0 } : {}),
         // 人物档案已经从导入索引处理过的名字（用户删掉的不再补回）
         ...(peopleSeen.length ? { peopleSeen } : {}),
+        // 新结构（场景池 + 日程）：module 是 normalizeModule 的输出，moduleYaml 是可编辑的原文。有 module = 新结构项目
+        ...(isPlainObject(value.module) ? { module: value.module } : {}),
+        ...(typeof value.moduleYaml == 'string' && value.moduleYaml ? { moduleYaml: value.moduleYaml } : {}),
     };
 }
 
@@ -120,38 +123,43 @@ export const TRPG_IMPORT_RULES = [
 
 export const KP_SECTIONS = ['机制与计量', '时间线', '理智检定', '随机事件与随机表', 'NPC与敌人数据', '法术与道具效果', '结局条件', '预设调查员'];
 
-export function kpRulesMessages({ part, total }) {
+// 新结构（场景池 + 日程）的模组已经把时间线、结局放进模组本身，KP 规则只整理其余部分
+export const KP_SECTIONS_MOD = KP_SECTIONS.filter((s) => s !== '时间线' && s !== '结局条件');
+
+export function kpRulesMessages({ part, total, sections = KP_SECTIONS }) {
     return [
         {
             role: 'system',
             content: [
                 `你在为 AI 主持人（KP）整理一份 CoC 7 版模组的规则资料。这是第 ${part.i + 1}/${total} 段材料。`,
                 '只摘录主持跑团时要查的规则性内容，按下面的小标题分组（本段没有的小标题省略，不要写「无」）：',
-                KP_SECTIONS.map((s) => `${s}:`).join('　'),
+                sections.map((s) => `${s}:`).join('　'),
                 '· 机制与计量：特殊机制、需要持续记录的数值（名称、记给谁、初始值、每一档的表现、什么情况加减多少、多久检定一次）。',
-                '· 时间线：钟点和对应事件；写明「如果玩家做了什么，事件怎么变」。',
+                sections.includes('时间线') && '· 时间线：钟点和对应事件；写明「如果玩家做了什么，事件怎么变」。',
                 '· 理智检定：在什么情况下、损失多少（照抄 0/1d3 这类写法）。',
                 '· 随机事件与随机表：每一项的触发方式和效果；骰表保留编号。',
                 '· NPC与敌人数据：属性、HP、MP、护甲、攻击、技能、闪避，照原文数值抄。',
                 '· 法术与道具效果：消耗、用时、效果。',
-                '· 结局条件：各结局怎么达成、奖励（如恢复理智）。',
+                sections.includes('结局条件') && '· 结局条件：各结局怎么达成、奖励（如恢复理智）。',
                 '· 预设调查员：职业、携带物、个人任务（玩家可以看到的部分）。',
                 '数值、骰子表达式、技能名照原文，不换算、不补 CoC 常识；原文没写的不编。剧情叙述、场景描写、氛围文字不要摘。',
                 '这份资料每轮都会交给写正文的模型。时间线、结局条件只写触发条件和结果，不写事件真相、幕后人物的真名和身份、凶手是谁；需要指代时用「幕后的人」「那件东西」这类称呼。',
                 '每条一行，用「- 」开头，尽量短。只输出这些分组，不加说明。',
-            ].join('\n'),
+            ]
+                .filter(Boolean)
+                .join('\n'),
         },
         { role: 'user', content: `【材料：${part.title}】\n${part.text}` },
     ];
 }
 
-export function kpMergeMessages(pieces) {
+export function kpMergeMessages(pieces, sections = KP_SECTIONS) {
     return [
         {
             role: 'system',
             content: [
                 '下面是同一份 CoC 模组分段摘出的 KP 规则。合并成一份：同一小标题的内容放在一起，重复的只留一条，数值以原文为准，不新增内容。',
-                `小标题顺序：${KP_SECTIONS.join('、')}。每个小标题单独一行、以冒号结尾，下面每条「- 」开头。只输出合并结果。`,
+                `小标题顺序：${sections.join('、')}。每个小标题单独一行、以冒号结尾，下面每条「- 」开头。只输出合并结果。`,
             ].join('\n'),
         },
         { role: 'user', content: pieces.map((p, i) => `【第 ${i + 1} 段】\n${p}`).join('\n\n') },

@@ -7,8 +7,10 @@ import { ensureOutlineIds, isClueMode, stripAuthorBlocks, outlineVolumesView } f
 import { createClueRuntime, acuApi } from './clue-runtime.js';
 import { createClueRuntime as createTrpgClueRuntime } from '../trpg/trpg-clue-runtime.js';
 import { routeRuntime } from '../trpg/trpg-route.js';
-import { trpgChangesText } from '../trpg/trpg-changes.js';
+import { trpgSettingText } from '../trpg/trpg-changes.js';
 import { createKpRunner } from '../trpg/trpg-kp-run.js';
+import { isModuleProject } from '../trpg/mod/module.js';
+import { modEntries } from '../trpg/mod/run-inject.js';
 
 import { DEFAULT_PARAMS, pickParams, buildEntries, buildIndexText, carriedNodes, toWorldInfoEntry } from '../core/inject.js';
 import { buildPersonaCheckMessages, buildClueCheckMessages, buildCheckMessages, cleanFloorText, parseCheckReply } from '../core/check.js';
@@ -99,7 +101,7 @@ import {
     threadSwitches,
 } from '../core/threads.js';
 
-import { isTrpg, setIgsView } from '../trpg/trpg.js';
+import { isTrpg, setIgsView, trpgCheckResults } from '../trpg/trpg.js';
 import { cardKey, cardName, chatId, chatMessages, ctx, hostWindow, toast } from '../host/st.js';
 import { readEntryContent, worldInfoMatchSettings, worldInfoScanDepth, writeFallbackBook } from '../host/worldbook.js';
 import { bindChat, readChatState, readProgress, writeProgress } from './progress-store.js';
@@ -506,9 +508,12 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
     function buildClueEntries(project, prog) {
         let defaults = { ...DEFAULT_PARAMS, ...project.defaults },
             out = [],
+            // 跑团新结构（场景池）项目整个走 trpg/mod/run-inject.js
+            modOut = isModuleProject(project) && modEntries(project, prog, { settingSlot: SETTING_SLOT, defaults, pick: pickParams, settings: data.settings(), checks: trpgCheckResults(chatMessages()) }),
             settingText = isTrpg(project)
-                ? [injectedSetting(project.setting), trpgChangesText(clue.compute())].filter(Boolean).join('\n\n')
+                ? trpgSettingText(injectedSetting(project.setting), clue.compute())
                 : injectedSetting(project.setting);
+        if (modOut) return modOut;
         settingText &&
             out.push({
                 slotId: SETTING_SLOT,

@@ -1,4 +1,4 @@
-// PlotInjector v0.4.21
+// PlotInjector v0.4.22
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -23,8 +23,8 @@
     if (!lib) throw new Error("YAML解析库未就绪");
     return lib;
   }
-  function parseYaml(text3) {
-    return getYamlLib().parse(String(text3 || ""));
+  function parseYaml(text6) {
+    return getYamlLib().parse(String(text6 || ""));
   }
   function stringifyYaml(value) {
     return getYamlLib().stringify(value, { indent: 2, lineWidth: 0, minContentWidth: 0 });
@@ -108,10 +108,10 @@
     let c = ctx();
     return c && typeof c.getCurrentChatId == "function" && c.getCurrentChatId() || "";
   }
-  async function countTokens(text3) {
+  async function countTokens(text6) {
     let c = ctx();
     try {
-      if (c && typeof c.getTokenCountAsync == "function") return await c.getTokenCountAsync(String(text3 || ""));
+      if (c && typeof c.getTokenCountAsync == "function") return await c.getTokenCountAsync(String(text6 || ""));
     } catch {
     }
     return null;
@@ -149,8 +149,8 @@
   });
 
   // src/host/files.js
-  function utf8Base64(text3) {
-    let bytes = new TextEncoder().encode(text3), binary = "";
+  function utf8Base64(text6) {
+    let bytes = new TextEncoder().encode(text6), binary = "";
     for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
     return hostWindow().btoa(binary);
   }
@@ -168,21 +168,21 @@
     let res = await fetchWithTimeout(`/${filePath(name)}?t=${Date.now()}`, { cache: "no-store" });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`读取${name}失败（HTTP ${res.status}）`);
-    let text3 = await res.text();
+    let text6 = await res.text();
     try {
-      return { value: JSON.parse(text3), bytes: new TextEncoder().encode(text3).length };
+      return { value: JSON.parse(text6), bytes: new TextEncoder().encode(text6).length };
     } catch {
       throw new Error(`${name}不是有效JSON`);
     }
   }
   async function writeJsonFile(name, value) {
-    let text3 = JSON.stringify(value), res = await fetchFn()("/api/files/upload", {
+    let text6 = JSON.stringify(value), res = await fetchFn()("/api/files/upload", {
       method: "POST",
       headers: { ...requestHeaders(), "Content-Type": "application/json" },
-      body: JSON.stringify({ name, data: utf8Base64(text3) })
+      body: JSON.stringify({ name, data: utf8Base64(text6) })
     });
     if (!res.ok) throw new Error(`写入${name}失败（HTTP ${res.status}）`);
-    return new TextEncoder().encode(text3).length;
+    return new TextEncoder().encode(text6).length;
   }
   async function deleteFile(name) {
     let res = await fetchFn()("/api/files/delete", {
@@ -265,16 +265,16 @@
   });
 
   // src/core/clue-model.js
-  function stripAuthorBlocks(text3) {
-    let src = String(text3 || ""), out = "", depth = 0, last = 0, m;
+  function stripAuthorBlocks(text6) {
+    let src = String(text6 || ""), out = "", depth = 0, last = 0, m;
     for (AUTHOR_TAG.lastIndex = 0; m = AUTHOR_TAG.exec(src); )
       depth === 0 && (out += src.slice(last, m.index)), m[1] ? depth = Math.max(0, depth - 1) : depth++, last = AUTHOR_TAG.lastIndex;
     return depth === 0 && (out += src.slice(last)), out.replace(/\n{3,}/g, `
 
 `).trim();
   }
-  function authorSegments(text3) {
-    let src = String(text3 || ""), segs = [], depth = 0, start = 0, m;
+  function authorSegments(text6) {
+    let src = String(text6 || ""), segs = [], depth = 0, start = 0, m;
     for (AUTHOR_TAG.lastIndex = 0; m = AUTHOR_TAG.exec(src); )
       if (m[1]) {
         if (depth === 0) continue;
@@ -282,8 +282,8 @@
       } else depth++ === 0 && (start = AUTHOR_TAG.lastIndex);
     return depth > 0 && segs.push(src.slice(start)), segs.map((x) => x.replace(AUTHOR_TAG, "").trim()).filter(Boolean);
   }
-  function wrapAuthorText(text3) {
-    let body = String(text3 || "").replace(AUTHOR_TAG, "").trim();
+  function wrapAuthorText(text6) {
+    let body = String(text6 || "").replace(AUTHOR_TAG, "").trim();
     return body ? `<仅作者>
 ${body}
 </仅作者>` : "";
@@ -301,8 +301,8 @@ ${body}
     }
     return value;
   }
-  function hasAuthorBlocks(text3) {
-    return /<仅作者>/.test(String(text3 || ""));
+  function hasAuthorBlocks(text6) {
+    return /<仅作者>/.test(String(text6 || ""));
   }
   function nodeUid(item) {
     return isPlainObject(item) && typeof item.id == "string" && item.id.trim() ? item.id.trim() : "";
@@ -317,14 +317,14 @@ ${body}
         out[key] = value;
         continue;
       }
-      let list2 = value.filter((item, index) => !off || !off.has(nodeProgressId(item, meta2.prefix, index))).map((item) => {
+      let list3 = value.filter((item, index) => !off || !off.has(nodeProgressId(item, meta2.prefix, index))).map((item) => {
         if (!isPlainObject(item)) return item;
         let copy = {};
         for (let [k, v] of Object.entries(item)) CLUE_NODE_KEYS.includes(k) || (copy[k] = v);
         let keys = Object.keys(copy);
         return keys.length === 1 && keys[0] === "名称" && typeof copy.名称 == "string" && nodeUid(item) ? copy.名称 : copy;
       });
-      off && !list2.length || (out[key] = list2);
+      off && !list3.length || (out[key] = list3);
     }
     return out;
   }
@@ -368,12 +368,12 @@ ${body}
         let patch = {};
         for (let { field: field3 } of NODE_FIELDS) {
           if (!Array.isArray(data[field3])) continue;
-          let listChanged = !1, list2 = data[field3].map((item) => {
+          let listChanged = !1, list3 = data[field3].map((item) => {
             if (!isPlainObject(item)) return item;
             let next2 = nodeUid(item) ? item : (listChanged = !0, { ...item, id: idOf2() }), ch = withOptionIds(next2.抉择);
             return ch !== next2.抉择 ? (listChanged = !0, { ...next2, 抉择: ch }) : next2;
           });
-          listChanged && (patch[field3] = list2, stageChanged = !0);
+          listChanged && (patch[field3] = list3, stageChanged = !0);
         }
         return stageChanged ? (volChanged = !0, { ...stage, data: { ...data, ...patch } }) : stage;
       });
@@ -389,14 +389,14 @@ ${body}
         let patch = {}, stageChanged = !1, entries = {};
         for (let { field: field3, prefix } of NODE_FIELDS) {
           if (!Array.isArray(data[field3])) continue;
-          let listChanged = !1, list2 = data[field3].map((item, index) => {
+          let listChanged = !1, list3 = data[field3].map((item, index) => {
             let old = `${prefix}${index}`;
             if (isPlainObject(item) && nodeUid(item)) return entries[old] = nodeUid(item), item;
             if (item == null || isPlainObject(item) === !1 && typeof item != "string") return item;
             let id = idOf2();
             return listChanged = !0, entries[old] = id, isPlainObject(item) ? { ...item, id } : { 名称: String(item), id };
           });
-          listChanged && (patch[field3] = list2, stageChanged = !0);
+          listChanged && (patch[field3] = list3, stageChanged = !0);
         }
         return stageChanged && !map[stage.id] && (newMap[stage.id] = entries, mapChanged = !0), stageChanged ? (volChanged = !0, { ...stage, data: { ...data, ...patch } }) : stage;
       });
@@ -460,7 +460,7 @@ ${body}
     return Object.keys(out).length ? out : null;
   }
   function normalizeClue(value) {
-    let src = isPlainObject(value) ? value : {}, b = isPlainObject(src.bindings) ? src.bindings : {}, list2 = (v, keys) => (Array.isArray(v) ? v : v ? [v] : []).map((item) => normalizeBinding(item, keys)).filter((item) => item && item.表);
+    let src = isPlainObject(value) ? value : {}, b = isPlainObject(src.bindings) ? src.bindings : {}, list3 = (v, keys) => (Array.isArray(v) ? v : v ? [v] : []).map((item) => normalizeBinding(item, keys)).filter((item) => item && item.表);
     return {
       mode: PLOT_MODES.some((item) => item.value === src.mode) ? src.mode : DEFAULT_CLUE.mode,
       // inject 只有临时世界书一种（旧项目里的 "link" 也归成它）；旧的 waitFill 不再输出，下次保存时自然消失。
@@ -475,8 +475,8 @@ ${body}
       noFold: [...new Set((Array.isArray(src.noFold) ? src.noFold : []).map((x) => String(x ?? "").trim()).filter(Boolean))],
       bindings: {
         switch: normalizeBinding(b.switch, CELL_BINDING_KEYS),
-        facts: list2(b.facts, FACT_BINDING_KEYS),
-        knowledge: list2(b.knowledge, KNOW_BINDING_KEYS),
+        facts: list3(b.facts, FACT_BINDING_KEYS),
+        knowledge: list3(b.knowledge, KNOW_BINDING_KEYS),
         scene: normalizeBinding(b.scene, CELL_BINDING_KEYS),
         time: normalizeTimeBinding(b.time)
       },
@@ -532,8 +532,8 @@ ${body}
   });
 
   // src/core/setting.js
-  function splitBlocks(text3) {
-    let lines3 = String(text3 || "").replace(
+  function splitBlocks(text6) {
+    let lines3 = String(text6 || "").replace(
       /\r\n/g,
       `
 `
@@ -569,19 +569,19 @@ ${body}
     return joinBlocks(out);
   }
   function injectedSetting(setting) {
-    let text3 = String(setting && setting.text || "").trim(), mute2 = new Set(setting && Array.isArray(setting.mute) ? setting.mute : []);
-    return mute2.size ? stripAuthorBlocks(joinBlocks(splitBlocks(text3).filter((block) => !mute2.has(block.key)))) : stripAuthorBlocks(text3);
+    let text6 = String(setting && setting.text || "").trim(), mute2 = new Set(setting && Array.isArray(setting.mute) ? setting.mute : []);
+    return mute2.size ? stripAuthorBlocks(joinBlocks(splitBlocks(text6).filter((block) => !mute2.has(block.key)))) : stripAuthorBlocks(text6);
   }
   function changedBlockKeys(oldText, newText) {
     let old = new Map(splitBlocks(oldText).map((block) => [block.key, block.text]));
     return splitBlocks(newText).filter((block) => old.has(block.key) && old.get(block.key) !== block.text).map((block) => block.key);
   }
-  function stripFence(text3) {
-    let match = /^\s*```[a-zA-Z]*\n([\s\S]*?)\n```\s*$/.exec(text3);
-    return (match ? match[1] : text3).trim();
+  function stripFence(text6) {
+    let match = /^\s*```[a-zA-Z]*\n([\s\S]*?)\n```\s*$/.exec(text6);
+    return (match ? match[1] : text6).trim();
   }
-  function parseSettingReply(text3) {
-    let lines3 = String(text3 || "").replace(/\r\n/g, `
+  function parseSettingReply(text6) {
+    let lines3 = String(text6 || "").replace(/\r\n/g, `
 `).split(`
 `), sections = { 世界观正文: [], 补定: [], 速查: [] }, current = "世界观正文", sawHeading = !1;
     for (let line of lines3) {
@@ -598,15 +598,15 @@ ${body}
 `)), fixes = sections.补定.map((line) => line.replace(/^\s*(?:[-*•]|\d+[.、])\s*/, "").trim()).filter(Boolean), verdict = /(PASS|FAIL)/i.exec([...sections.速查, ...sawHeading ? [] : lines3.slice(-3)].join(" "));
     return { body, fixes, check: verdict ? verdict[1].toUpperCase() : "" };
   }
-  function pushHistory(history, text3, limit = 10, now = Date.now(), label = "") {
-    let list2 = Array.isArray(history) ? history : [];
-    return list2.length && list2[0].text === text3 ? list2 : [{ at: now, text: text3, ...label ? { label } : {} }, ...list2].slice(0, limit);
+  function pushHistory(history, text6, limit = 10, now = Date.now(), label = "") {
+    let list3 = Array.isArray(history) ? history : [];
+    return list3.length && list3[0].text === text6 ? list3 : [{ at: now, text: text6, ...label ? { label } : {} }, ...list3].slice(0, limit);
   }
   function diffLines(a, b) {
     let x = String(a || "").split(`
 `), y = String(b || "").split(`
 `);
-    if (x.length * y.length > 4e6) return [...x.map((text3) => ({ op: "-", text: text3 })), ...y.map((text3) => ({ op: "+", text: text3 }))];
+    if (x.length * y.length > 4e6) return [...x.map((text6) => ({ op: "-", text: text6 })), ...y.map((text6) => ({ op: "+", text: text6 }))];
     let n = x.length, m = y.length, dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
     for (let i2 = n - 1; i2 >= 0; i2 -= 1)
       for (let j2 = m - 1; j2 >= 0; j2 -= 1) dp[i2][j2] = x[i2] === y[j2] ? dp[i2 + 1][j2 + 1] + 1 : Math.max(dp[i2 + 1][j2], dp[i2][j2 + 1]);
@@ -630,7 +630,7 @@ ${body}
   function changeLines(data) {
     let value = data && data[CHANGE_FIELD];
     return (Array.isArray(value) ? value : String(value || "").split(`
-`)).map((item) => item && typeof item == "object" ? Object.values(item).join("：") : String(item || "")).map((text3) => text3.replace(/^\s*(?:[-*•]|\d+[.、])\s*/, "").trim()).filter(Boolean);
+`)).map((item) => item && typeof item == "object" ? Object.values(item).join("：") : String(item || "")).map((text6) => text6.replace(/^\s*(?:[-*•]|\d+[.、])\s*/, "").trim()).filter(Boolean);
   }
   function makeId(prefix = "u") {
     return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -661,10 +661,10 @@ ${body}
     if (!volumes.length) throw new Error("没有读到任何卷");
     return volumes;
   }
-  function parseOutlineText(text3, idOf2 = makeId) {
+  function parseOutlineText(text6, idOf2 = makeId) {
     let value;
     try {
-      value = parseYaml(text3);
+      value = parseYaml(text6);
     } catch (error) {
       let line = yamlErrorLine(error), wrapped = new Error(`YAML格式错误${line ? `（第${line}行）` : ""}：${String(error.message || error).split(`
 `)[0]}`);
@@ -712,8 +712,8 @@ ${body}
     return l && l.id && (name = name.replace(/^卷[^\s]*\s+/, "")), l && l.id && !name.startsWith(l.id) ? `${l.id} ${name}` : name;
   }
   function splitStageKey(key) {
-    let text3 = String(key || ""), at = text3.indexOf("_");
-    return at < 0 ? { short: text3, title: "" } : { short: text3.slice(0, at), title: text3.slice(at + 1) };
+    let text6 = String(key || ""), at = text6.indexOf("_");
+    return at < 0 ? { short: text6, title: "" } : { short: text6.slice(0, at), title: text6.slice(at + 1) };
   }
   function stageLabel(key) {
     let { short: short2, title: title2 } = splitStageKey(key);
@@ -761,14 +761,14 @@ ${body}
     if (from < 0) throw new Error("原来的阶段已不存在");
     let drop = new Set(units.slice(from).map((unit) => unit.stage.id)), next = volumes.map((volume) => ({ ...volume, stages: volume.stages.filter((stage) => !drop.has(stage.id)) }));
     for (let volume of incoming) {
-      let same2 = next.find((item) => item.key === volume.key);
-      same2 ? next = next.map((item) => item === same2 ? { ...item, stages: [...item.stages, ...volume.stages] } : item) : next.push(volume);
+      let same3 = next.find((item) => item.key === volume.key);
+      same3 ? next = next.map((item) => item === same3 ? { ...item, stages: [...item.stages, ...volume.stages] } : item) : next.push(volume);
     }
     return next.filter((volume) => volume.stages.length);
   }
   function pickLineIncoming(volume, incoming) {
-    let list2 = Array.isArray(incoming) ? incoming : [], lineId = (v) => v && isPlainObject(v.line) ? String(v.line.编号 || "").trim() : "", own = lineId(volume), lone = list2.length === 1 ? list2[0] : null, fits = (v) => !lineId(v) || lineId(v) === own, byId = own ? list2.filter((v) => lineId(v) === own) : [], hit = (byId.length === 1 ? byId[0] : null) || list2.find((v) => v.key === volume.key && fits(v)) || (own ? list2.find((v) => lineId(v) === own) : null) || (lone && fits(lone) ? lone : null);
-    return { hit, stages: hit ? hit.stages || [] : [], dropped: list2.filter((v) => v !== hit).map((v) => volumeName(v.key)) };
+    let list3 = Array.isArray(incoming) ? incoming : [], lineId = (v) => v && isPlainObject(v.line) ? String(v.line.编号 || "").trim() : "", own = lineId(volume), lone = list3.length === 1 ? list3[0] : null, fits = (v) => !lineId(v) || lineId(v) === own, byId = own ? list3.filter((v) => lineId(v) === own) : [], hit = (byId.length === 1 ? byId[0] : null) || list3.find((v) => v.key === volume.key && fits(v)) || (own ? list3.find((v) => lineId(v) === own) : null) || (lone && fits(lone) ? lone : null);
+    return { hit, stages: hit ? hit.stages || [] : [], dropped: list3.filter((v) => v !== hit).map((v) => volumeName(v.key)) };
   }
   function replaceLineRest(volumes, fromStageId, incoming) {
     let at = (volumes || []).findIndex((v) => v.stages.some((s) => s.id === fromStageId));
@@ -791,28 +791,28 @@ ${body}
     return !volumes || !volumes.length ? Array.isArray(history) ? history : [] : trimOutlineHistory(pushHistory(history, outlineToText(volumes), 10, now, label));
   }
   function trimOutlineHistory(history, limit = HISTORY_SOFT_CHARS) {
-    let list2 = Array.isArray(history) ? history.slice() : [], total = list2.reduce((n, item) => n + String(item && item.text || "").length, 0);
-    for (; list2.length > HISTORY_KEEP_MIN && total > limit; ) total -= String(list2.pop().text || "").length;
-    return list2;
+    let list3 = Array.isArray(history) ? history.slice() : [], total = list3.reduce((n, item) => n + String(item && item.text || "").length, 0);
+    for (; list3.length > HISTORY_KEEP_MIN && total > limit; ) total -= String(list3.pop().text || "").length;
+    return list3;
   }
-  function queueByKey(list2) {
+  function queueByKey(list3) {
     let queues2 = /* @__PURE__ */ new Map();
-    for (let item of list2)
+    for (let item of list3)
       queues2.has(item.key) || queues2.set(item.key, []), queues2.get(item.key).push(item);
     return (key) => {
       let queue = queues2.get(key);
       return queue && queue.length ? queue.shift() : null;
     };
   }
-  function restoreOutline(text3, current = [], idOf2 = makeId) {
-    let old = current || [], takeVolume = queueByKey(old), used = /* @__PURE__ */ new Set(), parsed = parseOutlineText(text3, idOf2).map((volume) => {
+  function restoreOutline(text6, current = [], idOf2 = makeId) {
+    let old = current || [], takeVolume = queueByKey(old), used = /* @__PURE__ */ new Set(), parsed = parseOutlineText(text6, idOf2).map((volume) => {
       let match = takeVolume(volume.key), takeStage = queueByKey(match ? match.stages : []);
       return {
         volume,
         match,
         stages: volume.stages.map((stage) => {
-          let same2 = takeStage(stage.key);
-          return same2 && used.add(same2.id), { stage, same: same2 };
+          let same3 = takeStage(stage.key);
+          return same3 && used.add(same3.id), { stage, same: same3 };
         })
       };
     }), leftovers = old.flatMap(
@@ -848,10 +848,10 @@ ${body}
     let at = before.findIndex((unit) => unit.id === currentId);
     return at < 0 ? null : after[Math.min(at, after.length - 1)].id;
   }
-  function moveItem(list2, index, delta) {
+  function moveItem(list3, index, delta) {
     let to = index + delta;
-    if (index < 0 || index >= list2.length || to < 0 || to >= list2.length) return list2;
-    let out = [...list2];
+    if (index < 0 || index >= list3.length || to < 0 || to >= list3.length) return list3;
+    let out = [...list3];
     return [out[index], out[to]] = [out[to], out[index]], out;
   }
   function moveStageToVolume(volumes, stageId, targetVolumeId) {
@@ -908,10 +908,10 @@ ${body}
     let issues = [];
     for (let [kind, map] of Object.entries(groups)) {
       let what = kind === "side" ? "支线" : "进度钟";
-      for (let [name, list2] of map) {
-        if (list2.length < 2) continue;
-        let places = [...new Set(list2.map((unit) => stageLabel(unit.stage.key)))].join("、"), where = places.includes("、") ? places : `${places}的不同节点`, seen = /* @__PURE__ */ new Set();
-        for (let unit of list2)
+      for (let [name, list3] of map) {
+        if (list3.length < 2) continue;
+        let places = [...new Set(list3.map((unit) => stageLabel(unit.stage.key)))].join("、"), where = places.includes("、") ? places : `${places}的不同节点`, seen = /* @__PURE__ */ new Set();
+        for (let unit of list3)
           seen.has(unit.id) || (seen.add(unit.id), issues.push({ kind: "dup-thread", volumeId: unit.volume.id, stageId: unit.id, text: `${what}「${name}」在${where}重名` }));
       }
     }
@@ -922,12 +922,12 @@ ${body}
     return id ? `${STABLE_PREFIX}${id}` : `${prefix}${index}`;
   }
   function preserveStageNodeIds(original, incoming) {
-    let ids = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Set();
+    let ids2 = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Set();
     for (let stage of original)
       for (let node of stageNodes(stage.data)) {
         let key = node.field + `
 ` + node.name;
-        node.item && node.item.id && ids.set(key, ids.has(key) ? null : node.item.id);
+        node.item && node.item.id && ids2.set(key, ids2.has(key) ? null : node.item.id);
       }
     for (let stage of incoming) for (let node of stageNodes(stage.data)) node.item && node.item.id && used.add(node.item.id);
     return incoming.map((stage) => {
@@ -935,7 +935,7 @@ ${body}
       for (let meta2 of NODE_FIELDS)
         Array.isArray(data[meta2.field]) && (data[meta2.field] = data[meta2.field].map((item, index) => {
           if (isPlainObject(item) && item.id) return item;
-          let node = stageNodes({ [meta2.field]: [item] })[0], uid = ids.get(meta2.field + `
+          let node = stageNodes({ [meta2.field]: [item] })[0], uid = ids2.get(meta2.field + `
 ` + node.name);
           return !uid || used.has(uid) ? item : (used.add(uid), isPlainObject(item) ? { ...item, id: uid } : { 名称: String(item), id: uid });
         }));
@@ -993,7 +993,7 @@ ${body}
       }).then(fn);
       return queues2.set(name, next), next.finally(() => queues2.get(name) === next && queues2.delete(name));
     }
-    async function create({ projectId, text: text3, mode: mode2, needs, kind = "", trpg = !1 }) {
+    async function create({ projectId, text: text6, mode: mode2, needs, kind = "", trpg = !1 }) {
       let id = makeId("imp"), job = {
         version: 1,
         id,
@@ -1004,7 +1004,7 @@ ${body}
         // 跑团模组导入（core/trpg.js）：整理时追加判定规则
         ...trpg ? { trpg: !0 } : {},
         needs: String(needs || ""),
-        chars: String(text3 || "").length,
+        chars: String(text6 || "").length,
         step: "split",
         parts: [],
         index: null,
@@ -1013,7 +1013,7 @@ ${body}
         adopted: [],
         rev: 0
       };
-      return await write(importSrcFile(id), { text: String(text3 || "") }), jobs.set(id, job), await save4(job), job;
+      return await write(importSrcFile(id), { text: String(text6 || "") }), jobs.set(id, job), await save5(job), job;
     }
     async function load(id) {
       if (jobs.has(id)) return jobs.get(id);
@@ -1028,9 +1028,9 @@ ${body}
       let cur = jobs.get(id);
       if (!cur) throw new Error("导入任务尚未载入");
       let next = { ...fn(cur), rev: (cur.rev || 0) + 1 };
-      return jobs.set(id, next), save4(next);
+      return jobs.set(id, next), save5(next);
     }
-    function save4(job) {
+    function save5(job) {
       return enqueue(importJobFile(job.id), async () => (await write(importJobFile(job.id), job), saved.set(job.id, job.rev), job));
     }
     async function drop(id) {
@@ -1059,8 +1059,8 @@ ${body}
   function cleanList(value) {
     let out = [];
     for (let item of Array.isArray(value) ? value : []) {
-      let text3 = String(item ?? "").trim();
-      text3 && !out.includes(text3) && out.push(text3);
+      let text6 = String(item ?? "").trim();
+      text6 && !out.includes(text6) && out.push(text6);
     }
     return out;
   }
@@ -1099,9 +1099,9 @@ ${body}
     return pool.map((item) => `${item.label}|${item.weight}`).join(`
 `);
   }
-  function textToPool(text3) {
+  function textToPool(text6) {
     let out = [];
-    for (let raw of String(text3 || "").split(`
+    for (let raw of String(text6 || "").split(`
 `)) {
       let cells2 = raw.split(/[|｜]/).map((cell) => cell.trim());
       cells2[0] && out.push({ label: cells2[0], weight: Number(cells2[1]) || 1 });
@@ -1227,8 +1227,8 @@ ${body}
     let world = inf.trigger ? findWorld(inf.worlds, inf.trigger.worldId) : null;
     return world ? addLog(withTrigger({ ...inf, phase: "world", worldId: world.id }, null), note) : withTrigger(inf, null);
   }
-  function addLog(inf, text3) {
-    return { ...inf, log: [...inf.log, text3].slice(-LOG_MAX) };
+  function addLog(inf, text6) {
+    return { ...inf, log: [...inf.log, text6].slice(-LOG_MAX) };
   }
   function createWorld({ id, dice, parsed }) {
     return normalizeWorld({ id, title: parsed.title, dice, body: parsed.body });
@@ -1280,10 +1280,10 @@ ${world.body}
     return add.length ? { ...outline, renames: normalizeRenames([...normalizeRenames(outline.renames), ...add]) } : outline;
   }
   function withAliases(outline, pairs) {
-    let list2 = (pairs || []).filter(([from, to]) => from && to && from !== to);
-    if (!list2.length) return outline;
+    let list3 = (pairs || []).filter(([from, to]) => from && to && from !== to);
+    if (!list3.length) return outline;
     let alias = { ...normalizeAlias(outline.idAlias) };
-    for (let [from, to] of list2)
+    for (let [from, to] of list3)
       delete alias[from], alias[to] === from && delete alias[to], alias[from] = to;
     return { ...outline, idAlias: normalizeAlias(alias) };
   }
@@ -1434,7 +1434,7 @@ ${value.name}`);
     if (!progress || progress.infinite || !isObj(outline)) return progress;
     let units = flattenUnits(outline.volumes || []);
     if (!units.length) return progress;
-    let links = outlineLinks(outline, units), live2 = new Set(units.map((unit) => unit.id)), fix = (id) => typeof id == "string" ? links.resolve(id) : id, uniq = (list2) => [...new Set(list2)], next = { ...progress };
+    let links = outlineLinks(outline, units), live2 = new Set(units.map((unit) => unit.id)), fix = (id) => typeof id == "string" ? links.resolve(id) : id, uniq = (list3) => [...new Set(list3)], next = { ...progress };
     next.current = fix(progress.current), isObj(progress.lines) && (next.lines = Object.fromEntries(Object.entries(progress.lines).map(([k, v]) => [k, isObj(v) && typeof v.at == "string" ? { ...v, at: fix(v.at) } : v]))), Array.isArray(progress.muted) && (next.muted = uniq(progress.muted.map(fix))), Array.isArray(progress.offMuted) && (next.offMuted = uniq(progress.offMuted.map(fix)));
     let oldSlots = isObj(progress.slots) ? progress.slots : {}, slots = {};
     for (let [id, slot] of Object.entries(oldSlots)) fix(id) === id && (slots[id] = slot);
@@ -1565,7 +1565,7 @@ ${value.name}`);
     return next;
   }
   function remapStages(progress, fromUnits, toUnits) {
-    let keyOf = (u) => `${u.volume.id}\0${u.stage.key}`, count = (list2) => list2.reduce((m, u) => m.set(keyOf(u), (m.get(keyOf(u)) || 0) + 1), /* @__PURE__ */ new Map()), nf = count(fromUnits || []), nt = count(toUnits || []), toIds = new Set((toUnits || []).map((u) => u.id)), byKey = new Map((toUnits || []).map((u) => [keyOf(u), u.id])), map = /* @__PURE__ */ new Map();
+    let keyOf = (u) => `${u.volume.id}\0${u.stage.key}`, count = (list3) => list3.reduce((m, u) => m.set(keyOf(u), (m.get(keyOf(u)) || 0) + 1), /* @__PURE__ */ new Map()), nf = count(fromUnits || []), nt = count(toUnits || []), toIds = new Set((toUnits || []).map((u) => u.id)), byKey = new Map((toUnits || []).map((u) => [keyOf(u), u.id])), map = /* @__PURE__ */ new Map();
     for (let u of fromUnits || []) {
       let k = keyOf(u);
       !toIds.has(u.id) && nf.get(k) === 1 && nt.get(k) === 1 && map.set(u.id, byKey.get(k));
@@ -1658,7 +1658,7 @@ ${value.name}`);
     }
   }
   function regexPlan(entries, pattern, replace, fields) {
-    let sub = (text3) => String(text3).replace(pattern, replace), out = [];
+    let sub = (text6) => String(text6).replace(pattern, replace), out = [];
     for (let entry of entries) {
       let patch = {}, hits = 0;
       if (fields.content && countIn(entry.content, pattern) && (hits += countIn(entry.content, pattern), patch.content = sub(entry.content)), fields.comment && entry.comment && countIn(entry.comment, pattern) && (hits += countIn(entry.comment, pattern), patch.comment = sub(entry.comment)), fields.keys)
@@ -1676,8 +1676,8 @@ ${value.name}`);
     if (!Number.isFinite(gap) || gap < 1) throw new Error("间隔需为不小于1的整数");
     return (by === "order" ? entries.map((entry, index) => ({ entry, index })).sort((a, b) => a.entry.order - b.entry.order || a.index - b.index).map((item) => item.entry) : entries).map((entry, index) => ({ key: entry.key, title: entry.title, from: entry.order, to: begin + index * gap }));
   }
-  function parseRegexKey(text3) {
-    let match = text3.match(/^\/([\w\W]+?)\/([gimsuy]*)$/);
+  function parseRegexKey(text6) {
+    let match = text6.match(/^\/([\w\W]+?)\/([gimsuy]*)$/);
     if (!match || /(^|[^\\])\//.test(match[1])) return null;
     try {
       return new RegExp(match[1].replace("\\/", "/"), match[2]);
@@ -1686,10 +1686,10 @@ ${value.name}`);
     }
   }
   function keyMatcher(key, { caseSensitive = null, matchWholeWords = null } = {}, globals = {}) {
-    let text3 = String(key).trim(), regex = parseRegexKey(text3);
+    let text6 = String(key).trim(), regex = parseRegexKey(text6);
     if (regex) return (haystack) => regex.test(haystack);
-    if (text3 === "") return () => !1;
-    let sensitive = caseSensitive ?? !!globals.caseSensitive, whole = matchWholeWords ?? !!globals.matchWholeWords, fold = (value) => sensitive ? value : value.toLowerCase(), needle = fold(text3);
+    if (text6 === "") return () => !1;
+    let sensitive = caseSensitive ?? !!globals.caseSensitive, whole = matchWholeWords ?? !!globals.matchWholeWords, fold = (value) => sensitive ? value : value.toLowerCase(), needle = fold(text6);
     if (whole && needle.split(/\s+/).length === 1) {
       let pattern = new RegExp(`(?:^|\\W)(${escapeRegex(needle)})(?:$|\\W)`);
       return (haystack) => pattern.test(fold(haystack));
@@ -1699,8 +1699,8 @@ ${value.name}`);
   function secondaryPass(logic, hit, total) {
     return logic === 1 ? hit < total : logic === 2 ? hit === 0 : logic === 3 ? hit === total : hit > 0;
   }
-  function triggerTest(entries, text3, tokenOf2 = () => 0, globals = {}) {
-    let haystack = String(text3 || ""), constant = [], keyword = [];
+  function triggerTest(entries, text6, tokenOf2 = () => 0, globals = {}) {
+    let haystack = String(text6 || ""), constant = [], keyword = [];
     for (let entry of entries) {
       if (entry.disabled) continue;
       let options2 = { caseSensitive: entry.caseSensitive, matchWholeWords: entry.matchWholeWords };
@@ -1718,7 +1718,7 @@ ${value.name}`);
       }
       keyword.push({ key: entry.key, title: entry.title, matched, tokens: tokenOf2(entry) });
     }
-    let sum = (list2) => list2.reduce((total, item) => total + item.tokens, 0);
+    let sum = (list3) => list3.reduce((total, item) => total + item.tokens, 0);
     return { constant, keyword, tokens: { constant: sum(constant), keyword: sum(keyword), total: sum(constant) + sum(keyword) } };
   }
   function healthCheck(entries, tokenOf2 = () => 0) {
@@ -1744,23 +1744,23 @@ ${value.name}`);
     return { shortKeys, noKeys, shared, dupTitles, constant: { count: on.filter((entry) => entry.constant).length, tokens: constTokens, total, ratio, warn: ratio > 0.6 } };
   }
   function sortEntries(entries, mode2, tokenOf2 = () => 0) {
-    let list2 = entries.map((entry, index) => ({ entry, index })), by = {
+    let list3 = entries.map((entry, index) => ({ entry, index })), by = {
       order: (a, b) => a.entry.order - b.entry.order,
       tokens: (a, b) => tokenOf2(b.entry) - tokenOf2(a.entry),
       title: (a, b) => String(a.entry.title).localeCompare(String(b.entry.title), "zh")
     }[mode2];
-    return by ? list2.sort((a, b) => by(a, b) || a.index - b.index).map((item) => item.entry) : entries;
+    return by ? list3.sort((a, b) => by(a, b) || a.index - b.index).map((item) => item.entry) : entries;
   }
   var isRegexKey, SPLIT, TRIM, sameList, countIn, escapeRegex, matchedKeys, matchesAny, isShortKey, init_wbtools = __esm({
     "src/core/wbtools.js"() {
       isRegexKey = (key) => /^\/.+\/[a-z]*$/i.test(key), SPLIT = /[,，、;；\n]/, TRIM = /^[\s　。，、；：！？,.;:!?]+|[\s　。，、；：！？,.;:!?]+$/g;
       sameList = (a, b) => a.length === b.length && a.every((item, index) => item === b[index]);
-      countIn = (text3, pattern) => (String(text3).match(pattern) || []).length;
-      escapeRegex = (text3) => text3.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      countIn = (text6, pattern) => (String(text6).match(pattern) || []).length;
+      escapeRegex = (text6) => text6.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       matchedKeys = (keys, haystack, options2, globals) => keys.filter((key) => String(key).trim() && keyMatcher(key, options2, globals)(haystack)), matchesAny = (keys, haystack, options2 = {}, globals = {}) => matchedKeys(keys || [], String(haystack || ""), options2, globals).length > 0;
       isShortKey = (key) => {
-        let text3 = String(key).trim();
-        return !text3 || isRegexKey(text3) ? !1 : text3.length <= 1 || /^[A-Za-z]{1,2}$/.test(text3);
+        let text6 = String(key).trim();
+        return !text6 || isRegexKey(text6) ? !1 : text6.length <= 1 || /^[A-Za-z]{1,2}$/.test(text6);
       };
     }
   });
@@ -1839,7 +1839,7 @@ ${value.name}`);
       let key = line.group || "";
       groups.has(key) || groups.set(key, []), groups.get(key).push(line);
     }
-    return [...groups.entries()].sort(([a], [b]) => a === "" ? -1 : b === "" ? 1 : 0).map(([name, list2]) => ({ name, lines: list2 }));
+    return [...groups.entries()].sort(([a], [b]) => a === "" ? -1 : b === "" ? 1 : 0).map(([name, list3]) => ({ name, lines: list3 }));
   }
   function rangeHas(range, value) {
     return Number.isFinite(value) ? (range.min === void 0 || value >= range.min) && (range.max === void 0 || value <= range.max) : !1;
@@ -1916,8 +1916,8 @@ ${value.name}`);
     return pp.manual.includes(lineId) ? withPersonas(progress, { manual: without(pp.manual, lineId) }) : progress;
   }
   function mutePersona(progress, lineId, muted = !0) {
-    let pp = normalizePersonaProgress(progress && progress.personas), list2 = muted ? [.../* @__PURE__ */ new Set([...pp.muted, lineId])] : without(pp.muted, lineId);
-    return list2.length === pp.muted.length ? progress : withPersonas(progress, { muted: list2 });
+    let pp = normalizePersonaProgress(progress && progress.personas), list3 = muted ? [.../* @__PURE__ */ new Set([...pp.muted, lineId])] : without(pp.muted, lineId);
+    return list3.length === pp.muted.length ? progress : withPersonas(progress, { muted: list3 });
   }
   function syncPersonas(project, progress, fame = [], stageStates = null) {
     if (!hasPersonas(project) || !progress) return progress;
@@ -2047,7 +2047,7 @@ ${value.name}`);
       ], MODE_KEYS = PERSONA_MODES.map((item) => item.value), PERSONA_SLOT_PREFIX = "@persona:", FAVOR_DIMS = ["好感", "信任", "了解", "芥蒂", "欲望"], isObj3 = (value) => !!value && typeof value == "object" && !Array.isArray(value), text = (value) => String(value ?? ""), intOr = (value, fallback) => Number.isFinite(Number(value)) && value !== "" && value !== null ? Math.round(Number(value)) : fallback, num = (value) => value == null || value === "" || !Number.isFinite(Number(value)) ? void 0 : Number(value);
       hasPersonas = (project) => !!(project && project.personas && Array.isArray(project.personas.lines) && project.personas.lines.length);
       baseIndex = (line) => Math.max(0, line.stages.findIndex((stage) => stage.id === line.defaultStage)), storedIndex = (line, pp) => Math.max(0, line.stages.findIndex((stage) => stage.id === pp[line.id]));
-      withPersonas = (progress, patch) => ({ ...progress, personas: { ...normalizePersonaProgress(progress && progress.personas), ...patch } }), without = (list2, id) => list2.filter((item) => item !== id);
+      withPersonas = (progress, patch) => ({ ...progress, personas: { ...normalizePersonaProgress(progress && progress.personas), ...patch } }), without = (list3, id) => list3.filter((item) => item !== id);
       personaSlotId = (line) => `${PERSONA_SLOT_PREFIX}${line.id}`;
       itemLabel = (item) => `${item.group ? `${item.group} · ` : ""}${item.name}`;
       moveText = (move) => `${itemLabel(move.item)}：${move.item.from} → ${move.item.to}${move.floor || move.reason ? `（${move.floor ? `第${move.floor}楼` : ""}${move.floor && move.reason ? "：" : ""}${move.reason}）` : ""}`;
@@ -2067,7 +2067,7 @@ ${value.name}`);
     if (!isObj4(item)) return [];
     let value = item.步骤;
     return (Array.isArray(value) ? value : String(value ?? "").split(`
-`)).map((entry) => isObj4(entry) ? Object.values(entry).join("：") : String(entry ?? "")).map((text3) => text3.replace(/^\s*(?:[-*•]|\d+[.、])\s*/, "").trim()).filter(Boolean);
+`)).map((entry) => isObj4(entry) ? Object.values(entry).join("：") : String(entry ?? "")).map((text6) => text6.replace(/^\s*(?:[-*•]|\d+[.、])\s*/, "").trim()).filter(Boolean);
   }
   function hookLimit(item) {
     if (!isObj4(item)) return null;
@@ -2165,7 +2165,7 @@ ${value.name}`);
         pool.push({ field: node.field, name: node.name, map: field3, value: hit && Object.keys(hit.saved).length ? hit.saved : null, off: off.has(node.id), used: !1 });
       }
     }
-    let strip = (map) => Object.fromEntries(Object.entries(map).filter(([key]) => !oldIds.has(unitOfKey(key)))), clocks = strip(state.clocks), hooks = strip(state.hooks), slots = { ...progress.slots }, kept = slots[keepId] ? { ...slots[keepId] } : null;
+    let strip2 = (map) => Object.fromEntries(Object.entries(map).filter(([key]) => !oldIds.has(unitOfKey(key)))), clocks = strip2(state.clocks), hooks = strip2(state.hooks), slots = { ...progress.slots }, kept = slots[keepId] ? { ...slots[keepId] } : null;
     for (let id of oldIds) delete slots[id];
     kept && (delete kept.off, delete kept.offNames, slots[keepId] = kept);
     for (let stage of newStages) {
@@ -2228,11 +2228,11 @@ ${value.name}`);
       index >= cap && (hook.status = "queue");
     }), labelDuplicates(clocks), labelDuplicates(hooks), { clocks, hooks, activeVol: active ? active.volIndex : -1, hookCap: cap };
   }
-  function labelDuplicates(list2) {
+  function labelDuplicates(list3) {
     let count = /* @__PURE__ */ new Map();
-    for (let item of list2) count.set(item.node.name, (count.get(item.node.name) || 0) + 1);
+    for (let item of list3) count.set(item.node.name, (count.get(item.node.name) || 0) + 1);
     let used = /* @__PURE__ */ new Set();
-    for (let item of list2) {
+    for (let item of list3) {
       let label = item.node.name;
       if (count.get(label) > 1) {
         let base = `${label}（${splitStageKey(item.unit.stage.key).short}）`;
@@ -2474,7 +2474,7 @@ ${stay ? `${stay}
 </${tag}>`;
   }
   function changesText(units, states, live2 = null) {
-    let lines3 = units.filter((unit) => states[unit.id] === "done").flatMap((unit) => changeLines(unit.stage.data).map((text3) => `- ${text3}（${stagePlace(unit)}）`)).concat(threadChangeLines(live2));
+    let lines3 = units.filter((unit) => states[unit.id] === "done").flatMap((unit) => changeLines(unit.stage.data).map((text6) => `- ${text6}（${stagePlace(unit)}）`)).concat(threadChangeLines(live2));
     return lines3.length ? `${CHANGES_HEAD}
 ${lines3.join(`
 `)}` : "";
@@ -2483,10 +2483,10 @@ ${lines3.join(`
     let options2 = typeof personaOpts == "function" ? { stayOf: personaOpts } : personaOpts || {}, base = buildOutlineEntries(project, progress, settings, options2.stayOf, options2.olView), persona = project ? buildPersonaEntries(project, progress, options2) : [];
     return persona.length ? [...base, ...persona] : base;
   }
-  function olCap(list2, olView) {
-    if (!olView || list2.length <= OL_CARRY_CAP) return list2;
-    let start = (olView.turn || 0) * OL_CARRY_CAP % list2.length;
-    return [...list2, ...list2].slice(start, start + OL_CARRY_CAP);
+  function olCap(list3, olView) {
+    if (!olView || list3.length <= OL_CARRY_CAP) return list3;
+    let start = (olView.turn || 0) * OL_CARRY_CAP % list3.length;
+    return [...list3, ...list3].slice(start, start + OL_CARRY_CAP);
   }
   function buildOutlineEntries(project, progress, settings, stayOf = () => "", olView = null) {
     let defaults = { ...DEFAULT_PARAMS, ...project && project.defaults }, entries = [];
@@ -2819,8 +2819,8 @@ ${lines3.join(`
     }
     return at > 0 ? entryOf(e.slice(0, at), e.slice(at + 1).replace(/^[\s:：=]+/, "")) : (m = /^([^（(]{1,24}?)\s*[（(]([\s\S]*)[)）]$/.exec(e)) ? entryOf(m[1], m[2]) : (m = /^(\D{1,12}?)\s*([+\-−－]\s*\d+(?:\.\d+)?)$/.exec(e)) ? entryOf(m[1], m[2].replace(/\s+/g, "")) : (m = /^(\S{1,12})\s+(\S[\s\S]*)$/.exec(e)) || (m = /^(\D{1,12}?)(\d+(?:\.\d+)?)$/.exec(e)) ? entryOf(m[1], m[2]) : null;
   }
-  function cellEntries(text3) {
-    let s = cellText(text3), parts = [], cur = "", depth = 0, flush = () => {
+  function cellEntries(text6) {
+    let s = cellText(text6), parts = [], cur = "", depth = 0, flush = () => {
       cur.trim() && parts.push(cur.trim()), cur = "";
     };
     for (let i = 0; i < s.length; i++) {
@@ -2846,16 +2846,16 @@ ${lines3.join(`
     }
     return out;
   }
-  function pickEntry(text3, key) {
-    let k = String(key ?? "").trim(), list2 = cellEntries(text3), keys = SELF_KEYS.includes(k) ? SELF_KEYS : [k];
+  function pickEntry(text6, key) {
+    let k = String(key ?? "").trim(), list3 = cellEntries(text6), keys = SELF_KEYS.includes(k) ? SELF_KEYS : [k];
     if (!k) return { state: "unknown", reason: "没写要取哪一项" };
-    if (!list2.length) return { state: "unknown", reason: "这一格不是按「名字:内容」分条写的" };
-    let hits = list2.filter((e) => keys.includes(e.key)), vals = [...new Set(hits.map((e) => e.value))];
+    if (!list3.length) return { state: "unknown", reason: "这一格不是按「名字:内容」分条写的" };
+    let hits = list3.filter((e) => keys.includes(e.key)), vals = [...new Set(hits.map((e) => e.value))];
     return hits.length ? vals.length > 1 ? { state: "unknown", reason: `这一格里「${k}」出现了${hits.length}次、写法不同，分不清取哪个` } : vals[0] === "" ? { state: "unknown", reason: `「${k}」这一项是空的` } : { state: "ok", value: vals[0] } : { state: "unknown", reason: `这一格里还没有「${k}」这一项` };
   }
   function tierIndex(value, tiers) {
-    let list2 = (tiers || []).map((t) => cellText(t)), v0 = cellText(value), find = (v) => {
-      let hits = list2.map((t, i) => ({ t, i })).filter(({ t }) => t && (v === t || v.startsWith(t) && TIER_EDGE.test(v[t.length])));
+    let list3 = (tiers || []).map((t) => cellText(t)), v0 = cellText(value), find = (v) => {
+      let hits = list3.map((t, i) => ({ t, i })).filter(({ t }) => t && (v === t || v.startsWith(t) && TIER_EDGE.test(v[t.length])));
       if (!hits.length) return -1;
       let top = Math.max(...hits.map((h) => h.t.length)), best = hits.filter((h) => h.t.length === top);
       return best.length === 1 ? best[0].i : -1;
@@ -2873,8 +2873,8 @@ ${lines3.join(`
     return nums.length === 1 ? nums[0] : null;
   }
   function tierOrderInNote(note, tiers) {
-    let list2 = (tiers || []).map((t) => cellText(t)).filter(Boolean), lines3 = String(note || "").split(/\r?\n/);
-    if (list2.length < 2) return !1;
+    let list3 = (tiers || []).map((t) => cellText(t)).filter(Boolean), lines3 = String(note || "").split(/\r?\n/);
+    if (list3.length < 2) return !1;
     let inLine = (line, seq) => {
       let at = 0;
       for (let t of seq) {
@@ -2888,10 +2888,10 @@ ${lines3.join(`
       for (let j = k + 1; j < lines3.length && /^[\s·•\-*]/.test(lines3[j]) && !/^\s*-\s*列\d/.test(lines3[j]); j++)
         if (words.test(lines3[j])) return !0;
       return !1;
-    }, down = [...list2].reverse();
-    if (lines3.some((l, k) => inLine(l, list2) && stated(k, TIER_UP_WORDS) && !TIER_DOWN_WORDS.test(l)) || lines3.some((l, k) => inLine(l, down) && stated(k, TIER_DOWN_WORDS) && !TIER_UP_WORDS.test(l)))
+    }, down = [...list3].reverse();
+    if (lines3.some((l, k) => inLine(l, list3) && stated(k, TIER_UP_WORDS) && !TIER_DOWN_WORDS.test(l)) || lines3.some((l, k) => inLine(l, down) && stated(k, TIER_DOWN_WORDS) && !TIER_UP_WORDS.test(l)))
       return !0;
-    let nums = list2.map((t) => {
+    let nums = list3.map((t) => {
       let re = new RegExp(`^\\s*[-·•*]?\\s*(\\d+)\\s*[.、:：)）]?\\s*${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![^\\s:：（(，,。])`), hit = lines3.map((l) => re.exec(l)).find(Boolean);
       return hit ? Number(hit[1]) : NaN;
     });
@@ -2922,16 +2922,16 @@ ${lines3.join(`
   });
 
   // src/trpg/trpg-clue-model.js
-  function stripAuthorBlocks2(text3) {
-    let src = String(text3 || ""), out = "", depth = 0, last = 0, m;
+  function stripAuthorBlocks2(text6) {
+    let src = String(text6 || ""), out = "", depth = 0, last = 0, m;
     for (AUTHOR_TAG2.lastIndex = 0; m = AUTHOR_TAG2.exec(src); )
       depth === 0 && (out += src.slice(last, m.index)), m[1] ? depth = Math.max(0, depth - 1) : depth++, last = AUTHOR_TAG2.lastIndex;
     return depth === 0 && (out += src.slice(last)), out.replace(/\n{3,}/g, `
 
 `).trim();
   }
-  function authorSegments2(text3) {
-    let src = String(text3 || ""), segs = [], depth = 0, start = 0, m;
+  function authorSegments2(text6) {
+    let src = String(text6 || ""), segs = [], depth = 0, start = 0, m;
     for (AUTHOR_TAG2.lastIndex = 0; m = AUTHOR_TAG2.exec(src); )
       if (m[1]) {
         if (depth === 0) continue;
@@ -2952,8 +2952,8 @@ ${lines3.join(`
     }
     return value;
   }
-  function hasAuthorBlocks2(text3) {
-    return /<仅作者>/.test(String(text3 || ""));
+  function hasAuthorBlocks2(text6) {
+    return /<仅作者>/.test(String(text6 || ""));
   }
   function nodeUid2(item) {
     return isPlainObject(item) && typeof item.id == "string" && item.id.trim() ? item.id.trim() : "";
@@ -2968,14 +2968,14 @@ ${lines3.join(`
         out[key] = value;
         continue;
       }
-      let list2 = value.filter((item, index) => !off || !off.has(nodeProgressId(item, meta2.prefix, index))).map((item) => {
+      let list3 = value.filter((item, index) => !off || !off.has(nodeProgressId(item, meta2.prefix, index))).map((item) => {
         if (!isPlainObject(item)) return item;
         let copy = {};
         for (let [k, v] of Object.entries(item)) CLUE_NODE_KEYS2.includes(k) || (copy[k] = v);
         let keys = Object.keys(copy);
         return keys.length === 1 && keys[0] === "名称" && typeof copy.名称 == "string" && nodeUid2(item) ? copy.名称 : copy;
       });
-      off && !list2.length || (out[key] = list2);
+      off && !list3.length || (out[key] = list3);
     }
     return out;
   }
@@ -2987,10 +2987,10 @@ ${lines3.join(`
         let patch = {};
         for (let { field: field3 } of NODE_FIELDS) {
           if (!Array.isArray(data[field3])) continue;
-          let listChanged = !1, list2 = data[field3].map(
+          let listChanged = !1, list3 = data[field3].map(
             (item) => isPlainObject(item) && !nodeUid2(item) ? (listChanged = !0, { ...item, id: idOf2() }) : item
           );
-          listChanged && (patch[field3] = list2, stageChanged = !0);
+          listChanged && (patch[field3] = list3, stageChanged = !0);
         }
         return stageChanged ? (volChanged = !0, { ...stage, data: { ...data, ...patch } }) : stage;
       });
@@ -3054,7 +3054,7 @@ ${lines3.join(`
     return Object.keys(out).length ? out : null;
   }
   function normalizeClue2(value) {
-    let src = isPlainObject(value) ? value : {}, b = isPlainObject(src.bindings) ? src.bindings : {}, list2 = (v, keys) => (Array.isArray(v) ? v : v ? [v] : []).map((item) => normalizeBinding2(item, keys)).filter((item) => item && item.表);
+    let src = isPlainObject(value) ? value : {}, b = isPlainObject(src.bindings) ? src.bindings : {}, list3 = (v, keys) => (Array.isArray(v) ? v : v ? [v] : []).map((item) => normalizeBinding2(item, keys)).filter((item) => item && item.表);
     return {
       mode: PLOT_MODES2.some((item) => item.value === src.mode) ? src.mode : DEFAULT_CLUE2.mode,
       // inject 只有临时世界书一种（旧项目里的 "link" 也归成它）；旧的 waitFill 不再输出，下次保存时自然消失。
@@ -3065,8 +3065,8 @@ ${lines3.join(`
       lineToast: src.lineToast !== !1,
       bindings: {
         switch: normalizeBinding2(b.switch, CELL_BINDING_KEYS2),
-        facts: list2(b.facts, FACT_BINDING_KEYS2),
-        knowledge: list2(b.knowledge, KNOW_BINDING_KEYS2),
+        facts: list3(b.facts, FACT_BINDING_KEYS2),
+        knowledge: list3(b.knowledge, KNOW_BINDING_KEYS2),
         scene: normalizeBinding2(b.scene, CELL_BINDING_KEYS2),
         time: normalizeTimeBinding2(b.time)
       },
@@ -3132,11 +3132,11 @@ ${lines3.join(`
   }
   function chatFactSets(c) {
     if (!c) return { known: [], claimed: [] };
-    let known = [], claimed = [], ids = /* @__PURE__ */ new Set([
+    let known = [], claimed = [], ids2 = /* @__PURE__ */ new Set([
       ...(c.snap.facts || /* @__PURE__ */ new Map()).keys(),
       ...Object.keys(c.prog && c.prog.factOverrides || {})
     ]);
-    for (let id of ids) {
+    for (let id of ids2) {
       let f = c.snap.facts && c.snap.facts.get(id), eff = effectiveFact(id, c.snap, c.prog), over = c.prog && c.prog.factOverrides && c.prog.factOverrides[id];
       eff.confirmed ? known.push(id) : f && f.claimed && !(over && over.status === "revoked") && claimed.push(id);
     }
@@ -3178,7 +3178,7 @@ ${lines3.join(`
     for (let unit of compiled.units) unit.clue && (cellKnows(unit.clue.enter), cellKnows(unit.clue.end));
     for (let n of compiled.nodes) [n.open, n.early, n.done].forEach(cellKnows);
     for (let l of compiled.lines || []) cellKnows(l.open);
-    for (let [f, ids] of lineTriggerFacts(compiled))
+    for (let [f, ids2] of lineTriggerFacts(compiled))
       facts.has(f) || facts.set(f, {
         code: f,
         label: "",
@@ -3186,8 +3186,8 @@ ${lines3.join(`
         draftCriterion: "",
         risky: !1,
         overlap: "",
-        node: `线 ${ids.join("、")}`,
-        opening: ids[0],
+        node: `线 ${ids2.join("、")}`,
+        opening: ids2[0],
         trigger: !0
       });
     for (let id of refs.facts)
@@ -3285,8 +3285,8 @@ ${lines3.join(`
     noDone.length && out.push(`这些剧情节点没有完成条件，只能人工标记完成：${noDone.join("、")}`);
     let noFind = draft.nodes.filter((n) => n.kind === "main" && !discoveryList(isPlainObject(n.item) ? n.item : {}).length).map((n) => n.uid || n.name);
     if (noFind.length && out.push(`这些剧情节点没有「发现」：${noFind.join("、")}`), !applied) return out;
-    let reach = clueReachability(applied, { knownFacts: obtainedFacts, claimedFacts }), list2 = (xs) => xs.slice(0, 6).map((x) => `${x.stage}${x.node ? `·${x.node}` : ""}（${x.why}）`).join("；");
-    reach.verdict === "blocked" && out.push(`按模组自身推演，有走不通的地方：${list2([...reach.stuckStages, ...reach.stuckNodes])}`), reach.verdict === "unknown" && out.push(`有些地方要看时间、知情或表格里的值才能走通，这里判断不了：${list2([...reach.stuckStages, ...reach.stuckNodes])}`);
+    let reach = clueReachability(applied, { knownFacts: obtainedFacts, claimedFacts }), list3 = (xs) => xs.slice(0, 6).map((x) => `${x.stage}${x.node ? `·${x.node}` : ""}（${x.why}）`).join("；");
+    reach.verdict === "blocked" && out.push(`按模组自身推演，有走不通的地方：${list3([...reach.stuckStages, ...reach.stuckNodes])}`), reach.verdict === "unknown" && out.push(`有些地方要看时间、知情或表格里的值才能走通，这里判断不了：${list3([...reach.stuckStages, ...reach.stuckNodes])}`);
     for (let r of clueAlternativeRoutes(applied, { knownFacts: obtainedFacts, claimedFacts }))
       r.ok || out.push(`替代途径走不通：${r.stage}·${r.node} 单独走完时，${r.why}`);
     return out;
@@ -3314,7 +3314,7 @@ ${lines3.join(`
         (d) => d.fact && (effectiveFact(d.fact, snapshot, clueProg).confirmed || snapshot.facts && snapshot.facts.get(d.fact) && snapshot.facts.get(d.fact).claimed)
       );
       if (got2.length) {
-        let ids = new Set(t ? discoveryList(isPlainObject(t.node.item) ? t.node.item : {}).map((d) => d.fact) : []), lost = got2.filter((d) => !ids.has(d.fact)).map((d) => d.fact);
+        let ids2 = new Set(t ? discoveryList(isPlainObject(t.node.item) ? t.node.item : {}).map((d) => d.fact) : []), lost = got2.filter((d) => !ids2.has(d.fact)).map((d) => d.fact);
         if (lost.length) {
           let movedTo = (fact) => [...after].find(([, x]) => discoveryList(isPlainObject(x.node.item) ? x.node.item : {}).some((d) => d.fact === fact));
           notes.push(
@@ -3387,7 +3387,7 @@ ${lines3.join(`
       ], whoText = (id) => {
         let h = holdersOf(id);
         return snapshot.knowPresent || (snapshot.knowledge || []).length ? h.length ? `｜知道的人：${h.join("、")}` : "｜知情范围未记录" : "";
-      }, recordedOr = (id, text3) => text3 || `（${id} 已经${snapshot.facts && snapshot.facts.get(id) && snapshot.facts.get(id).claimed ? "有人说出" : "确认"}，但表格没有记录具体内容；沿用正文里已经写出的部分，不要补充）`;
+      }, recordedOr = (id, text6) => text6 || `（${id} 已经${snapshot.facts && snapshot.facts.get(id) && snapshot.facts.get(id).claimed ? "有人说出" : "确认"}，但表格没有记录具体内容；沿用正文里已经写出的部分，不要补充）`;
       got2.length && lines3.push(
         "本场景已经获得的发现（不要重复揭示）：",
         ...got2.map((d) => `- ${recordedOr(d.fact, clueText(effectiveFact(d.fact, snapshot, clueProg).text))}${whoText(d.fact)}`)
@@ -3405,14 +3405,14 @@ ${lines3.join(`
         if (gotFacts.has(id) || finds.some((d) => d.fact === id && !got2.includes(d))) continue;
         let eff = effectiveFact(id, snapshot, clueProg), fact = snapshot.facts && snapshot.facts.get(id);
         if (eff.confirmed) {
-          let text3 = clueText(eff.text);
-          known.push(`- ${text3 || `（${id} 已经确认，但表格没有记录具体内容）`}${whoText(id)}`), used.facts.push(id);
+          let text6 = clueText(eff.text);
+          known.push(`- ${text6 || `（${id} 已经确认，但表格没有记录具体内容）`}${whoText(id)}`), used.facts.push(id);
           continue;
         }
         let override = clueProg && clueProg.factOverrides && clueProg.factOverrides[id];
         if (fact && fact.claimed && !(override && override.status === "revoked")) {
-          let text3 = clueText(fact.text);
-          text3 && (claims.push(`- ${text3}${whoText(id)}`), used.facts.push(id));
+          let text6 = clueText(fact.text);
+          text6 && (claims.push(`- ${text6}${whoText(id)}`), used.facts.push(id));
         }
       }
       known.length && lines3.push("与本场景相关、已经确认的事实（只有列出的人知道；其他角色要经过告知、展示或亲眼所见才会知道）：", ...known), claims.length && lines3.push("与本场景相关、已经出现过但尚未核实的说法（只是说法，不要当成事实；只有列出的人听到过）：", ...claims);
@@ -3495,7 +3495,7 @@ ${guide ? `${guide}
     for (let u of compiled.units) u.clue && (extAtoms(u.clue.enter), extAtoms(u.clue.end));
     for (let n of compiled.nodes) [n.open, n.early, n.done].forEach(extAtoms);
     for (let l of compiled.lines || []) extAtoms(l.open);
-    for (let [f, ids] of lineTriggerFacts(compiled)) have.add(f), assumptions.add(`正文里发生线 ${ids.join("、")} 要等的事（${f}）`);
+    for (let [f, ids2] of lineTriggerFacts(compiled)) have.add(f), assumptions.add(`正文里发生线 ${ids2.join("、")} 要等的事（${f}）`);
     if (clock) {
       for (let u of compiled.units) u.clue && (u.clue.enter = clockCond(u.clue.enter), u.clue.end = clockCond(u.clue.end));
       for (let n of compiled.nodes) n.open = clockCond(n.open), n.early = clockCond(n.early), n.done = clockCond(n.done);
@@ -3719,8 +3719,8 @@ ${guide ? `${guide}
     return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
   }
   function readClock(value) {
-    let text3 = (Array.isArray(value) ? value.join(" ") : value == null ? "" : String(value)).trim(), last = null;
-    for (let m of text3.matchAll(new RegExp(CLOCK_SRC, "g"))) {
+    let text6 = (Array.isArray(value) ? value.join(" ") : value == null ? "" : String(value)).trim(), last = null;
+    for (let m of text6.matchAll(new RegExp(CLOCK_SRC, "g"))) {
       let v = minutesOf(m);
       v != null && (last = v);
     }
@@ -3841,12 +3841,12 @@ ${guide ? `${guide}
     let v = String(value ?? "").trim();
     return key === "时间" ? `时间 ${v}` : `${key}: ${v}`;
   }
-  function splitCompare(text3, re) {
-    let tags = [], masked = String(text3 ?? "").replace(TAG_RE, (t) => (tags.push(t), `\0${tags.length - 1}\0`)), m = re.exec(masked);
+  function splitCompare(text6, re) {
+    let tags = [], masked = String(text6 ?? "").replace(TAG_RE, (t) => (tags.push(t), `\0${tags.length - 1}\0`)), m = re.exec(masked);
     return m && [...m].map((x) => x == null ? x : x.replace(/\u0000(\d+)\u0000/g, (_, i) => tags[+i]));
   }
-  function parseAtom(text3) {
-    let raw = String(text3 || "").trim(), m;
+  function parseAtom(text6) {
+    let raw = String(text6 || "").trim(), m;
     if (m = /^情况\s*[:：]\s*(.+)$/.exec(raw)) return { kind: "say", text: m[1].trim(), raw };
     if ((m = /^<if\s+cell\s*=\s*["“]([^"”]+)["”]\s*>?/i.exec(raw)) && (raw = `表: ${m[1].trim()}`), raw = normalizeOps(raw), m = /^事实\s*[:：]\s*(\S+)$/.exec(raw))
       return { kind: "fact", fact: m[1], raw };
@@ -3881,9 +3881,9 @@ ${guide ? `${guide}
     if (isPlainObject(value)) {
       let keys = Object.keys(value), atoms = keys.filter((key) => ATOM_KEYS.includes(key));
       if (atoms.length && atoms.length === keys.length) {
-        let list2 = atoms.map((key) => atomString(key, value[key]));
-        if (list2.length === 1) return parseCondition(list2[0], errors, depth);
-        value = list2;
+        let list3 = atoms.map((key) => atomString(key, value[key]));
+        if (list3.length === 1) return parseCondition(list3[0], errors, depth);
+        value = list3;
       }
     }
     if (Array.isArray(value)) items = value;
@@ -3892,8 +3892,8 @@ ${guide ? `${guide}
     else return errors.push(`无法识别的条件结构：${JSON.stringify(value).slice(0, 60)}`), { kind: "bad", raw: "", error: "结构错误" };
     return depth >= COND_MAX_DEPTH ? (errors.push("条件嵌套超过两层"), { kind: "bad", raw: "", error: "嵌套过深" }) : { kind: "group", mode: mode2, items: items.map((item) => parseCondition(item, errors, depth + 1)).filter(Boolean) };
   }
-  function digitsOf(text3) {
-    return (String(text3).match(/\d+/g) || []).map(Number);
+  function digitsOf(text6) {
+    return (String(text6).match(/\d+/g) || []).map(Number);
   }
   function compareValues(a, b) {
     let na = Number(cellText(a)), nb = Number(cellText(b));
@@ -4056,10 +4056,10 @@ ${guide ? `${guide}
     return flag2 == null || flag2 === "" ? node.kind === "main" : flag2 === !0 || flag2 === "是" || flag2 === "true";
   }
   function compileClue(volumes) {
-    let errors = [], units = flattenUnits(volumes), nodes = [], ids = /* @__PURE__ */ new Set();
+    let errors = [], units = flattenUnits(volumes), nodes = [], ids2 = /* @__PURE__ */ new Set();
     for (let unit of units) {
-      let data = isPlainObject(unit.stage.data) ? unit.stage.data : {}, where = stageLabel(unit.stage.key), errs = [], enter = parseCondition(data.进入条件, errs), end = parseCondition(data.结束条件, errs);
-      errs.forEach((e) => errors.push(`${where}：${e}`)), unit.clue = { enter, end, hasEnter: data.进入条件 != null && data.进入条件 !== "" };
+      let data = isPlainObject(unit.stage.data) ? unit.stage.data : {}, where = stageLabel(unit.stage.key), errs = [], enter2 = parseCondition(data.进入条件, errs), end = parseCondition(data.结束条件, errs);
+      errs.forEach((e) => errors.push(`${where}：${e}`)), unit.clue = { enter: enter2, end, hasEnter: data.进入条件 != null && data.进入条件 !== "" };
       for (let node of stageNodes(data)) {
         let item = isPlainObject(node.item) ? node.item : {}, uid = nodeUid2(item), nerrs = [], c = {
           ...node,
@@ -4070,16 +4070,16 @@ ${guide ? `${guide}
           early: parseCondition(item.提前条件, nerrs),
           done: parseCondition(item.完成条件, nerrs)
         };
-        nerrs.forEach((e) => errors.push(`${where}·${node.name}：${e}`)), uid ? ids.has(uid) ? errors.push(`节点ID「${uid}」重复`) : ids.add(uid) : node.kind === "main" && errors.push(`${where}·${node.name}：缺少稳定ID`), nodes.push(c);
+        nerrs.forEach((e) => errors.push(`${where}·${node.name}：${e}`)), uid ? ids2.has(uid) ? errors.push(`节点ID「${uid}」重复`) : ids2.add(uid) : node.kind === "main" && errors.push(`${where}·${node.name}：缺少稳定ID`), nodes.push(c);
       }
     }
     for (let node of nodes)
       for (let ref of conditionRefs(node.open).nodes)
-        ids.has(ref) || errors.push(`${stageLabel(node.unit.stage.key)}·${node.name}：引用了不存在的节点「${ref}」`);
+        ids2.has(ref) || errors.push(`${stageLabel(node.unit.stage.key)}·${node.name}：引用了不存在的节点「${ref}」`);
     for (let node of nodes)
       for (let cond of [node.early, node.done])
         for (let ref of conditionRefs(cond).nodes)
-          ids.has(ref) || errors.push(`${stageLabel(node.unit.stage.key)}·${node.name}：引用了不存在的节点「${ref}」`);
+          ids2.has(ref) || errors.push(`${stageLabel(node.unit.stage.key)}·${node.name}：引用了不存在的节点「${ref}」`);
     for (let node of nodes)
       node.uid && conditionRefs(node.done).nodes.has(node.uid) && errors.push(
         `${stageLabel(node.unit.stage.key)}·${node.name}：完成条件引用了节点自己（${node.uid}），永远不会完成；应写成它自己产出的事实`
@@ -4090,7 +4090,7 @@ ${guide ? `${guide}
         ["结束条件", unit.clue.end]
       ])
         for (let ref of conditionRefs(cond).nodes)
-          ids.has(ref) || errors.push(`${stageLabel(unit.stage.key)}·${label}：引用了不存在的节点「${ref}」`);
+          ids2.has(ref) || errors.push(`${stageLabel(unit.stage.key)}·${label}：引用了不存在的节点「${ref}」`);
     let lines3 = compileLines(units, errors), lineIds = new Set(lines3.map((l) => l.id)), refCheck = (cond, where) => {
       for (let ref of conditionRefs(cond).lines) lineIds.has(ref) || errors.push(`${where}：引用了不存在的线「${ref}」`);
     };
@@ -4100,10 +4100,10 @@ ${guide ? `${guide}
     for (let unit of units) [unit.clue.enter, unit.clue.end].forEach((c) => refCheck(c, stageLabel(unit.stage.key)));
     return { units, nodes, errors, lines: lines3 };
   }
-  function sayDone(conds, text3) {
+  function sayDone(conds, text6) {
     if (!conds) return null;
     let map = sayMemo.get(conds);
-    return map || sayMemo.set(conds, map = new Map(Object.entries(conds).map(([k, v]) => [sayKey(k), v]))), map.get(sayKey(text3)) || null;
+    return map || sayMemo.set(conds, map = new Map(Object.entries(conds).map(([k, v]) => [sayKey(k), v]))), map.get(sayKey(text6)) || null;
   }
   function computeClueState(compiled, snapshot, clueProg, config = DEFAULT_CLUE2) {
     let { units, nodes } = compiled, lines3 = compiled.lines || [], byUid = new Map(nodes.filter((n) => n.uid).map((n) => [n.uid, n])), overrides = clueProg.overrides || {}, doneMemo = /* @__PURE__ */ new Map(), visiting = /* @__PURE__ */ new Set(), cycles = [], lineMemo = /* @__PURE__ */ new Map(), lineVisiting = /* @__PURE__ */ new Set(), byLine = new Map(lines3.map((l) => [l.id, l])), env = {
@@ -4113,7 +4113,7 @@ ${guide ? `${guide}
       timePath: config.bindings && config.bindings.time && config.bindings.time.路径,
       factOverrides: clueProg.factOverrides || {},
       // 「情况」条件：KP 检测判成立的记在 clueProg.trpgConds（条件原文 → {floor, quote}），按去掉空白标点后的文字对
-      sayDone: (text3) => !!sayDone(clueProg.trpgConds, text3),
+      sayDone: (text6) => !!sayDone(clueProg.trpgConds, text6),
       nodeDone: (uid) => {
         let node = byUid.get(uid);
         return node ? nodeDone(node).v === TRI.t : void 0;
@@ -4136,9 +4136,9 @@ ${guide ? `${guide}
       return over.done === "force" ? result2 = { v: TRI.t, reasons: ["人工标记完成"], manual: !0 } : over.done === "undo" ? result2 = { v: TRI.f, reasons: ["人工撤销完成"], manual: !0 } : node.done ? node.uid && visiting.has(node.uid) ? (cycles.push(node.uid), result2 = { v: TRI.u, reasons: [`节点${node.uid}条件循环引用`] }) : (node.uid && visiting.add(node.uid), result2 = evalCondition(node.done, env), node.uid && visiting.delete(node.uid)) : result2 = { v: TRI.f, reasons: ["没有完成条件，需人工标记"] }, node.uid && doneMemo.set(node.uid, result2), result2;
     }
     let stageStates = /* @__PURE__ */ new Map();
-    function stageChain(list2, firstEntered) {
+    function stageChain(list3, firstEntered) {
       let prevDone = !0;
-      for (let [k, unit] of list2.entries()) {
+      for (let [k, unit] of list3.entries()) {
         let own = nodes.filter((n) => n.unit === unit), required = own.filter((n) => n.required), gate = k === 0 && firstEntered ? firstEntered() : null, hand = (clueProg.stages || {})[unit.id] || "", entered = hand === "enter" || hand === "done" ? { v: TRI.t, reasons: ["人工设为已进入"], manual: !0 } : gate && gate.v !== TRI.t ? gate : unit.clue.hasEnter ? evalCondition(unit.clue.enter, env) : prevDone ? { v: TRI.t, reasons: [k === 0 && gate ? gate.reasons[0] : "上一阶段已结束"] } : { v: TRI.f, reasons: ["上一阶段尚未结束"] }, requiredLeft = required.filter((n) => !(overrides[n.uid] || {}).skip && nodeDone(n).v !== TRI.t), end = evalCondition(unit.clue.end, env), done = hand === "done" ? !0 : hand === "enter" ? !1 : entered.v === TRI.t && !requiredLeft.length && end.v === TRI.t;
         gate && gate.v !== TRI.t && !hand && (entered = gate), stageStates.set(unit.id, { unit, entered, end, requiredLeft, done: entered.v === TRI.t && done }), prevDone = entered.v === TRI.t && done;
       }
@@ -4291,8 +4291,8 @@ ${guide ? `${guide}
     }
     return tableAway || awayFrom && !tableMovedOn ? { uid: "", source: "away" } : manual && !awayFrom && nodeStates.some((s) => s.node.uid === manual && s.status === "done") ? { uid: "", source: "manualDone" } : { uid: "", source: clueProg.focus ? "stale" : "none" };
   }
-  function normalizeOps(text3) {
-    return String(text3 || "").replace(/＞＝|≥/g, ">=").replace(/＜＝|≤|≦/g, "<=").replace(/！＝|≠/g, "!=").replace(/＝＝/g, "==").replace(/＞/g, ">").replace(/＜/g, "<").replace(/＝/g, "==").replace(/(^|[^=!<>])=(?!=)/g, "$1==");
+  function normalizeOps(text6) {
+    return String(text6 || "").replace(/＞＝|≥/g, ">=").replace(/＜＝|≤|≦/g, "<=").replace(/！＝|≠/g, "!=").replace(/＝＝/g, "==").replace(/＞/g, ">").replace(/＜/g, "<").replace(/＝/g, "==").replace(/(^|[^=!<>])=(?!=)/g, "$1==");
   }
   function parseCountAtom(value, errors) {
     let raw = JSON.stringify(value);
@@ -4380,14 +4380,14 @@ ${guide ? `${guide}
     return changed ? next : volumes;
   }
   function withLineIds(volumes) {
-    let list2 = volumes || [];
-    if (!list2.some((v) => isPlainObject(v.line))) return list2;
-    let used = new Set(list2.map((v) => isPlainObject(v.line) ? String(v.line.编号 || "").trim() : "").filter(Boolean)), n = 1, changed = !1, next = list2.map((v) => {
+    let list3 = volumes || [];
+    if (!list3.some((v) => isPlainObject(v.line))) return list3;
+    let used = new Set(list3.map((v) => isPlainObject(v.line) ? String(v.line.编号 || "").trim() : "").filter(Boolean)), n = 1, changed = !1, next = list3.map((v) => {
       if (isPlainObject(v.line)) return v;
       for (; used.has(`M${n}`); ) n++;
       return used.add(`M${n}`), changed = !0, { ...v, line: { 编号: `M${n}`, 类型: "主线" } };
     });
-    return changed ? next : list2;
+    return changed ? next : list3;
   }
   function resolveLineWindow(raw, lines3, errs) {
     if (raw == null || raw === "") return null;
@@ -4459,9 +4459,9 @@ ${guide ? `${guide}
   function lineToManual(volumes, id) {
     let at = (volumes || []).findIndex((v) => isPlainObject(v.line) && String(v.line.编号 || "").trim() === id);
     if (at < 0) return volumes;
-    let line = { ...volumes[at].line }, cond = line.开启条件, text3 = cond == null || cond === "" ? "" : typeof cond == "string" ? cond : JSON.stringify(cond).replace(/"/g, "");
-    if (LINE_MODES[String(line.开启方式 || "").trim()] === "manual" && !text3) return volumes;
-    delete line.开启条件, line.开启方式 = "人工", text3 && (line.原开启条件 = line.原开启条件 ? `${line.原开启条件}；${text3}` : text3);
+    let line = { ...volumes[at].line }, cond = line.开启条件, text6 = cond == null || cond === "" ? "" : typeof cond == "string" ? cond : JSON.stringify(cond).replace(/"/g, "");
+    if (LINE_MODES[String(line.开启方式 || "").trim()] === "manual" && !text6) return volumes;
+    delete line.开启条件, line.开启方式 = "人工", text6 && (line.原开启条件 = line.原开启条件 ? `${line.原开启条件}；${text6}` : text6);
     let next = volumes.slice();
     return next[at] = { ...volumes[at], line }, next;
   }
@@ -4486,7 +4486,7 @@ ${guide ? `${guide}
       init_trpg_timeline();
       COND_MAX_DEPTH = 2, ATOM_KEYS = ["事实", "知情", "核实", "节点", "表", "时间", "线", "情况"], TRI = { t: "true", f: "false", u: "unknown" };
       TAG_RE = /<[A-Za-z_][\w-]*>/g;
-      sayKey = (text3) => String(text3 ?? "").replace(/[\s\p{P}\p{S}]/gu, "");
+      sayKey = (text6) => String(text6 ?? "").replace(/[\s\p{P}\p{S}]/gu, "");
       TIER_CELL = /^\s*(\d+)\s+[\u4e00-\u9fff][^\d]*$/;
       AWAY_PREFIX = "@away:", NODE_STATUS_LABELS = { locked: "未开放", available: "可进行", active: "进行中", done: "已完成" };
       sayMemo = /* @__PURE__ */ new WeakMap();
@@ -4514,8 +4514,8 @@ ${guide ? `${guide}
     let { key, at, endAt } = keyIndex(src), i = key.indexOf(q);
     return i < 0 ? "" : String(src).slice(at[i], endAt[i + q.length - 1]);
   }
-  function tidySliceText(text3, max = SLICE_TEXT_MAX) {
-    let t = String(text3 || "").replace(/\r\n?/g, `
+  function tidySliceText(text6, max = SLICE_TEXT_MAX) {
+    let t = String(text6 || "").replace(/\r\n?/g, `
 `).replace(/\s*\n\s*/g, (m, off, str3) => isCjkEnd(str3[off - 1]) ? "" : " ").trim();
     if (t.length <= max) return t;
     let cut3 = t.slice(0, max), end = Math.max(cut3.lastIndexOf("。"), cut3.lastIndexOf("！"), cut3.lastIndexOf("？"), cut3.lastIndexOf("」"));
@@ -4533,7 +4533,7 @@ ${guide ? `${guide}
     for (let i = 0; i + n <= other.length; i += 1) if (set.has(other.slice(i, i + n))) return !0;
     return !1;
   }
-  function sliceMessages({ part, text: text3, total }) {
+  function sliceMessages({ part, text: text6, total }) {
     return [
       {
         role: "system",
@@ -4551,11 +4551,11 @@ ${guide ? `${guide}
 `)
       },
       { role: "user", content: `【第 ${part.i + 1} / ${total} 段：${part.title}】
-${text3}` }
+${text6}` }
     ];
   }
-  function parseSliceReply(text3) {
-    let raw = String(text3 || ""), a = raw.indexOf("{"), b = raw.lastIndexOf("}");
+  function parseSliceReply(text6) {
+    let raw = String(text6 || ""), a = raw.indexOf("{"), b = raw.lastIndexOf("}");
     if (a < 0 || b <= a) throw new Error("切片结果不是 JSON");
     let v;
     try {
@@ -4571,17 +4571,17 @@ ${text3}` }
       if (!Object.hasOwn(SLICE_KINDS, x.kind) || out.length >= SLICE_PER_PART) continue;
       let orig = extractOriginal(partText, x.quote);
       if (!orig) continue;
-      let text3 = tidySliceText(orig);
-      if (sayKey(text3).length < MIN_KEY) continue;
+      let text6 = tidySliceText(orig);
+      if (sayKey(text6).length < MIN_KEY) continue;
       let hint = textOf(x.hint).slice(0, SLICE_HINT_MAX);
-      (x.kind === "seed" || x.kind === "taboo") && !hint || x.kind === "line" && !textOf(x.who) || out.push({ kind: x.kind, who: textOf(x.who).slice(0, 20), where: textOf(x.where).slice(0, 40), text: text3, hint: x.kind === "line" || x.kind === "scene" ? "" : hint, part: partNo });
+      (x.kind === "seed" || x.kind === "taboo") && !hint || x.kind === "line" && !textOf(x.who) || out.push({ kind: x.kind, who: textOf(x.who).slice(0, 20), where: textOf(x.where).slice(0, 40), text: text6, hint: x.kind === "line" || x.kind === "scene" ? "" : hint, part: partNo });
     }
     return out;
   }
-  function normalizeSlices(list2) {
-    if (!Array.isArray(list2)) return [];
+  function normalizeSlices(list3) {
+    if (!Array.isArray(list3)) return [];
     let out = [], seen = /* @__PURE__ */ new Set();
-    for (let x of list2) {
+    for (let x of list3) {
       if (!isPlainObject(x) || !Object.hasOwn(SLICE_KINDS, x.kind) || !textOf(x.text)) continue;
       let id = textOf(x.id) || `sl${out.length}`;
       if (!seen.has(id) && (seen.add(id), out.push({
@@ -4662,8 +4662,8 @@ ${text3}` }
   function sliceLines(picked) {
     let out = [];
     for (let kind of ORDER) {
-      let list2 = picked.filter((x) => x.kind === kind);
-      list2.length && out.push(FOOT[kind], ...list2.map((x) => kind === "line" ? `- ${x.who}：${x.body}` : `- ${x.body}`));
+      let list3 = picked.filter((x) => x.kind === kind);
+      list3.length && out.push(FOOT[kind], ...list3.map((x) => kind === "line" ? `- ${x.who}：${x.body}` : `- ${x.body}`));
     }
     return out;
   }
@@ -4680,8 +4680,8 @@ ${text3}` }
     if (!msg || msg.is_user) return [];
     let entry = (Array.isArray(prog && prog.clueCandidates) ? prog.clueCandidates : []).find(
       (x) => x.i === floor && x.swipe === (Number(msg.swipe_id) || 0) && String(x.stamp ?? "") === String(msg.send_date ?? "")
-    ), ids = new Set(entry && entry.slices || []);
-    return (slices || []).filter((s) => s.kind === "seed" && ids.has(s.id) && !planted.has(s.id)).map((s) => ({ id: s.id, hint: s.hint, text: s.text }));
+    ), ids2 = new Set(entry && entry.slices || []);
+    return (slices || []).filter((s) => s.kind === "seed" && ids2.has(s.id) && !planted.has(s.id)).map((s) => ({ id: s.id, hint: s.hint, text: s.text }));
   }
   function sliceCounts(prog) {
     let m = /* @__PURE__ */ new Map();
@@ -4700,15 +4700,15 @@ ${text3}` }
   function sliceContext({ project, state, snap: snap2, prog, clueProg, chat }) {
     let t = project && project.trpg;
     if (!t || t.sliceOff || !Array.isArray(t.slices) || !t.slices.length || !state) return null;
-    let list2 = t.slices.filter((s) => !s.off), secrets = [];
+    let list3 = t.slices.filter((s) => !s.off), secrets = [];
     for (let ns of state.nodeStates)
       for (let d of discoveryList(isPlainObject(ns.node.item) ? ns.node.item : {}))
         d.fact && !effectiveFact(d.fact, snap2, clueProg).confirmed && secrets.push(d.text, d.record);
     return {
-      list: list2,
+      list: list3,
       sceneUid: state.focus && state.focus.uid || "",
       activeUids: new Set(state.nodeStates.filter((ns) => (ns.status === "available" || ns.status === "active") && !ns.disabled && ns.node.uid).map((ns) => ns.node.uid)),
-      held: heldSlices(list2, secrets),
+      held: heldSlices(list3, secrets),
       planted: plantedSeeds(prog && prog.trpgKp && prog.trpgKp.seeds, chat),
       counts: sliceCounts(prog)
     };
@@ -4742,8 +4742,8 @@ ${slices.map((s) => `- ${s.id}（${SLICE_KINDS[s.kind]}${s.who ? `，${s.who}` :
       }
     ];
   }
-  function parseAlign(text3) {
-    let raw = String(text3 || ""), a = raw.indexOf("{"), b = raw.lastIndexOf("}");
+  function parseAlign(text6) {
+    let raw = String(text6 || ""), a = raw.indexOf("{"), b = raw.lastIndexOf("}");
     if (a < 0 || b <= a) throw new Error("核对结果不是 JSON");
     let v;
     try {
@@ -4795,7 +4795,10 @@ ${slices.map((s) => `- ${s.id}（${SLICE_KINDS[s.kind]}${s.who ? `，${s.who}` :
       ...slices.length ? { slices } : {},
       ...value.sliceOff === !0 ? { sliceOff: !0 } : {},
       // 人物档案已经从导入索引处理过的名字（用户删掉的不再补回）
-      ...peopleSeen.length ? { peopleSeen } : {}
+      ...peopleSeen.length ? { peopleSeen } : {},
+      // 新结构（场景池 + 日程）：module 是 normalizeModule 的输出，moduleYaml 是可编辑的原文。有 module = 新结构项目
+      ...isPlainObject(value.module) ? { module: value.module } : {},
+      ...typeof value.moduleYaml == "string" && value.moduleYaml ? { moduleYaml: value.moduleYaml } : {}
     };
   }
   function isTrpg(project) {
@@ -4804,8 +4807,8 @@ ${slices.map((s) => `- ${s.id}（${SLICE_KINDS[s.kind]}${s.who ? `，${s.who}` :
   function normalizeCheck(value) {
     if (value == null || value === "" || value === !1) return null;
     if (typeof value == "string") {
-      let text3 = value.trim(), level2 = LEVELS.find((l) => text3.includes(l)) || "普通", skills2 = text3.replace(/[（(][^）)]*[）)]/g, "").replace(new RegExp(`(${LEVELS.join("|")})|检定|判定|暗骰`, "g"), "").split(/[\/、,，或\s]+/).map((s) => s.trim()).filter(Boolean);
-      return skills2.length ? { skills: skills2, level: level2, hidden: /暗骰/.test(text3), fail: "" } : null;
+      let text6 = value.trim(), level2 = LEVELS.find((l) => text6.includes(l)) || "普通", skills2 = text6.replace(/[（(][^）)]*[）)]/g, "").replace(new RegExp(`(${LEVELS.join("|")})|检定|判定|暗骰`, "g"), "").split(/[\/、,，或\s]+/).map((s) => s.trim()).filter(Boolean);
+      return skills2.length ? { skills: skills2, level: level2, hidden: /暗骰/.test(text6), fail: "" } : null;
     }
     if (!isPlainObject(value)) return null;
     let raw = value.技能 ?? value.skill ?? "", skills = (Array.isArray(raw) ? raw : String(raw).split(/[\/、,，或]+/)).map((s) => String(s).trim()).filter(Boolean);
@@ -4832,45 +4835,45 @@ ${slices.map((s) => `- ${s.id}（${SLICE_KINDS[s.kind]}${s.who ? `，${s.who}` :
   function checkRule(settings, skills) {
     let rule = settings && settings.trpgCheck === "anke" ? CHECK_RULE_ANKE : CHECK_RULE;
     if (!Array.isArray(skills)) return rule;
-    let list2 = [...new Set(skills)].map((k) => [k, igsSkillValue(k)]).filter(([, v]) => v != null);
-    return list2.length ? `${rule}可用的技能值：${list2.map(([k, v]) => `${k} ${v}`).join("、")}。` : rule;
+    let list3 = [...new Set(skills)].map((k) => [k, igsSkillValue(k)]).filter(([, v]) => v != null);
+    return list3.length ? `${rule}可用的技能值：${list3.map(([k, v]) => `${k} ${v}`).join("、")}。` : rule;
   }
-  function hasChecks(list2) {
-    return (list2 || []).some((d) => d && d.check);
+  function hasChecks(list3) {
+    return (list3 || []).some((d) => d && d.check);
   }
-  function kpRulesMessages({ part, total }) {
+  function kpRulesMessages({ part, total, sections = KP_SECTIONS }) {
     return [
       {
         role: "system",
         content: [
           `你在为 AI 主持人（KP）整理一份 CoC 7 版模组的规则资料。这是第 ${part.i + 1}/${total} 段材料。`,
           "只摘录主持跑团时要查的规则性内容，按下面的小标题分组（本段没有的小标题省略，不要写「无」）：",
-          KP_SECTIONS.map((s) => `${s}:`).join("　"),
+          sections.map((s) => `${s}:`).join("　"),
           "· 机制与计量：特殊机制、需要持续记录的数值（名称、记给谁、初始值、每一档的表现、什么情况加减多少、多久检定一次）。",
-          "· 时间线：钟点和对应事件；写明「如果玩家做了什么，事件怎么变」。",
+          sections.includes("时间线") && "· 时间线：钟点和对应事件；写明「如果玩家做了什么，事件怎么变」。",
           "· 理智检定：在什么情况下、损失多少（照抄 0/1d3 这类写法）。",
           "· 随机事件与随机表：每一项的触发方式和效果；骰表保留编号。",
           "· NPC与敌人数据：属性、HP、MP、护甲、攻击、技能、闪避，照原文数值抄。",
           "· 法术与道具效果：消耗、用时、效果。",
-          "· 结局条件：各结局怎么达成、奖励（如恢复理智）。",
+          sections.includes("结局条件") && "· 结局条件：各结局怎么达成、奖励（如恢复理智）。",
           "· 预设调查员：职业、携带物、个人任务（玩家可以看到的部分）。",
           "数值、骰子表达式、技能名照原文，不换算、不补 CoC 常识；原文没写的不编。剧情叙述、场景描写、氛围文字不要摘。",
           "这份资料每轮都会交给写正文的模型。时间线、结局条件只写触发条件和结果，不写事件真相、幕后人物的真名和身份、凶手是谁；需要指代时用「幕后的人」「那件东西」这类称呼。",
           "每条一行，用「- 」开头，尽量短。只输出这些分组，不加说明。"
-        ].join(`
+        ].filter(Boolean).join(`
 `)
       },
       { role: "user", content: `【材料：${part.title}】
 ${part.text}` }
     ];
   }
-  function kpMergeMessages(pieces) {
+  function kpMergeMessages(pieces, sections = KP_SECTIONS) {
     return [
       {
         role: "system",
         content: [
           "下面是同一份 CoC 模组分段摘出的 KP 规则。合并成一份：同一小标题的内容放在一起，重复的只留一条，数值以原文为准，不新增内容。",
-          `小标题顺序：${KP_SECTIONS.join("、")}。每个小标题单独一行、以冒号结尾，下面每条「- 」开头。只输出合并结果。`
+          `小标题顺序：${sections.join("、")}。每个小标题单独一行、以冒号结尾，下面每条「- 」开头。只输出合并结果。`
         ].join(`
 `)
       },
@@ -4926,9 +4929,9 @@ ${u.yaml}`].filter(Boolean).join(`
       }
     ];
   }
-  function parseReviewReply(text3, count) {
+  function parseReviewReply(text6, count) {
     let out = {}, cur = -1;
-    for (let line of String(text3 || "").split(`
+    for (let line of String(text6 || "").split(`
 `)) {
       let m = /^\s*[#*]*\s*【\s*页\s*(\d+)\s*】/.exec(line);
       if (m) {
@@ -4941,8 +4944,8 @@ ${u.yaml}`].filter(Boolean).join(`
     }
     return out;
   }
-  function parseCheckRequests(text3) {
-    let out = [], src = String(text3 || "");
+  function parseCheckRequests(text6) {
+    let out = [], src = String(text6 || "");
     for (let m of src.matchAll(/【检定】([^\n]*)/g)) {
       let line = m[1], code = CODE.exec(line), body = line.replace(/^[^：:]*[：:]/, ""), skill = /^\s*([^\s\d（(#]+)/.exec(body), value = /(\d{1,3})/.exec(body.replace(CODE, ""));
       code && skill && out.push({ code: code[1], skill: skill[1], value: value ? Number(value[1]) : null, level: LEVEL_OF(body) });
@@ -4953,8 +4956,8 @@ ${u.yaml}`].filter(Boolean).join(`
     }
     return out;
   }
-  function parseRoll(text3, skill = "") {
-    let src = String(text3 || ""), bySkill = skill ? new RegExp(escapeRe(skill) + "[^\\d\\n]{0,6}(\\d{1,3})").exec(src) : null, m = /\d*\s*[dD]\s*100\s*[=＝:：]\s*(\d{1,3})/.exec(src) || /🎲\s*(\d{1,3})/.exec(src) || bySkill || /(?:掷出|骰出|出目|结果)\D{0,3}(\d{1,3})/.exec(src), value = /(\d{1,3})\s*[\/／]\s*(\d{1,3})/.exec(src);
+  function parseRoll(text6, skill = "") {
+    let src = String(text6 || ""), bySkill = skill ? new RegExp(escapeRe(skill) + "[^\\d\\n]{0,6}(\\d{1,3})").exec(src) : null, m = /\d*\s*[dD]\s*100\s*[=＝:：]\s*(\d{1,3})/.exec(src) || /🎲\s*(\d{1,3})/.exec(src) || bySkill || /(?:掷出|骰出|出目|结果)\D{0,3}(\d{1,3})/.exec(src), value = /(\d{1,3})\s*[\/／]\s*(\d{1,3})/.exec(src);
     if (m) return { die: Number(m[1]), value: value && Number(value[1]) === Number(m[1]) ? Number(value[2]) : null };
     let w = /(大成功|极难成功|困难成功|大失败|失败|成功)/.exec(src);
     return w ? { word: w[1] } : null;
@@ -4967,27 +4970,27 @@ ${u.yaml}`].filter(Boolean).join(`
     let open = [], out = {}, problems2 = [], requests = [], dupes = [];
     (messages || []).forEach((msg, at) => {
       if (!msg || msg.is_system) return;
-      let text3 = String(msg.mes || "");
-      if (msg.is_user && (text3 = text3.replace(ANKE_PICK_LINE, "")), !msg.is_user) {
+      let text6 = String(msg.mes || "");
+      if (msg.is_user && (text6 = text6.replace(ANKE_PICK_LINE, "")), !msg.is_user) {
         dupes = [];
-        for (let r of parseCheckRequests(text3))
+        for (let r of parseCheckRequests(text6))
           requests.push({ at, code: r.code, skill: r.skill, level: r.level }), out[r.code] ? dupes.push(r) : open.some((o) => o.code === r.code) || open.push(r);
         return;
       }
-      let named = CODE.exec(text3), req = named && open.find((o) => o.code === named[1]) || open[open.length - 1];
+      let named = CODE.exec(text6), req = named && open.find((o) => o.code === named[1]) || open[open.length - 1];
       if (!req) {
         let again = named && out[named[1]] && { code: named[1], skill: out[named[1]].skill } || dupes[dupes.length - 1];
-        again && (named || STRICT_ROLL.test(text3)) ? problems2.push({ at, kind: "dup", skill: again.skill, code: again.code }) : STRICT_ROLL.test(text3) && !(IGS_ROLL.test(text3) && !named) && problems2.push({ at, kind: "noreq", skill: "", code: named ? named[1] : "" });
+        again && (named || STRICT_ROLL.test(text6)) ? problems2.push({ at, kind: "dup", skill: again.skill, code: again.code }) : STRICT_ROLL.test(text6) && !(IGS_ROLL.test(text6) && !named) && problems2.push({ at, kind: "noreq", skill: "", code: named ? named[1] : "" });
         return;
       }
-      let igs = IGS_ROLL.exec(text3);
+      let igs = IGS_ROLL.exec(text6);
       if (igs) {
         let need = igs[3] ? Number(igs[3]) : null, value2 = igs[2] ? Number(igs[2]) : null;
         out[req.code] = { tier: igs[4], ok: /成功/.test(igs[4]) && !igs[5], die: Number(igs[1]), need, value: value2, level: req.level, skill: req.skill, at }, open = open.filter((o) => o !== req);
         return;
       }
-      let roll = parseRoll(text3, req.skill);
-      if (!roll) return LOOKS_ROLL.test(text3) && problems2.push({ at, kind: "unparsed", skill: req.skill, code: req.code }), void 0;
+      let roll = parseRoll(text6, req.skill);
+      if (!roll) return LOOKS_ROLL.test(text6) && problems2.push({ at, kind: "unparsed", skill: req.skill, code: req.code }), void 0;
       let value = roll.value || req.value || igsSkillValue(req.skill), res = roll.die != null && value ? { ...cocJudge(roll.die, value, req.level), die: roll.die } : roll.word ? { tier: roll.word, ok: !/失败/.test(roll.word), die: null } : null;
       if (!res) return problems2.push({ at, kind: "novalue", skill: req.skill, code: req.code }), void 0;
       out[req.code] = { ...res, value, level: req.level, skill: req.skill, at }, open = open.filter((o) => o !== req);
@@ -5017,7 +5020,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
     return out.length ? ["刚才的判定结果（用户这一轮掷的骰）：", ...out] : [];
   }
-  var TRPG_RULES, KP_BLOCK, LEVELS, CHECK_MODES, CHECK_RESULT, CHECK_RULE, CHECK_RULE_ANKE, igsView, TRPG_IMPORT_RULES, KP_SECTIONS, AI_CHECK_TAG, LEVEL_OF, CODE, escapeRe, LOOKS_ROLL, IGS_ROLL, ANKE_PICK_LINE, STRICT_ROLL, GOT_ANYWAY, init_trpg = __esm({
+  var TRPG_RULES, KP_BLOCK, LEVELS, CHECK_MODES, CHECK_RESULT, CHECK_RULE, CHECK_RULE_ANKE, igsView, TRPG_IMPORT_RULES, KP_SECTIONS, KP_SECTIONS_MOD, AI_CHECK_TAG, LEVEL_OF, CODE, escapeRe, LOOKS_ROLL, IGS_ROLL, ANKE_PICK_LINE, STRICT_ROLL, GOT_ANYWAY, init_trpg = __esm({
     "src/trpg/trpg.js"() {
       init_outline();
       init_trpg_slices();
@@ -5044,9 +5047,9 @@ ${u.yaml}`].filter(Boolean).join(`
         "· 带判定的发现，「失败」里如果失败后仍能拿到，必须写「仍然得到」这几个字。被检定失败触发的坏结果（如被反锁）不能挂判定，改在发现的「记录」里写「检定失败才算」。",
         "· 必需节点不要只靠「拿到任意一件可选物品」来完成。可选的事情标「必需: false」，阶段结束条件再给出其他路线。"
       ].join(`
-`), KP_SECTIONS = ["机制与计量", "时间线", "理智检定", "随机事件与随机表", "NPC与敌人数据", "法术与道具效果", "结局条件", "预设调查员"];
+`), KP_SECTIONS = ["机制与计量", "时间线", "理智检定", "随机事件与随机表", "NPC与敌人数据", "法术与道具效果", "结局条件", "预设调查员"], KP_SECTIONS_MOD = KP_SECTIONS.filter((s) => s !== "时间线" && s !== "结局条件");
       AI_CHECK_TAG = "AI 检查：";
-      LEVEL_OF = (text3) => /极难/.test(text3 || "") ? "极难" : /困难/.test(text3 || "") ? "困难" : "普通", CODE = /#\s*([A-Za-z][\w-]{0,40})/;
+      LEVEL_OF = (text6) => /极难/.test(text6 || "") ? "极难" : /困难/.test(text6 || "") ? "困难" : "普通", CODE = /#\s*([A-Za-z][\w-]{0,40})/;
       escapeRe = (t) => String(t).replace(/[.*+?^$()|[\]\\{}]/g, (c) => "\\" + c);
       LOOKS_ROLL = /[dD]\s*100|🎲|掷|骰|roll/i, IGS_ROLL = /1D100=(\d{1,3})，(?:技能(\d{1,3})|(?:困难|极难)线(\d{1,3}))，(大成功|极难成功|困难成功|成功|大失败|失败)(（没达到难度）)?/, ANKE_PICK_LINE = /【(?:安价|多数决|征集)】[^\n]*/g, STRICT_ROLL = /[dD]\s*100\s*[=＝:：]?\s*\d{1,3}|🎲\s*\d{1,3}|(?:掷出|骰出|出目)\D{0,3}\d{1,3}/;
       GOT_ANYWAY = /仍然?(?:能)?(?:得到|拿到|发现|找到)|也能(?:得到|拿到|发现|找到)|还是(?:得到|拿到|发现|找到)/;
@@ -5264,9 +5267,9 @@ ${u.yaml}`].filter(Boolean).join(`
     };
   }
   function normalizeSecretNames(value) {
-    let list2 = (x) => Array.isArray(x) ? [...new Set(x.map((n) => String(n || "").trim()).filter((n) => n.length >= 2))] : [];
+    let list3 = (x) => Array.isArray(x) ? [...new Set(x.map((n) => String(n || "").trim()).filter((n) => n.length >= 2))] : [];
     return Object.fromEntries(
-      Object.entries(value || {}).filter(([k, v]) => k && v && typeof v == "object" && !Array.isArray(v)).map(([k, v]) => [k, { names: list2(v.names), confirmed: list2(v.confirmed), denied: list2(v.denied) }])
+      Object.entries(value || {}).filter(([k, v]) => k && v && typeof v == "object" && !Array.isArray(v)).map(([k, v]) => [k, { names: list3(v.names), confirmed: list3(v.confirmed), denied: list3(v.denied) }])
     );
   }
   function projectSecretNames(project) {
@@ -5383,7 +5386,7 @@ ${u.yaml}`].filter(Boolean).join(`
 
   // src/core/clue-progress.js
   function anchorOf(chat, index) {
-    let list2 = Array.isArray(chat) ? chat : [], i = Number.isInteger(index) && index >= 0 && index < list2.length ? index : list2.length - 1, msg = list2[i];
+    let list3 = Array.isArray(chat) ? chat : [], i = Number.isInteger(index) && index >= 0 && index < list3.length ? index : list3.length - 1, msg = list3[i];
     return i < 0 || !msg ? { i: -1, swipe: 0, stamp: "" } : { i, swipe: Number(msg.swipe_id) || 0, stamp: String(msg.send_date ?? "") };
   }
   function anchorValid(at, chat) {
@@ -5478,12 +5481,12 @@ ${u.yaml}`].filter(Boolean).join(`
     let at = clueProg.focusAt ? clueProg.focusAt.i : -1, was = clueProg.focusSceneAt;
     return cellNow !== void 0 && cellNow !== was ? !0 : validStays(stays, chat).some((x) => x && x.i > at && x.scene !== void 0 && x.scene !== was);
   }
-  function addStay(list2, entry) {
-    return entry ? [...(Array.isArray(list2) ? list2 : []).filter((x) => x.i !== entry.i || x.swipe !== entry.swipe), entry].sort((a, b) => a.i - b.i).slice(-STAY_KEEP) : Array.isArray(list2) ? list2 : [];
+  function addStay(list3, entry) {
+    return entry ? [...(Array.isArray(list3) ? list3 : []).filter((x) => x.i !== entry.i || x.swipe !== entry.swipe), entry].sort((a, b) => a.i - b.i).slice(-STAY_KEEP) : Array.isArray(list3) ? list3 : [];
   }
-  function validStays(list2, chat) {
+  function validStays(list3, chat) {
     let by = /* @__PURE__ */ new Map();
-    for (let x of Array.isArray(list2) ? list2 : []) {
+    for (let x of Array.isArray(list3) ? list3 : []) {
       let msg = chat[x.i];
       msg && !msg.is_user && (Number(msg.swipe_id) || 0) === x.swipe && String(msg.send_date ?? "") === x.stamp && by.set(x.i, x);
     }
@@ -5500,8 +5503,8 @@ ${u.yaml}`].filter(Boolean).join(`
     }
     return out;
   }
-  function stayState(list2, chat, { key, score = 0, paused = !1 }) {
-    let rows2 = validStays(list2, chat), out = { rounds: 1, since: -1, idle: 0, resumed: null };
+  function stayState(list3, chat, { key, score = 0, paused = !1 }) {
+    let rows2 = validStays(list3, chat), out = { rounds: 1, since: -1, idle: 0, resumed: null };
     if (paused) return out;
     let p = 0;
     for (let x of rows2) {
@@ -5771,8 +5774,8 @@ ${u.yaml}`].filter(Boolean).join(`
     }
     return at > 0 ? entryOf2(e.slice(0, at), e.slice(at + 1).replace(/^[\s:：=]+/, "")) : (m = /^([^（(]{1,24}?)\s*[（(]([\s\S]*)[)）]$/.exec(e)) ? entryOf2(m[1], m[2]) : (m = /^(\D{1,12}?)\s*([+\-−－]\s*\d+(?:\.\d+)?)$/.exec(e)) ? entryOf2(m[1], m[2].replace(/\s+/g, "")) : (m = /^(\S{1,12})\s+(\S[\s\S]*)$/.exec(e)) || (m = /^(\D{1,12}?)(\d+(?:\.\d+)?)$/.exec(e)) ? entryOf2(m[1], m[2]) : null;
   }
-  function cellEntries2(text3) {
-    let s = cellText2(text3), parts = [], cur = "", depth = 0, flush = () => {
+  function cellEntries2(text6) {
+    let s = cellText2(text6), parts = [], cur = "", depth = 0, flush = () => {
       cur.trim() && parts.push(cur.trim()), cur = "";
     };
     for (let i = 0; i < s.length; i++) {
@@ -5798,16 +5801,16 @@ ${u.yaml}`].filter(Boolean).join(`
     }
     return out;
   }
-  function pickEntry2(text3, key) {
-    let k = String(key ?? "").trim(), list2 = cellEntries2(text3), keys = SELF_KEYS2.includes(k) ? SELF_KEYS2 : [k];
+  function pickEntry2(text6, key) {
+    let k = String(key ?? "").trim(), list3 = cellEntries2(text6), keys = SELF_KEYS2.includes(k) ? SELF_KEYS2 : [k];
     if (!k) return { state: "unknown", reason: "没写要取哪一项" };
-    if (!list2.length) return { state: "unknown", reason: "这一格不是按「名字:内容」分条写的" };
-    let hits = list2.filter((e) => keys.includes(e.key)), vals = [...new Set(hits.map((e) => e.value))];
+    if (!list3.length) return { state: "unknown", reason: "这一格不是按「名字:内容」分条写的" };
+    let hits = list3.filter((e) => keys.includes(e.key)), vals = [...new Set(hits.map((e) => e.value))];
     return hits.length ? vals.length > 1 ? { state: "unknown", reason: `这一格里「${k}」出现了${hits.length}次、写法不同，分不清取哪个` } : vals[0] === "" ? { state: "unknown", reason: `「${k}」这一项是空的` } : { state: "ok", value: vals[0] } : { state: "unknown", reason: `这一格里还没有「${k}」这一项` };
   }
   function tierIndex2(value, tiers) {
-    let list2 = (tiers || []).map((t) => cellText2(t)), v0 = cellText2(value), find = (v) => {
-      let hits = list2.map((t, i) => ({ t, i })).filter(({ t }) => t && (v === t || v.startsWith(t) && TIER_EDGE2.test(v[t.length])));
+    let list3 = (tiers || []).map((t) => cellText2(t)), v0 = cellText2(value), find = (v) => {
+      let hits = list3.map((t, i) => ({ t, i })).filter(({ t }) => t && (v === t || v.startsWith(t) && TIER_EDGE2.test(v[t.length])));
       if (!hits.length) return -1;
       let top = Math.max(...hits.map((h) => h.t.length)), best = hits.filter((h) => h.t.length === top);
       return best.length === 1 ? best[0].i : -1;
@@ -5825,8 +5828,8 @@ ${u.yaml}`].filter(Boolean).join(`
     return nums.length === 1 ? nums[0] : null;
   }
   function tierOrderInNote2(note, tiers) {
-    let list2 = (tiers || []).map((t) => cellText2(t)).filter(Boolean), lines3 = String(note || "").split(/\r?\n/);
-    if (list2.length < 2) return !1;
+    let list3 = (tiers || []).map((t) => cellText2(t)).filter(Boolean), lines3 = String(note || "").split(/\r?\n/);
+    if (list3.length < 2) return !1;
     let inLine = (line, seq) => {
       let at = 0;
       for (let t of seq) {
@@ -5840,10 +5843,10 @@ ${u.yaml}`].filter(Boolean).join(`
       for (let j = k + 1; j < lines3.length && /^[\s·•\-*]/.test(lines3[j]) && !/^\s*-\s*列\d/.test(lines3[j]); j++)
         if (words.test(lines3[j])) return !0;
       return !1;
-    }, down = [...list2].reverse();
-    if (lines3.some((l, k) => inLine(l, list2) && stated(k, TIER_UP_WORDS2) && !TIER_DOWN_WORDS2.test(l)) || lines3.some((l, k) => inLine(l, down) && stated(k, TIER_DOWN_WORDS2) && !TIER_UP_WORDS2.test(l)))
+    }, down = [...list3].reverse();
+    if (lines3.some((l, k) => inLine(l, list3) && stated(k, TIER_UP_WORDS2) && !TIER_DOWN_WORDS2.test(l)) || lines3.some((l, k) => inLine(l, down) && stated(k, TIER_DOWN_WORDS2) && !TIER_UP_WORDS2.test(l)))
       return !0;
-    let nums = list2.map((t) => {
+    let nums = list3.map((t) => {
       let re = new RegExp(`^\\s*[-·•*]?\\s*(\\d+)\\s*[.、:：)）]?\\s*${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![^\\s:：（(，,。])`), hit = lines3.map((l) => re.exec(l)).find(Boolean);
       return hit ? Number(hit[1]) : NaN;
     });
@@ -6158,13 +6161,13 @@ ${out.join(`
 `)}` : "";
   }
   function outlineRefText(volumes, fullIds) {
-    let list2 = volumes || [], want = new Set(fullIds || []), full = list2.filter((v) => want.has(v.id)), compiled = compileClue2(list2), mineFacts = /* @__PURE__ */ new Set(), mineNodes = /* @__PURE__ */ new Set();
+    let list3 = volumes || [], want = new Set(fullIds || []), full = list3.filter((v) => want.has(v.id)), compiled = compileClue2(list3), mineFacts = /* @__PURE__ */ new Set(), mineNodes = /* @__PURE__ */ new Set();
     for (let n of compiled.nodes.filter((n2) => want.has(n2.unit.volume && n2.unit.volume.id))) {
       n.uid && mineNodes.add(n.uid);
       for (let d of discoveryList2(isPlainObject(n.item) ? n.item : {})) d.fact && mineFacts.add(d.fact);
     }
     let brief = [];
-    for (let v of list2) {
+    for (let v of list3) {
       if (want.has(v.id)) continue;
       let nodes = compiled.nodes.filter((n) => n.unit.volume === v), gives2 = [...new Set(nodes.flatMap((n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact)).filter(Boolean))], refs = volumeUses(compiled, v), uses = [...refs.facts].filter((f) => mineFacts.has(f)).concat([...refs.nodes].filter((x) => mineNodes.has(x))), line = isPlainObject(v.line) ? v.line : {}, stages = v.stages.map((s) => stageLabel(s.key)).join("、");
       brief.push(
@@ -6219,11 +6222,11 @@ ${brief.join(`
   }
   function chatFactSets2(c) {
     if (!c) return { known: [], claimed: [] };
-    let known = [], claimed = [], ids = /* @__PURE__ */ new Set([
+    let known = [], claimed = [], ids2 = /* @__PURE__ */ new Set([
       ...(c.snap.facts || /* @__PURE__ */ new Map()).keys(),
       ...Object.keys(c.prog && c.prog.factOverrides || {})
     ]);
-    for (let id of ids) {
+    for (let id of ids2) {
       let f = c.snap.facts && c.snap.facts.get(id), eff = effectiveFact2(id, c.snap, c.prog), over = c.prog && c.prog.factOverrides && c.prog.factOverrides[id];
       eff.confirmed ? known.push(id) : f && f.claimed && !(over && over.status === "revoked") && claimed.push(id);
     }
@@ -6265,7 +6268,7 @@ ${brief.join(`
     for (let unit of compiled.units) unit.clue && (cellKnows(unit.clue.enter), cellKnows(unit.clue.end));
     for (let n of compiled.nodes) nodeConds(n).forEach(cellKnows);
     for (let l of compiled.lines || []) cellKnows(l.open);
-    for (let [f, ids] of lineTriggerFacts2(compiled))
+    for (let [f, ids2] of lineTriggerFacts2(compiled))
       facts.has(f) || facts.set(f, {
         code: f,
         label: "",
@@ -6273,8 +6276,8 @@ ${brief.join(`
         draftCriterion: "",
         risky: !1,
         overlap: "",
-        node: `线 ${ids.join("、")}`,
-        opening: ids[0],
+        node: `线 ${ids2.join("、")}`,
+        opening: ids2[0],
         trigger: !0
       });
     for (let id of refs.facts)
@@ -6333,7 +6336,7 @@ ${brief.join(`
       }
       return { facts, future: new Set([...all].filter((f) => !facts.has(f))) };
     }
-    for (let [f, ids] of producedBy) [...ids].some((id) => id === "" || started.has(id)) && facts.add(f);
+    for (let [f, ids2] of producedBy) [...ids2].some((id) => id === "" || started.has(id)) && facts.add(f);
     let live2 = lines3.filter((l) => started.has(l.id));
     for (let f of refsOf2(
       live2.flatMap((l) => l.units),
@@ -6381,7 +6384,7 @@ ${brief.join(`
   }
   function timedEntries(compiled, state, snap2, prog, config) {
     if (!state || !state.nodeStates) return [];
-    let ahead = computeClueState2(compiled, snap2 || {}, prog || {}, config, { timeAhead: !0 }), real = new Map(state.nodeStates.map((s) => [s.node, s])), times = (c, out = []) => (c && (c.kind === "time" && [">=", ">"].includes(c.op) ? out.push(String(c.value).trim()) : c.kind === "group" && c.items.forEach((x) => times(x, out))), out), latest2 = (list2) => list2.reduce((a, b) => !a || (compareTime(b, a) ?? 0) > 0 ? b : a, "");
+    let ahead = computeClueState2(compiled, snap2 || {}, prog || {}, config, { timeAhead: !0 }), real = new Map(state.nodeStates.map((s) => [s.node, s])), times = (c, out = []) => (c && (c.kind === "time" && [">=", ">"].includes(c.op) ? out.push(String(c.value).trim()) : c.kind === "group" && c.items.forEach((x) => times(x, out))), out), latest2 = (list3) => list3.reduce((a, b) => !a || (compareTime(b, a) ?? 0) > 0 ? b : a, "");
     return ahead.nodeStates.filter((s) => s.node.uid && !s.disabled && (s.status === "available" || s.status === "active") && real.get(s.node) && real.get(s.node).status === "locked").map((s) => {
       let it = isPlainObject(s.node.item) ? s.node.item : {}, after = latest2([...times(s.node.open), ...times(s.node.unit.clue && s.node.unit.clue.enter)]);
       return { uid: s.node.uid, entry: clueText2(it.入口), place: clueText2(it.地点), after };
@@ -6589,8 +6592,8 @@ ${brief.join(`
     noDone.length && out.push(`这些剧情节点没有完成条件，只能人工标记完成：${noDone.join("、")}`);
     let noFind = draft.nodes.filter((n) => plain(n) && !discoveryList2(isPlainObject(n.item) ? n.item : {}).length).map((n) => n.uid || n.name);
     if (noFind.length && out.push(`这些剧情节点没有「发现」：${noFind.join("、")}`), !applied) return out;
-    let reach = clueReachability2(applied, { knownFacts: obtainedFacts, claimedFacts }), list2 = (xs) => xs.slice(0, 6).map((x) => `${x.stage}${x.node ? `·${x.node}` : ""}（${x.why}）`).join("；");
-    reach.verdict === "blocked" && out.push(`按大纲自身推演，有走不通的地方：${list2([...reach.stuckStages, ...reach.stuckNodes])}`), reach.verdict === "unknown" && out.push(`有些地方要看时间、知情、表格里的值或玩家的选择才能走通，这里判断不了：${list2([...reach.stuckStages, ...reach.stuckNodes])}`);
+    let reach = clueReachability2(applied, { knownFacts: obtainedFacts, claimedFacts }), list3 = (xs) => xs.slice(0, 6).map((x) => `${x.stage}${x.node ? `·${x.node}` : ""}（${x.why}）`).join("；");
+    reach.verdict === "blocked" && out.push(`按大纲自身推演，有走不通的地方：${list3([...reach.stuckStages, ...reach.stuckNodes])}`), reach.verdict === "unknown" && out.push(`有些地方要看时间、知情、表格里的值或玩家的选择才能走通，这里判断不了：${list3([...reach.stuckStages, ...reach.stuckNodes])}`);
     for (let r of clueAlternativeRoutes2(applied, { knownFacts: obtainedFacts, claimedFacts }))
       r.ok || out.push(`替代途径走不通：${r.stage}·${r.node} 单独走完时，${r.why}`);
     return out;
@@ -6618,7 +6621,7 @@ ${brief.join(`
         (d) => d.fact && (effectiveFact2(d.fact, snapshot, clueProg).confirmed || snapshot.facts && snapshot.facts.get(d.fact) && snapshot.facts.get(d.fact).claimed)
       );
       if (got2.length) {
-        let ids = new Set(t ? discoveryList2(isPlainObject(t.node.item) ? t.node.item : {}).map((d) => d.fact) : []), lost = got2.filter((d) => !ids.has(d.fact)).map((d) => d.fact);
+        let ids2 = new Set(t ? discoveryList2(isPlainObject(t.node.item) ? t.node.item : {}).map((d) => d.fact) : []), lost = got2.filter((d) => !ids2.has(d.fact)).map((d) => d.fact);
         if (lost.length) {
           let movedTo = (fact) => [...after].find(([, x]) => discoveryList2(isPlainObject(x.node.item) ? x.node.item : {}).some((d) => d.fact === fact));
           notes.push(
@@ -6692,7 +6695,7 @@ ${brief.join(`
       }, nameOf = (id) => {
         let f = snapshot.facts && snapshot.facts.get(id);
         return f && f.label ? `「${f.label}」` : id;
-      }, recordedOr = (id, text3) => text3 || `（${nameOf(id)} 已经${snapshot.facts && snapshot.facts.get(id) && snapshot.facts.get(id).claimed ? "有人说出" : "确认"}，但表格没有记录具体内容；沿用正文里已经写出的部分，不要补充）`;
+      }, recordedOr = (id, text6) => text6 || `（${nameOf(id)} 已经${snapshot.facts && snapshot.facts.get(id) && snapshot.facts.get(id).claimed ? "有人说出" : "确认"}，但表格没有记录具体内容；沿用正文里已经写出的部分，不要补充）`;
       got2.length && lines3.push(
         "本场景已经获得的发现（不要重复揭示）：",
         ...got2.map((d) => `- ${recordedOr(d.fact, clueText2(effectiveFact2(d.fact, snapshot, clueProg).text))}${whoText(d.fact)}`)
@@ -6710,14 +6713,14 @@ ${brief.join(`
         if (gotFacts.has(id) || finds.some((d) => d.fact === id && !got2.includes(d))) continue;
         let eff = effectiveFact2(id, snapshot, clueProg), fact = snapshot.facts && snapshot.facts.get(id);
         if (eff.confirmed) {
-          let text3 = clueText2(eff.text);
-          known.push(`- ${text3 || `（${nameOf(id)} 已经确认，但表格没有记录具体内容）`}${whoText(id)}`), used.facts.push(id);
+          let text6 = clueText2(eff.text);
+          known.push(`- ${text6 || `（${nameOf(id)} 已经确认，但表格没有记录具体内容）`}${whoText(id)}`), used.facts.push(id);
           continue;
         }
         let override = clueProg && clueProg.factOverrides && clueProg.factOverrides[id];
         if (fact && fact.claimed && !(override && override.status === "revoked")) {
-          let text3 = clueText2(fact.text);
-          text3 && (claims.push(`- ${text3}${whoText(id)}`), used.facts.push(id));
+          let text6 = clueText2(fact.text);
+          text6 && (claims.push(`- ${text6}${whoText(id)}`), used.facts.push(id));
         }
       }
       known.length && lines3.push("与本场景相关、已经确认的事实（只有列出的人知道；其他角色要经过告知、展示或亲眼所见才会知道）：", ...known), claims.length && lines3.push("与本场景相关、已经出现过但尚未核实的说法（只是说法，不要当成事实；只有列出的人听到过）：", ...claims);
@@ -6799,7 +6802,7 @@ ${guide ? `${guide}
     for (let u of compiled.units) u.clue && (extAtoms(u.clue.enter), extAtoms(u.clue.end));
     for (let n of compiled.nodes) nodeConds(n).forEach(extAtoms);
     for (let l of compiled.lines || []) extAtoms(l.open);
-    for (let [f, ids] of lineTriggerFacts2(compiled)) have.add(f), assumptions.add(`正文里发生线 ${ids.join("、")} 要等的事（${f}）`);
+    for (let [f, ids2] of lineTriggerFacts2(compiled)) have.add(f), assumptions.add(`正文里发生线 ${ids2.join("、")} 要等的事（${f}）`);
     let allFacts = /* @__PURE__ */ new Set([...have, ...claimed]);
     for (let u of compiled.units)
       u.clue && [u.clue.enter, u.clue.end].forEach((c) => conditionRefs2(c).facts.forEach((f) => allFacts.add(f)));
@@ -7071,8 +7074,8 @@ ${guide ? `${guide}
     withLineIds: () => withLineIds2
   });
   function clockOf(value) {
-    let text3 = (Array.isArray(value) ? value.join(" ") : value == null ? "" : String(value)).trim(), last = null;
-    for (let [, period, h, hm, half, dm] of text3.matchAll(CLOCK_RE)) {
+    let text6 = (Array.isArray(value) ? value.join(" ") : value == null ? "" : String(value)).trim(), last = null;
+    for (let [, period, h, hm, half, dm] of text6.matchAll(CLOCK_RE)) {
       let hh = Number(h), mm = Number(hm ?? (half === "半" ? 30 : dm || 0)) || 0;
       hh > 24 || mm > 59 || (/下午|傍晚|晚上|夜里|夜晚/.test(period || "") && hh < 12 || period === "深夜" && hh >= 6 && hh < 12 ? hh += 12 : period === "凌晨" && hh === 12 && (hh = 0), last = hh % 24 * 60 + mm);
     }
@@ -7086,12 +7089,12 @@ ${guide ? `${guide}
     let v = String(value ?? "").trim();
     return key === "时间" ? `时间 ${v}` : `${key}: ${v}`;
   }
-  function splitCompare2(text3, re) {
-    let tags = [], masked = String(text3 ?? "").replace(TAG_RE2, (t) => (tags.push(t), `\0${tags.length - 1}\0`)), m = re.exec(masked);
+  function splitCompare2(text6, re) {
+    let tags = [], masked = String(text6 ?? "").replace(TAG_RE2, (t) => (tags.push(t), `\0${tags.length - 1}\0`)), m = re.exec(masked);
     return m && [...m].map((x) => x == null ? x : x.replace(/\u0000(\d+)\u0000/g, (_, i) => tags[+i]));
   }
-  function parseAtom2(text3) {
-    let raw = String(text3 || "").trim(), m;
+  function parseAtom2(text6) {
+    let raw = String(text6 || "").trim(), m;
     if ((m = /^<if\s+cell\s*=\s*["“]([^"”]+)["”]\s*>?/i.exec(raw)) && (raw = `表: ${m[1].trim()}`), raw = normalizeOps2(raw), m = /^事实\s*[:：]\s*(\S+)$/.exec(raw))
       return { kind: "fact", fact: m[1], raw };
     if (m = /^核实\s*[:：]\s*([^@\s]+)$/.exec(raw)) return { kind: "fact", fact: m[1], verified: !0, raw };
@@ -7134,9 +7137,9 @@ ${guide ? `${guide}
     if (isPlainObject(value)) {
       let keys = Object.keys(value), atoms = keys.filter((key) => ATOM_KEYS2.includes(key));
       if (atoms.length && atoms.length === keys.length) {
-        let list2 = atoms.map((key) => atomString2(key, value[key]));
-        if (list2.length === 1) return parseCondition2(list2[0], errors, depth);
-        value = list2;
+        let list3 = atoms.map((key) => atomString2(key, value[key]));
+        if (list3.length === 1) return parseCondition2(list3[0], errors, depth);
+        value = list3;
       }
     }
     if (Array.isArray(value)) items = value;
@@ -7148,11 +7151,11 @@ ${guide ? `${guide}
     } else return errors.push(`无法识别的条件结构：${JSON.stringify(value).slice(0, 60)}`), { kind: "bad", raw: "", error: "结构错误" };
     return depth >= COND_MAX_DEPTH2 ? (errors.push("条件嵌套超过两层"), { kind: "bad", raw: "", error: "嵌套过深" }) : { kind: "group", mode: mode2, items: items.map((item) => parseCondition2(item, errors, depth + 1)).filter(Boolean) };
   }
-  function digitsOf2(text3) {
-    return (String(text3).match(/\d+/g) || []).map(Number);
+  function digitsOf2(text6) {
+    return (String(text6).match(/\d+/g) || []).map(Number);
   }
-  function timeDigits(text3) {
-    let t = cellText2(text3).replace(WEEKDAY_RE, " "), m = new RegExp(CLOCK_RE.source).exec(t), clock = clockOf(t), date = digitsOf2(m ? t.slice(0, m.index) : t);
+  function timeDigits(text6) {
+    let t = cellText2(text6).replace(WEEKDAY_RE, " "), m = new RegExp(CLOCK_RE.source).exec(t), clock = clockOf(t), date = digitsOf2(m ? t.slice(0, m.index) : t);
     return clock == null ? date : [...date, Math.floor(clock / 60), clock % 60];
   }
   function compareTime(cell, wanted) {
@@ -7362,10 +7365,10 @@ ${guide ? `${guide}
     return flag2 == null || flag2 === "" ? node.kind === "main" : flag2 === !0 || flag2 === "是" || flag2 === "true";
   }
   function compileClue2(volumes) {
-    let errors = [], units = flattenUnits(volumes), nodes = [], ids = /* @__PURE__ */ new Set();
+    let errors = [], units = flattenUnits(volumes), nodes = [], ids2 = /* @__PURE__ */ new Set();
     for (let unit of units) {
-      let data = isPlainObject(unit.stage.data) ? unit.stage.data : {}, where = stageLabel(unit.stage.key), errs = [], enter = parseCondition2(data.进入条件, errs), end = parseCondition2(data.结束条件, errs);
-      errs.forEach((e) => errors.push(`${where}：${e}`)), unit.clue = { enter, end, hasEnter: data.进入条件 != null && data.进入条件 !== "" };
+      let data = isPlainObject(unit.stage.data) ? unit.stage.data : {}, where = stageLabel(unit.stage.key), errs = [], enter2 = parseCondition2(data.进入条件, errs), end = parseCondition2(data.结束条件, errs);
+      errs.forEach((e) => errors.push(`${where}：${e}`)), unit.clue = { enter: enter2, end, hasEnter: data.进入条件 != null && data.进入条件 !== "" };
       for (let node of stageNodes(data)) {
         let item = isPlainObject(node.item) ? node.item : {}, uid = nodeUid(item), nerrs = [], c = {
           ...node,
@@ -7380,16 +7383,16 @@ ${guide ? `${guide}
         };
         c.choice && c.choice.options.forEach((o) => {
           o.proCond = o.pro.map((x) => parseCondition2(x, nerrs)), o.whenCond = o.when == null ? null : parseCondition2(o.when, nerrs), o.conCond = o.con.map((x) => parseCondition2(x, nerrs));
-        }), c.ending && [...c.ending.endings, ...c.ending.segments.flatMap((s) => s.versions)].forEach((x) => x.cond = x.when == null ? null : parseCondition2(x.when, nerrs)), nerrs.forEach((e) => errors.push(`${where}·${node.name}：${e}`)), uid ? ids.has(uid) ? errors.push(`节点ID「${uid}」重复`) : ids.add(uid) : node.kind === "main" && errors.push(`${where}·${node.name}：缺少稳定ID`), nodes.push(c);
+        }), c.ending && [...c.ending.endings, ...c.ending.segments.flatMap((s) => s.versions)].forEach((x) => x.cond = x.when == null ? null : parseCondition2(x.when, nerrs)), nerrs.forEach((e) => errors.push(`${where}·${node.name}：${e}`)), uid ? ids2.has(uid) ? errors.push(`节点ID「${uid}」重复`) : ids2.add(uid) : node.kind === "main" && errors.push(`${where}·${node.name}：缺少稳定ID`), nodes.push(c);
       }
     }
     for (let node of nodes)
       for (let ref of conditionRefs2(node.open).nodes)
-        ids.has(ref) || errors.push(`${stageLabel(node.unit.stage.key)}·${node.name}：引用了不存在的节点「${ref}」`);
+        ids2.has(ref) || errors.push(`${stageLabel(node.unit.stage.key)}·${node.name}：引用了不存在的节点「${ref}」`);
     for (let node of nodes)
       for (let cond of [node.early, node.done])
         for (let ref of conditionRefs2(cond).nodes)
-          ids.has(ref) || errors.push(`${stageLabel(node.unit.stage.key)}·${node.name}：引用了不存在的节点「${ref}」`);
+          ids2.has(ref) || errors.push(`${stageLabel(node.unit.stage.key)}·${node.name}：引用了不存在的节点「${ref}」`);
     for (let node of nodes)
       node.uid && conditionRefs2(node.done).nodes.has(node.uid) && errors.push(
         `${stageLabel(node.unit.stage.key)}·${node.name}：完成条件引用了节点自己（${node.uid}），永远不会完成；应写成它自己产出的事实`
@@ -7400,7 +7403,7 @@ ${guide ? `${guide}
         ["结束条件", unit.clue.end]
       ])
         for (let ref of conditionRefs2(cond).nodes)
-          ids.has(ref) || errors.push(`${stageLabel(unit.stage.key)}·${label}：引用了不存在的节点「${ref}」`);
+          ids2.has(ref) || errors.push(`${stageLabel(unit.stage.key)}·${label}：引用了不存在的节点「${ref}」`);
     let lines3 = compileLines2(units, errors), lineIds = new Set(lines3.map((l) => l.id)), refCheck = (cond, where) => {
       for (let ref of conditionRefs2(cond).lines) lineIds.has(ref) || errors.push(`${where}：引用了不存在的线「${ref}」`);
     };
@@ -7488,9 +7491,9 @@ ${guide ? `${guide}
       return over.done === "force" ? result2 = { v: TRI2.t, reasons: ["人工标记完成"], manual: !0 } : over.done === "undo" ? result2 = { v: TRI2.f, reasons: ["人工撤销完成"], manual: !0 } : choiceOn && snapshot.choices.assumeAll && (node.choice || node.ending) ? result2 = { v: TRI2.t, reasons: ["（推演）抉择或收尾会由玩家完成"] } : choiceOn && node.choice ? result2 = picked && picked.shown ? { v: TRI2.t, reasons: ["抉择已做"] } : { v: TRI2.f, reasons: [picked ? "抉择结果还在演出" : "抉择待决定"] } : choiceOn && node.ending && snapshot.choices.ending && snapshot.choices.ending.rec.node === node.uid && snapshot.choices.ending.shown ? result2 = { v: TRI2.t, reasons: ["已收尾"] } : node.done ? node.uid && visiting.has(node.uid) ? (cycles.push(node.uid), result2 = { v: TRI2.u, reasons: [`节点${node.uid}条件循环引用`] }) : (node.uid && visiting.add(node.uid), result2 = evalCondition2(node.done, env), node.uid && visiting.delete(node.uid)) : result2 = { v: TRI2.f, reasons: ["没有完成条件，需人工标记"] }, node.uid && doneMemo.set(node.uid, result2), result2;
     }
     let stageStates = /* @__PURE__ */ new Map();
-    function stageChain(list2, firstEntered) {
+    function stageChain(list3, firstEntered) {
       let prevDone = !0;
-      for (let [k, unit] of list2.entries()) {
+      for (let [k, unit] of list3.entries()) {
         let own = nodes.filter((n) => n.unit === unit), required = own.filter((n) => n.required), gate = k === 0 && firstEntered ? firstEntered() : null, entered = gate && gate.v !== TRI2.t ? gate : unit.clue.hasEnter ? evalCondition2(unit.clue.enter, env) : prevDone ? { v: TRI2.t, reasons: [k === 0 && gate ? gate.reasons[0] : "上一阶段已结束"] } : { v: TRI2.f, reasons: ["上一阶段尚未结束"] }, requiredLeft = required.filter((n) => !(overrides[n.uid] || {}).skip && nodeDone(n).v !== TRI2.t), end = evalCondition2(unit.clue.end, env), done = entered.v === TRI2.t && !requiredLeft.length && end.v === TRI2.t;
         gate && gate.v !== TRI2.t && (entered = gate), stageStates.set(unit.id, { unit, entered, end, requiredLeft, done: entered.v === TRI2.t && done }), prevDone = entered.v === TRI2.t && done;
       }
@@ -7644,8 +7647,8 @@ ${guide ? `${guide}
     }
     return tableAway || awayFrom && !tableMovedOn ? { uid: "", source: "away" } : manual && !awayFrom && nodeStates.some((s) => s.node.uid === manual && s.status === "done") ? { uid: "", source: "manualDone" } : { uid: "", source: clueProg.focus ? "stale" : "none" };
   }
-  function normalizeOps2(text3) {
-    return String(text3 || "").replace(/＞＝|≥/g, ">=").replace(/＜＝|≤|≦/g, "<=").replace(/！＝|≠/g, "!=").replace(/＝＝/g, "==").replace(/＞/g, ">").replace(/＜/g, "<").replace(/＝/g, "==").replace(/(^|[^=!<>])=(?!=)/g, "$1==");
+  function normalizeOps2(text6) {
+    return String(text6 || "").replace(/＞＝|≥/g, ">=").replace(/＜＝|≤|≦/g, "<=").replace(/！＝|≠/g, "!=").replace(/＝＝/g, "==").replace(/＞/g, ">").replace(/＜/g, "<").replace(/＝/g, "==").replace(/(^|[^=!<>])=(?!=)/g, "$1==");
   }
   function parseCountAtom2(value, errors) {
     let raw = JSON.stringify(value);
@@ -7733,14 +7736,14 @@ ${guide ? `${guide}
     return changed ? next : volumes;
   }
   function withLineIds2(volumes) {
-    let list2 = volumes || [];
-    if (!list2.some((v) => isPlainObject(v.line))) return list2;
-    let used = new Set(list2.map((v) => isPlainObject(v.line) ? String(v.line.编号 || "").trim() : "").filter(Boolean)), n = 1, changed = !1, next = list2.map((v) => {
+    let list3 = volumes || [];
+    if (!list3.some((v) => isPlainObject(v.line))) return list3;
+    let used = new Set(list3.map((v) => isPlainObject(v.line) ? String(v.line.编号 || "").trim() : "").filter(Boolean)), n = 1, changed = !1, next = list3.map((v) => {
       if (isPlainObject(v.line)) return v;
       for (; used.has(`M${n}`); ) n++;
       return used.add(`M${n}`), changed = !0, { ...v, line: { 编号: `M${n}`, 类型: "主线" } };
     });
-    return changed ? next : list2;
+    return changed ? next : list3;
   }
   function resolveLineWindow2(raw, lines3, errs) {
     if (raw == null || raw === "") return null;
@@ -7812,9 +7815,9 @@ ${guide ? `${guide}
   function lineToManual2(volumes, id) {
     let at = (volumes || []).findIndex((v) => isPlainObject(v.line) && String(v.line.编号 || "").trim() === id);
     if (at < 0) return volumes;
-    let line = { ...volumes[at].line }, cond = line.开启条件, text3 = cond == null || cond === "" ? "" : typeof cond == "string" ? cond : JSON.stringify(cond).replace(/"/g, "");
-    if (LINE_MODES2[String(line.开启方式 || "").trim()] === "manual" && !text3) return volumes;
-    delete line.开启条件, line.开启方式 = "人工", text3 && (line.原开启条件 = line.原开启条件 ? `${line.原开启条件}；${text3}` : text3);
+    let line = { ...volumes[at].line }, cond = line.开启条件, text6 = cond == null || cond === "" ? "" : typeof cond == "string" ? cond : JSON.stringify(cond).replace(/"/g, "");
+    if (LINE_MODES2[String(line.开启方式 || "").trim()] === "manual" && !text6) return volumes;
+    delete line.开启条件, line.开启方式 = "人工", text6 && (line.原开启条件 = line.原开启条件 ? `${line.原开启条件}；${text6}` : text6);
     let next = volumes.slice();
     return next[at] = { ...volumes[at], line }, next;
   }
@@ -7865,13 +7868,13 @@ ${guide ? `${guide}
     return null;
   }
   function sideQueue(lineStates, clueProg) {
-    let lines3 = clueProg && clueProg.lines || {}, list2 = (lineStates || []).filter(
+    let lines3 = clueProg && clueProg.lines || {}, list3 = (lineStates || []).filter(
       (s) => s.line.kind === "side" && s.line.mode !== "manual" && s.state === "可开启" && s.entries.length
     ), order = (s) => {
       let at = lines3[s.line.id] && lines3[s.line.id].skipAt;
       return at === void 0 ? -1 : at;
     };
-    return list2.map((s, k) => ({ s, k, at: order(s) })).sort((a, b) => a.at - b.at || a.k - b.k).map((x) => x.s);
+    return list3.map((s, k) => ({ s, k, at: order(s) })).sort((a, b) => a.at - b.at || a.k - b.k).map((x) => x.s);
   }
   function offerCount(offers, lineId, sinceFloor = -1) {
     return new Set((offers || []).filter((x) => x && x.line === lineId && x.i > sinceFloor).map((x) => x.i)).size;
@@ -7963,14 +7966,14 @@ ${guide ? `${guide}
     return events === null ? { ok: !1, reason: "无法读取数据库当前的隔离标识，且这一楼有多份记录，无法确定是哪一份" } : events.length ? events.filter((e) => (FILL_SOURCES.includes(e.source) || e.source === "checkpoint") && e.filled.includes(sheetKey) && !e.error).length ? { ok: !0, reason: "" } : { ok: !1, reason: "这一楼的填表未处理线索控制表" } : { ok: !1, reason: "这一楼尚无填表记录" };
   }
   function trackedFillFloor(chat, sheetKey, isoKey = null) {
-    let list2 = Array.isArray(chat) ? chat : [], floors = [], n = 0;
-    for (let i = 0; i < list2.length; i++) list2[i] && !list2[i].is_user && n++, floors.push(n);
+    let list3 = Array.isArray(chat) ? chat : [], floors = [], n = 0;
+    for (let i = 0; i < list3.length; i++) list3[i] && !list3[i].is_user && n++, floors.push(n);
     let has = (e) => isPlainObject(e) && [e.filledSheetKeys, e.groupKeys].some((k) => Array.isArray(k) && k.includes(sheetKey)), sched = (cp) => {
       let v = isPlainObject(cp) && isPlainObject(cp.scheduleSummary) ? cp.scheduleSummary : null, x = v && (isPlainObject(v[sheetKey]) ? v[sheetKey].lastFilledAiFloor : v.lastFilledAiFloor);
       return Number.isFinite(x) && x > 0 ? x : 0;
     };
-    for (let i = list2.length - 1; i >= 0; i--) {
-      let msg = list2[i];
+    for (let i = list3.length - 1; i >= 0; i--) {
+      let msg = list3[i];
       if (!msg || msg.is_user) continue;
       let { sure, tag } = isolatedTag(msg, isoKey);
       if (!sure) return null;
@@ -7985,9 +7988,9 @@ ${guide ? `${guide}
     return 0;
   }
   function seedRowsState(chat, isoKey = null) {
-    let list2 = Array.isArray(chat) ? chat : [], users = list2.filter((m) => m && m.is_user).length, unsure = !1;
+    let list3 = Array.isArray(chat) ? chat : [], users = list3.filter((m) => m && m.is_user).length, unsure = !1;
     if (users > 1) return "off";
-    for (let msg of list2) {
+    for (let msg of list3) {
       if (!msg || msg.is_user) continue;
       let { sure, tag } = isolatedTag(msg, isoKey);
       if (!sure) unsure = !0;
@@ -8000,9 +8003,9 @@ ${guide ? `${guide}
     return unsure || users === 0 ? "pending" : "live";
   }
   function appendTargetFloor(chat, isoKey = null) {
-    let list2 = Array.isArray(chat) ? chat : [], last = -1;
-    for (let i = list2.length - 1; i >= 0; i--) {
-      let msg = list2[i];
+    let list3 = Array.isArray(chat) ? chat : [], last = -1;
+    for (let i = list3.length - 1; i >= 0; i--) {
+      let msg = list3[i];
       if (!msg || msg.is_user) continue;
       last < 0 && (last = i);
       let { sure, tag } = isolatedTag(msg, isoKey);
@@ -8042,11 +8045,11 @@ ${guide ? `${guide}
 
   // src/core/fold.js
   function pauseRounds(ops, chat, line, need = FOLD_PAUSE_ROUNDS) {
-    let list2 = Array.isArray(chat) ? chat : [], valid = (ops || []).filter((op) => anchorValid(op.at, list2)), mine = valid.filter((op) => op.kind === "line" && op.target === line.id && !["start", "deny", "skip"].includes(op.value)), last = mine[mine.length - 1];
+    let list3 = Array.isArray(chat) ? chat : [], valid = (ops || []).filter((op) => anchorValid(op.at, list3)), mine = valid.filter((op) => op.kind === "line" && op.target === line.id && !["start", "deny", "skip"].includes(op.value)), last = mine[mine.length - 1];
     if (!last || last.value !== "pause") return { rounds: 0, floor: -1 };
     let since = last.at ? last.at.i : -1, globals = valid.filter((op) => op.kind === "pause" && (op.target === "side" ? line.kind === "side" : op.target === "mains" ? line.kind === "main" : !0)), rounds = 0, floor = -1;
-    for (let i = since + 1; i < list2.length; i++) {
-      if (!list2[i] || list2[i].is_user) continue;
+    for (let i = since + 1; i < list3.length; i++) {
+      if (!list3[i] || list3[i].is_user) continue;
       let all = !1, kind = !1;
       for (let op of globals) op.at && op.at.i < i && (op.target === "side" || op.target === "mains" ? kind = !!op.value : all = !!op.value);
       all || kind || (rounds++, rounds === need && (floor = i));
@@ -8095,12 +8098,12 @@ ${guide ? `${guide}
     return scan((bindings && bindings.facts || [])[0], "编号列", out.facts, "factKey"), scan((bindings && bindings.knowledge || [])[0], "事实列", out.knows, "knowKey"), out;
   }
   function foldFill(chat, endFloor, keys, isoKey = null) {
-    let list2 = Array.isArray(chat) ? chat : [];
+    let list3 = Array.isArray(chat) ? chat : [];
     if (!keys || !keys.facts) return { ok: !1, why: "table" };
     if (!Number.isInteger(endFloor) || endFloor < 0) return { ok: !1, why: "end" };
     let need = [keys.facts, ...keys.knows ? [keys.knows] : []], seen = /* @__PURE__ */ new Map(), sources = /* @__PURE__ */ new Set();
-    for (let i = endFloor + 1; i < list2.length; i++) {
-      let msg = list2[i];
+    for (let i = endFloor + 1; i < list3.length; i++) {
+      let msg = list3[i];
       if (!msg || msg.is_user) continue;
       let events = frameEvents(msg, isoKey);
       if (events) {
@@ -8306,12 +8309,12 @@ ${guide ? `${guide}
     function folds() {
       return normalizeFolds((d.getProgress() || {}).folds).map((r) => ({ ...r, rows: r.rows.map((x) => ({ ...x })) }));
     }
-    let print = (list2) => JSON.stringify(list2.map((r) => [r.id, r.rows.map((x) => [rowKey(x), x.st, x.clr ? [x.clr.i, x.clr.stamp] : null])]));
-    async function persist(list2) {
+    let print = (list3) => JSON.stringify(list3.map((r) => [r.id, r.rows.map((x) => [rowKey(x), x.st, x.clr ? [x.clr.i, x.clr.stamp] : null])]));
+    async function persist(list3) {
       let prog = d.getProgress(), p = d.project();
       if (!prog || !p) return !1;
-      d.setProgress({ ...prog, folds: list2 }, "fold");
-      let want = print(list2);
+      d.setProgress({ ...prog, folds: list3 }, "fold");
+      let want = print(list3);
       return persistChatNow((plug) => {
         let saved = plug && plug.byProject && plug.byProject[p.id];
         return print(normalizeFolds(saved && saved.folds)) === want;
@@ -8370,8 +8373,8 @@ ${guide ? `${guide}
         });
       }
       if (!recs.length) return { ok: !1, why: "没有可收起的行" };
-      let keys = new Set(recs.flatMap((r) => r.rows.map(rowKey))), list2 = [...folds().map((r) => ({ ...r, rows: r.rows.filter((x) => !keys.has(rowKey(x))) })).filter((r) => r.rows.length), ...recs];
-      if (!await persist(list2)) return { ok: !1, why: "收起记录未能确认存盘，没有删除表格行" };
+      let keys = new Set(recs.flatMap((r) => r.rows.map(rowKey))), list3 = [...folds().map((r) => ({ ...r, rows: r.rows.filter((x) => !keys.has(rowKey(x))) })).filter((r) => r.rows.length), ...recs];
+      if (!await persist(list3)) return { ok: !1, why: "收起记录未能确认存盘，没有删除表格行" };
       let done = 0, failed = 0, stopped = "";
       outer: for (let rec of recs)
         for (let row3 of rec.rows) {
@@ -8386,17 +8389,17 @@ ${guide ? `${guide}
           let r = await deleteOne(api, p, row3, iso);
           r.ok ? (row3.st = "deleted", row3.del = anchorOf(chatMessages(), r.floor), r.guess && (row3.guess = !0), row3.rid = r.rid, done++) : failed++;
         }
-      return d.ticketValid(t0) && await persist(list2), d.invalidate("fold"), d.note(`收起${recs.map((r) => r.line).join("、")}：删除${done}行${failed ? `，${failed}行未删` : ""}${stopped ? `（${stopped}，下次继续）` : ""}`), { ok: !0, rows: done, failed, stopped, lines: recs.map((r) => r.line), recs: recs.map((r) => r.id) };
+      return d.ticketValid(t0) && await persist(list3), d.invalidate("fold"), d.note(`收起${recs.map((r) => r.line).join("、")}：删除${done}行${failed ? `，${failed}行未删` : ""}${stopped ? `（${stopped}，下次继续）` : ""}`), { ok: !0, rows: done, failed, stopped, lines: recs.map((r) => r.line), recs: recs.map((r) => r.id) };
     }
     async function restore(pick, { auto = !1 } = {}) {
       let p = d.project(), api = d.api(), why = gate(api);
       if (!p) return { ok: !1, why: "当前项目不是线索模式" };
       if (why) return { ok: !1, why };
       if (typeof api.insertRow != "function") return { ok: !1, why: "数据库不支持插入行" };
-      let iso = d.isoKey(), t0 = d.ticket(), list2 = folds(), st10 = foldStatus(list2, { tables: rawTables(api), bindings: p.clue.bindings, chat: chatMessages(), iso, anchorOk: anchorValid }), todo = st10.filter((x) => pick(x.rec, x.row, x.st) && (x.st === "folded" || x.st === "lost" || !auto && x.st === "check")), done = 0, failed = 0, missingCols = /* @__PURE__ */ new Set();
+      let iso = d.isoKey(), t0 = d.ticket(), list3 = folds(), st10 = foldStatus(list3, { tables: rawTables(api), bindings: p.clue.bindings, chat: chatMessages(), iso, anchorOk: anchorValid }), todo = st10.filter((x) => pick(x.rec, x.row, x.st) && (x.st === "folded" || x.st === "lost" || !auto && x.st === "check")), done = 0, failed = 0, missingCols = /* @__PURE__ */ new Set();
       for (let x of todo) {
         if (!d.ticketValid(t0) || d.isoKey() !== iso || busyFill()) break;
-        let row3 = list2.find((r) => r.id === x.rec.id).rows.find((r) => rowKey(r) === rowKey(x.row)), b = binding(p, row3.kind), tables = rawTables(api), found = b ? findSheet2(tables, b.表) : { error: "x" };
+        let row3 = list3.find((r) => r.id === x.rec.id).rows.find((r) => rowKey(r) === rowKey(x.row)), b = binding(p, row3.kind), tables = rawTables(api), found = b ? findSheet2(tables, b.表) : { error: "x" };
         if (found.error) {
           failed++;
           continue;
@@ -8413,7 +8416,7 @@ ${guide ? `${guide}
         let res = await Promise.resolve(api.insertRow({ tableName: b.表, data, skipNotify: !0 })).catch(() => -1), after = rawTables(api), back = foldFind(after, p.clue.bindings, row3), sheet = findSheet2(after, b.表);
         res >= 0 && back && back.length === 1 && !sheet.error && foldSame(vals.map((v, i) => i > 0 && head.indexOf(row3.head[i]) < 1 ? "" : v), row3.head, back[0], sheet.sheet.content[0]) ? (row3.st = "restored", row3.ins = anchorOf(chatMessages(), appendTargetFloor(chatMessages(), iso)), done++) : failed++;
       }
-      return d.ticketValid(t0) && await persist(list2), d.invalidate("fold"), (done || failed) && d.note(`恢复${done}行${failed ? `，${failed}行未恢复` : ""}${missingCols.size ? `；表里已没有这些列：${[...missingCols].join("、")}` : ""}`), { ok: !0, rows: done, failed, missingCols: [...missingCols] };
+      return d.ticketValid(t0) && await persist(list3), d.invalidate("fold"), (done || failed) && d.note(`恢复${done}行${failed ? `，${failed}行未恢复` : ""}${missingCols.size ? `；表里已没有这些列：${[...missingCols].join("、")}` : ""}`), { ok: !0, rows: done, failed, missingCols: [...missingCols] };
     }
     async function maintain(c) {
       let p = d.project();
@@ -8422,10 +8425,10 @@ ${guide ? `${guide}
       return codes.size ? restore((rec, row3) => codes.has(row3.code), { auto: !0 }) : null;
     }
     async function markCleared(code) {
-      let list2 = folds(), at = anchorOf(chatMessages()), hit = 0;
-      for (let r of list2) for (let row3 of r.rows) row3.code === code && row3.st === "deleted" && (row3.clr = at, hit++);
+      let list3 = folds(), at = anchorOf(chatMessages()), hit = 0;
+      for (let r of list3) for (let row3 of r.rows) row3.code === code && row3.st === "deleted" && (row3.clr = at, hit++);
       if (!hit) return 0;
-      let ok = await persist(list2);
+      let ok = await persist(list3);
       return d.invalidate("fold"), ok ? hit : 0;
     }
     return {
@@ -8481,23 +8484,23 @@ ${guide ? `${guide}
   }
   function sceneTaskCurrent(copy, base, timeText = "") {
     if (!isPlainObject(copy) || !isPlainObject(base)) return !1;
-    let text3 = plotTaskText(timeText), has = (Array.isArray(copy.plotTasks) ? copy.plotTasks : []).some(
-      (t) => isPlainObject(t) && Array.isArray(t.promptGroup) && t.promptGroup.some((s) => isOurs(s) && s.content === text3)
+    let text6 = plotTaskText(timeText), has = (Array.isArray(copy.plotTasks) ? copy.plotTasks : []).some(
+      (t) => isPlainObject(t) && Array.isArray(t.promptGroup) && t.promptGroup.some((s) => isOurs(s) && s.content === text6)
     ), bare = (p) => JSON.stringify({ ...stripSceneTask(p), name: "" });
     return has && bare(copy) === bare(base);
   }
-  function readPlotScene(text3) {
+  function readPlotScene(text6) {
     let re = new RegExp(`<${PLOT_SCENE_TAG}>\\s*([\\s\\S]*?)\\s*</${PLOT_SCENE_TAG}>`, "gi"), m, last = "";
-    for (; m = re.exec(String(text3 || "")); ) last = m[1].trim();
+    for (; m = re.exec(String(text6 || "")); ) last = m[1].trim();
     return last;
   }
-  function readPlotTime(text3) {
+  function readPlotTime(text6) {
     let re = new RegExp(`<${PLOT_TIME_TAG}>\\s*([\\s\\S]*?)\\s*</${PLOT_TIME_TAG}>`, "gi"), m, last = "";
-    for (; m = re.exec(String(text3 || "")); ) last = m[1].trim();
+    for (; m = re.exec(String(text6 || "")); ) last = m[1].trim();
     return /\d/.test(last) ? last : "";
   }
-  function stripPlotScene(text3) {
-    return String(text3).replace(new RegExp(`[ \\t]*<(${PLOT_SCENE_TAG}|${PLOT_TIME_TAG})>[\\s\\S]*?</\\1>[ \\t]*\\n?`, "gi"), "");
+  function stripPlotScene(text6) {
+    return String(text6).replace(new RegExp(`[ \\t]*<(${PLOT_SCENE_TAG}|${PLOT_TIME_TAG})>[\\s\\S]*?</\\1>[ \\t]*\\n?`, "gi"), "");
   }
   function plotOutputOf(msg) {
     if (!isPlainObject(msg)) return "";
@@ -8561,13 +8564,13 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       if (!tailUser && type !== "swipe" && type !== "continue") return;
       for (; i >= 0 && !(chat[i] && chat[i].is_user); ) i--;
       if (scene = null, time2 = null, i < 0) return;
-      let msg = chat[i], end = Date.now() + PLOT_WAIT.ms, text3 = plotOutputOf(msg);
-      for (; tailUser && !text3 && Date.now() < end; ) await new Promise((r) => hostWindow().setTimeout(r, PLOT_WAIT.step)), text3 = plotOutputOf(msg);
-      if (!text3) return void d.note("本轮没读到剧情推进的结果，场景按填表结果走");
+      let msg = chat[i], end = Date.now() + PLOT_WAIT.ms, text6 = plotOutputOf(msg);
+      for (; tailUser && !text6 && Date.now() < end; ) await new Promise((r) => hostWindow().setTimeout(r, PLOT_WAIT.step)), text6 = plotOutputOf(msg);
+      if (!text6) return void d.note("本轮没读到剧情推进的结果，场景按填表结果走");
       if (readFor.has(msg) || readFor.set(msg, String(msg.mes ?? "")), !fresh(msg)) return void d.note("这条用户消息改过，存着的剧情推进结果对应改之前的内容，本轮不用（场景、时间按表格走）");
-      let uid = readPlotScene(text3);
+      let uid = readPlotScene(text6);
       scene = { msg, uid: uid && uid !== PLOT_SCENE_NONE ? uid : "" }, d.note(uid ? `剧情推进判断本轮${scene.uid ? `进入场景${scene.uid}` : "没有进入新场景"}` : "剧情推进的结果里没有场景判断");
-      let t = readPlotTime(text3);
+      let t = readPlotTime(text6);
       t && (time2 = { msg, value: t }, d.note(`剧情推进判断本轮时间跳到 ${t}`));
     }
     function roundTime() {
@@ -8624,7 +8627,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
   });
 
   // src/app/choice-runtime.js
-  function createChoiceOps({ compute, project, enabled, generating = () => !1, fillBusy = () => !1, chatMessages: chatMessages2, chatId: chatId2, act, invalidate, note, save: save4, getProgress = () => null, setProgress = () => {
+  function createChoiceOps({ compute, project, enabled, generating = () => !1, fillBusy = () => !1, chatMessages: chatMessages2, chatId: chatId2, act, invalidate, note, save: save5, getProgress = () => null, setProgress = () => {
   } }) {
     let pending = null, cued = { key: "", set: /* @__PURE__ */ new Set() }, scopeKey = () => `${chatId2()}|${(project() || {}).id || ""}`;
     function cue(uid) {
@@ -8658,8 +8661,8 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     function view() {
       let c = compute();
       if (!c || !enabled()) return enabled() || off(), null;
-      let list2 = open(c), done = [...c.snap.choices.choices.values()].map((x) => ({ ...x, name: (c.state.nodeStates.find((s) => s.node.uid === x.rec.node) || { node: {} }).node.name || x.rec.node })), end = endingNode(c);
-      return own() || (pending = null), { open: list2, done, pending, busy: generating(), filling: fillBusy(), has: c.compiled.nodes.some((n) => n.choice || n.ending), attrs: attrs(c), ending: c.snap.choices.ending, endingNode: end, endingCheck: end ? endingPick(c, end, !1) : null };
+      let list3 = open(c), done = [...c.snap.choices.choices.values()].map((x) => ({ ...x, name: (c.state.nodeStates.find((s) => s.node.uid === x.rec.node) || { node: {} }).node.name || x.rec.node })), end = endingNode(c);
+      return own() || (pending = null), { open: list3, done, pending, busy: generating(), filling: fillBusy(), has: c.compiled.nodes.some((n) => n.choice || n.ending), attrs: attrs(c), ending: c.snap.choices.ending, endingNode: end, endingCheck: end ? endingPick(c, end, !1) : null };
     }
     function pick(uid, optionId) {
       let c = compute(), p = project(), o = open(c).find((x) => x.uid === uid);
@@ -8682,13 +8685,13 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
         if (!node || node.uid !== pick0.node || c.snap.choices.ending) return !1;
         if (fillBusy()) return note("数据库还在填表，这次没有收尾；填完后再点「结束这段故事」"), !1;
         let r = endingPick(c, node, pick0.accept);
-        return r.blocked ? (note(`收尾依据读不到：${r.gaps.join("、")}`), !1) : (writeRecord(msg, "ending", endingRecord({ projectId: p.id, node: node.uid, pick: r, accepted: pick0.accept })), save4(), invalidate(), note(`收尾：${r.name}`), !0);
+        return r.blocked ? (note(`收尾依据读不到：${r.gaps.join("、")}`), !1) : (writeRecord(msg, "ending", endingRecord({ projectId: p.id, node: node.uid, pick: r, accepted: pick0.accept })), save5(), invalidate(), note(`收尾：${r.name}`), !0);
       }
       let s = open(c).find((x) => x.uid === pick0.node);
       if (!s) return !1;
       if (pick0.option !== CUSTOM2 && !s.choice.options.some((o) => o.id === pick0.option)) return note(`这个行动现在已经不能选了：${pick0.option}`), !1;
-      let list2 = attrs(c), attr = (name) => list2.find((a) => a.name === name) || null, rec = choiceRecord({ projectId: p.id, node: s.uid, choice: s.choice, optionId: pick0.option, test: test(c.state.env), attr });
-      return rec ? (writeRecord(msg, "choice", rec), save4(), invalidate(), note(`抉择 ${s.uid}：${rec.kind === "custom" ? "自己的办法" : rec.action}${rec.tier ? `（${rec.tier}）` : ""}`), !0) : !1;
+      let list3 = attrs(c), attr = (name) => list3.find((a) => a.name === name) || null, rec = choiceRecord({ projectId: p.id, node: s.uid, choice: s.choice, optionId: pick0.option, test: test(c.state.env), attr });
+      return rec ? (writeRecord(msg, "choice", rec), save5(), invalidate(), note(`抉择 ${s.uid}：${rec.kind === "custom" ? "自己的办法" : rec.action}${rec.tier ? `（${rec.tier}）` : ""}`), !0) : !1;
     }
     function handled(uid) {
       let c = compute();
@@ -8719,29 +8722,29 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
   });
 
   // src/core/clue-audit.js
-  function normText(text3) {
-    return String(text3 || "").replace(/\s+/g, "");
+  function normText(text6) {
+    return String(text6 || "").replace(/\s+/g, "");
   }
-  function fingerprints(text3) {
-    let flat = normText(text3);
+  function fingerprints(text6) {
+    let flat = normText(text6);
     if (flat.length < AUDIT_MIN) return [];
     if (flat.length <= AUDIT_SAMPLE + 4) return [flat];
-    let parts = String(text3 || "").split(/[。！？!?；;\r\n]+/).map(normText).filter((s) => s.length >= AUDIT_MIN), out = [];
+    let parts = String(text6 || "").split(/[。！？!?；;\r\n]+/).map(normText).filter((s) => s.length >= AUDIT_MIN), out = [];
     for (let s of parts) {
       if (out.length >= AUDIT_MAX_PER_SOURCE) break;
       out.push(s.slice(0, AUDIT_SAMPLE));
     }
     return out.length ? out : [flat.slice(0, AUDIT_SAMPLE)];
   }
-  function authorBlocks(text3) {
-    return authorSegments(text3);
+  function authorBlocks(text6) {
+    return authorSegments(text6);
   }
   function fieldText(value) {
     return value == null ? "" : typeof value == "string" ? value : JSON.stringify(value);
   }
   function restrictedSources(project, state, isRevealed = () => !1) {
-    let out = [], focusUid = state && state.focus ? state.focus.uid : "", add = (label, text3, scope) => {
-      let prints = fingerprints(text3);
+    let out = [], focusUid = state && state.focus ? state.focus.uid : "", add = (label, text6, scope) => {
+      let prints = fingerprints(text6);
       prints.length && out.push({ label, prints, scope });
     };
     for (let block of authorBlocks(project.setting && project.setting.text)) add("设定·<仅作者>", block, "author");
@@ -8790,8 +8793,8 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     return n;
   }
   function auditRequest(requestText, project, state, projection, { history = [], isRevealed, places = {} } = {}) {
-    let hay = normText(requestText), leaks = [], strip = (text3, piece) => piece && piece.length >= AUDIT_MIN ? text3.split(piece).join("") : text3, projFlat = normText(projection || ""), scan = strip(hay, projFlat), scanNoHistory = scan;
-    for (let text3 of history) scanNoHistory = strip(scanNoHistory, normText(text3));
+    let hay = normText(requestText), leaks = [], strip2 = (text6, piece) => piece && piece.length >= AUDIT_MIN ? text6.split(piece).join("") : text6, projFlat = normText(projection || ""), scan = strip2(hay, projFlat), scanNoHistory = scan;
+    for (let text6 of history) scanNoHistory = strip2(scanNoHistory, normText(text6));
     for (let src of restrictedSources(project, state, isRevealed)) {
       let where = src.scope === "author" ? scan : scanNoHistory, hit = src.prints.find((p) => where.includes(p));
       hit && leaks.push({ source: src.label, sample: hit, level: "leak", where: leakPlace(hit, places) });
@@ -8805,14 +8808,14 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     return setting && normText(setting).includes(hit) ? "setting" : tables && normText(tables).includes(hit) ? "table" : "";
   }
   function auditOutlineRequest(requestText, project, states, projection, { history = [] } = {}) {
-    let hay = normText(requestText), leaks = [], strip = (text3, piece) => piece && piece.length >= AUDIT_MIN ? text3.split(piece).join("") : text3, pieces = (Array.isArray(projection) ? projection : [projection]).map(normText).filter((p) => p.length >= AUDIT_MIN).sort((a, b) => b.length - a.length), scan = hay;
+    let hay = normText(requestText), leaks = [], strip2 = (text6, piece) => piece && piece.length >= AUDIT_MIN ? text6.split(piece).join("") : text6, pieces = (Array.isArray(projection) ? projection : [projection]).map(normText).filter((p) => p.length >= AUDIT_MIN).sort((a, b) => b.length - a.length), scan = hay;
     for (let p of pieces) {
       let at = scan.indexOf(p);
       at >= 0 && (scan = scan.slice(0, at) + `
 ` + scan.slice(at + p.length));
     }
     let scanNoHistory = scan;
-    for (let text3 of history) scanNoHistory = strip(scanNoHistory, normText(text3));
+    for (let text6 of history) scanNoHistory = strip2(scanNoHistory, normText(text6));
     for (let src of restrictedSources(project, null).filter((s) => s.scope === "author")) {
       let hit = src.prints.find((p) => scan.includes(p));
       hit && leaks.push({ source: src.label, sample: hit, level: "leak" });
@@ -8820,8 +8823,8 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     for (let unit of flattenUnits(project.outline && project.outline.volumes)) {
       let state = states && states[unit.id];
       if (state !== "next" && state !== "todo") continue;
-      let where = stageLabel(unit.stage.key), view = outlineStageData(isPlainObject(unit.stage.data) ? unit.stage.data : {}), seen = /* @__PURE__ */ new Set(), add = (label, text3) => {
-        for (let p of fingerprints(stripAuthorBlocks(fieldText(text3))))
+      let where = stageLabel(unit.stage.key), view = outlineStageData(isPlainObject(unit.stage.data) ? unit.stage.data : {}), seen = /* @__PURE__ */ new Set(), add = (label, text6) => {
+        for (let p of fingerprints(stripAuthorBlocks(fieldText(text6))))
           if (!seen.has(p) && scanNoHistory.includes(p))
             return seen.add(p), leaks.push({ source: `还没到的${where}·${label}`, sample: p, level: "leak" });
       };
@@ -8835,8 +8838,8 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     let projectionCount = pieces.length ? Math.min(...pieces.map((p) => countOccurrences(hay, p))) : 0;
     return { leaks, projectionCount, duplicated: projectionCount > 1, chars: hay.length };
   }
-  function dropConditionalBlocks(text3) {
-    let t = String(text3 || "");
+  function dropConditionalBlocks(text6) {
+    let t = String(text6 || "");
     for (let i = 0; i < 16 && IF_BLOCK_RE.test(t); i++) IF_BLOCK_RE.lastIndex = 0, t = t.replace(IF_BLOCK_RE, "");
     return t;
   }
@@ -8863,8 +8866,8 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
   }
   function createClueRuntime({ data, getProject, getProgress, setProgress, emit, log, ticket = () => null, ticketValid = () => !0, choiceAllowed = () => !0 }) {
     let lastTableUpdate = 0, lastAudit = null, lastInjected = null, dirty = !0, cache = null, lastStatus = null, tableCallback = null, fillStartCallback = null, events = [], round = null;
-    function note(text3) {
-      events.push({ at: Date.now(), text: text3 }), events.length > CLUE_LOG_MAX && events.shift(), log(`[线索] ${text3}`);
+    function note(text6) {
+      events.push({ at: Date.now(), text: text6 }), events.length > CLUE_LOG_MAX && events.shift(), log(`[线索] ${text6}`);
     }
     function project() {
       let p = getProject();
@@ -9019,16 +9022,16 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     function bindLineFloor(index, used) {
       let msg = chatMessages()[index], prog = getProgress();
       if (!msg || msg.is_user || !prog || !used) return;
-      let list2 = (Array.isArray(prog.lineFloors) ? prog.lineFloors : []).filter(
+      let list3 = (Array.isArray(prog.lineFloors) ? prog.lineFloors : []).filter(
         (x) => !(x.i === index && x.swipe === (Number(msg.swipe_id) || 0))
       );
-      list2.push({
+      list3.push({
         i: index,
         swipe: Number(msg.swipe_id) || 0,
         stamp: String(msg.send_date ?? ""),
         recognize: (used.recognize || []).map((r) => ({ uid: r.uid, line: r.line })),
         offer: used.offer || ""
-      }), setProgress({ ...prog, lineFloors: list2.sort((a, b) => a.i - b.i).slice(-LINE_FLOOR_KEEP) }, "line-floor");
+      }), setProgress({ ...prog, lineFloors: list3.sort((a, b) => a.i - b.i).slice(-LINE_FLOOR_KEEP) }, "line-floor");
     }
     let syncDelay = { ms: 1500 }, syncTimer = 0, syncing = !1, syncAgain = !1, lastToast = { key: "", at: 0 }, lineBar = null, catalogMissing = !1, labelsWarned = !1;
     function scheduleSync() {
@@ -9324,17 +9327,17 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       let prog = getProgress();
       return new Set(prog && Array.isArray(prog.foldKept) ? prog.foldKept.filter((x) => typeof x == "string") : []);
     }
-    function setFoldKept(list2) {
+    function setFoldKept(list3) {
       let prog = getProgress();
-      prog && setProgress({ ...prog, foldKept: list2.length ? list2 : void 0 }, "fold-kept");
+      prog && setProgress({ ...prog, foldKept: list3.length ? list3 : void 0 }, "fold-kept");
     }
     async function userRestore(pick) {
       let lines3 = [...new Set(normalizeFolds((getProgress() || {}).folds).filter((rec) => pick(rec)).map((rec) => rec.line))], r = await fold.restore(pick);
       return r && r.ok && lines3.length && setFoldKept([.../* @__PURE__ */ new Set([...foldKept(), ...lines3])]), r;
     }
-    async function userCollapse(ids, opts = {}) {
-      let r = await fold.collapse(ids, opts), kept = foldKept();
-      return opts.manual && r && r.ok && ids.some((id) => kept.has(id)) && setFoldKept([...kept].filter((id) => !ids.includes(id))), r;
+    async function userCollapse(ids2, opts = {}) {
+      let r = await fold.collapse(ids2, opts), kept = foldKept();
+      return opts.manual && r && r.ok && ids2.some((id) => kept.has(id)) && setFoldKept([...kept].filter((id) => !ids2.includes(id))), r;
     }
     let foldTimer = 0;
     async function autoFoldWhenQuiet(p, t0) {
@@ -9367,12 +9370,12 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
         { confirm: !1 }
       );
     }
-    function addOps(list2) {
+    function addOps(list3) {
       let prog = getProgress();
       if (!prog) return;
       let ops = clueOps(), chat = chatMessages();
-      for (let op of list2) ops = addClueOp(ops, chat, op);
-      setProgress({ ...prog, clue: ops }, "clue-op"), invalidate(), list2.forEach((op) => note(`操作：${opLabel(op)}`));
+      for (let op of list3) ops = addClueOp(ops, chat, op);
+      setProgress({ ...prog, clue: ops }, "clue-op"), invalidate(), list3.forEach((op) => note(`操作：${opLabel(op)}`));
     }
     function denyStart(id, key) {
       addOps([{ kind: "line", target: id, value: "deny", text: key, note: "玩家点了取消开启" }]), scheduleSync();
@@ -9417,11 +9420,11 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
         ...entry ? [{ kind: "focus", target: entry, value: !0, sceneAt: sceneNow() }] : []
       ]), scheduleSync();
     }
-    function lineToast(key, tag, text3, action, run, opts = {}) {
+    function lineToast(key, tag, text6, action, run, opts = {}) {
       let p = project();
       if (!p || p.clue.lineToast === !1 || lastToast.key === key) return;
       let t0 = ticket(), guarded = () => ticketValid(t0) && project() ? run() : toast("info", "已切换聊天或项目，这条提示已失效。");
-      lastToast = { key, at: Date.now() }, lineBar && lineBar({ key, tag, text: text3, action, run: guarded, confirm: opts.confirm !== !1 });
+      lastToast = { key, at: Date.now() }, lineBar && lineBar({ key, tag, text: text6, action, run: guarded, confirm: opts.confirm !== !1 });
     }
     async function writeCatalog(p, c, t0) {
       let api = acuApi(), col = LINE_CATALOG_COL, path = p.clue.bindings.scene && p.clue.bindings.scene.路径;
@@ -9520,10 +9523,10 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       [next[at], next[to]] = [next[to], next[at]], data.updateProject(p.id, (cur) => ({ ...cur, outline: { ...cur.outline, volumes: next } })), invalidate("line-order");
     }
     function acceptedSet() {
-      let list2 = (getProgress() || {}).clueAccept;
-      if (!Array.isArray(list2)) return null;
+      let list3 = (getProgress() || {}).clueAccept;
+      if (!Array.isArray(list3)) return null;
       let chat = chatMessages();
-      return new Set(list2.filter((e) => e && anchorValid(e.at, chat)).map((e) => e.f));
+      return new Set(list3.filter((e) => e && anchorValid(e.at, chat)).map((e) => e.f));
     }
     let isReg = (f) => !!f && (f.status === "confirmed" || f.claimed);
     async function checkRegistrations(p, c, t0) {
@@ -9537,8 +9540,8 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
           lastAi = i;
           break;
         }
-      let at = anchorOf(chat, lastAi), list2 = prog.clueAccept.filter((e) => e && anchorValid(e.at, chat) && (regs.has(e.f) || busy.has(e.f) || c.snap.held.has(e.f))), have = new Set(list2.map((e) => e.f));
-      for (let id of c.snap.admit) have.has(id) || (list2.push({ f: id, at }), have.add(id));
+      let at = anchorOf(chat, lastAi), list3 = prog.clueAccept.filter((e) => e && anchorValid(e.at, chat) && (regs.has(e.f) || busy.has(e.f) || c.snap.held.has(e.f))), have = new Set(list3.map((e) => e.f));
+      for (let id of c.snap.admit) have.has(id) || (list3.push({ f: id, at }), have.add(id));
       let wd = new Map(
         (prog.clueWithdrawn || []).filter((w) => w && anchorValid(w.at, chat) && !have.has(w.f)).map((w) => [w.f, w])
       ), api = acuApi(), sql = !!api && typeof api.executeSqlMutation == "function" && typeof api.querySql == "function", notes = [];
@@ -9561,7 +9564,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
         }
         wd.set(id, entry), notes.push(`${id}${entry.table === "ok" ? "（表格已改回未获得）" : sql ? "（表格没改成）" : "（只在插件里不算）"}`);
       }
-      let next = { ...prog, clueAccept: list2, clueWithdrawn: [...wd.values()] };
+      let next = { ...prog, clueAccept: list3, clueWithdrawn: [...wd.values()] };
       return JSON.stringify(prog.clueAccept) === JSON.stringify(next.clueAccept) && JSON.stringify(prog.clueWithdrawn || []) === JSON.stringify(next.clueWithdrawn) ? !1 : (notes.length && note(`前提还没成立的登记先撤回：${notes.join("、")}`), setProgress(next, "clue-accept"), invalidate("clue-accept"), !0);
     }
     async function settleWithdrawn(id, keep, s0 = opScope()) {
@@ -9638,7 +9641,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       return { node: s.node, missing, gates, sql: sqlOk() };
     }
     async function writeFact(p, item, s0) {
-      let api = acuApi(), fb = (p.clue.bindings.facts || [])[0], kb = (p.clue.bindings.knowledge || [])[0], labels = p.clue.labels || {}, say2 = "手动补记", run = async (text3, params, names2) => names2.some((n) => !SQL_WORD2.test(String(n || ""))) ? { errors: ["表名或列名带特殊字符，插件没法安全改表"] } : scopeValid(s0) ? Promise.resolve(api.executeSqlMutation({ sql: text3, params, skipNotify: !0 })).catch((e) => ({ errors: [e && e.message || String(e)] })) : { errors: ["改表途中切换了聊天、项目或数据隔离"] }, bad = (r2) => r2 && Array.isArray(r2.errors) && r2.errors.length, src = fb.来源列 ? `, ${fb.来源列} = ?` : "", r = await run(`UPDATE ${fb.表} SET ${fb.状态列} = ?${src} WHERE ${fb.编号列} = ?`, [item.status, ...fb.来源列 ? [say2] : [], item.f], [fb.表, fb.状态列, fb.编号列, ...fb.来源列 ? [fb.来源列] : []]);
+      let api = acuApi(), fb = (p.clue.bindings.facts || [])[0], kb = (p.clue.bindings.knowledge || [])[0], labels = p.clue.labels || {}, say2 = "手动补记", run = async (text6, params, names2) => names2.some((n) => !SQL_WORD2.test(String(n || ""))) ? { errors: ["表名或列名带特殊字符，插件没法安全改表"] } : scopeValid(s0) ? Promise.resolve(api.executeSqlMutation({ sql: text6, params, skipNotify: !0 })).catch((e) => ({ errors: [e && e.message || String(e)] })) : { errors: ["改表途中切换了聊天、项目或数据隔离"] }, bad = (r2) => r2 && Array.isArray(r2.errors) && r2.errors.length, src = fb.来源列 ? `, ${fb.来源列} = ?` : "", r = await run(`UPDATE ${fb.表} SET ${fb.状态列} = ?${src} WHERE ${fb.编号列} = ?`, [item.status, ...fb.来源列 ? [say2] : [], item.f], [fb.表, fb.状态列, fb.编号列, ...fb.来源列 ? [fb.来源列] : []]);
       if (bad(r)) return { ok: !1, why: r.errors[0] };
       if (!r || !r.changes) {
         let lab = labels[item.f] || {}, row3 = { [fb.编号列]: item.f, 标签: lab.label || "", 登记口径: lab.criterion || "", [fb.状态列]: item.status, ...fb.来源列 ? { [fb.来源列]: say2 } : {} };
@@ -9657,8 +9660,8 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       return { ok: !0 };
     }
     function acceptNow(codes) {
-      let chat = chatMessages(), lastAi = chat.map((m) => !!m && !m.is_user).lastIndexOf(!0), cur = getProgress() || {}, list2 = (cur.clueAccept || []).filter((x) => x && !codes.includes(x.f));
-      setProgress({ ...cur, clueAccept: [...list2, ...codes.map((f) => ({ f, at: anchorOf(chat, lastAi) }))], clueWithdrawn: (cur.clueWithdrawn || []).filter((x) => x && !codes.includes(x.f)) }, "clue-accept");
+      let chat = chatMessages(), lastAi = chat.map((m) => !!m && !m.is_user).lastIndexOf(!0), cur = getProgress() || {}, list3 = (cur.clueAccept || []).filter((x) => x && !codes.includes(x.f));
+      setProgress({ ...cur, clueAccept: [...list3, ...codes.map((f) => ({ f, at: anchorOf(chat, lastAi) }))], clueWithdrawn: (cur.clueWithdrawn || []).filter((x) => x && !codes.includes(x.f)) }, "clue-accept");
     }
     function keepManual(codes, why) {
       for (let f of codes) act({ kind: "fact", target: f, value: "kept", note: why });
@@ -9852,9 +9855,9 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       return st10.focus.uid === uid ? (note(`本轮按剧情推进的判断给场景${uid}的材料`), { state: st10, arrive: !0 }) : { state: c.state, arrive: !1 };
     }
     function stripPlotSceneFrom(payload) {
-      let list2 = payload && (payload.chat || payload.messages);
-      if (Array.isArray(list2))
-        for (let m of list2)
+      let list3 = payload && (payload.chat || payload.messages);
+      if (Array.isArray(list3))
+        for (let m of list3)
           m && typeof m.content == "string" ? m.content = stripPlotScene(m.content) : m && Array.isArray(m.content) && m.content.forEach((x) => x && typeof x.text == "string" && (x.text = stripPlotScene(x.text)));
     }
     function stayInfo(cc) {
@@ -9904,25 +9907,25 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       if (!msg || msg.is_user) return;
       let prog = getProgress();
       if (!prog) return;
-      let list2 = (Array.isArray(prog.clueCandidates) ? prog.clueCandidates : []).filter(
+      let list3 = (Array.isArray(prog.clueCandidates) ? prog.clueCandidates : []).filter(
         (x) => !(x.i === index && x.swipe === (Number(msg.swipe_id) || 0))
       ), offered = new Set(Array.isArray(prog.clueOffered) ? prog.clueOffered : []);
       for (let c of pc.candidates || []) offered.add(c.fact);
-      list2.push({
+      list3.push({
         i: index,
         swipe: Number(msg.swipe_id) || 0,
         stamp: String(msg.send_date ?? ""),
         focus: pc.focus,
         candidates: pc.candidates,
         scenes: pc.scenes
-      }), setProgress({ ...prog, clueCandidates: list2.slice(-CANDIDATE_KEEP), clueOffered: [...offered] }, "clue-candidates");
+      }), setProgress({ ...prog, clueCandidates: list3.slice(-CANDIDATE_KEEP), clueOffered: [...offered] }, "clue-candidates");
     }
     function auditFinalRequest(payload) {
       let c = compute();
       if (!c) return null;
-      let p = project(), text3 = dropConditionalBlocks(requestToText(payload));
-      if (!text3) return null;
-      let fresh = lastInjected && Date.now() - lastInjected.at < ROUND_TTL_MS, out = fresh ? lastInjected.content : "", history = chatMessages().filter((m) => m && !m.is_user && !m.is_system).map((m) => String(m.mes || "")), isRevealed = (id) => effectiveFact2(id, c.snap, c.prog).confirmed, injectedFocus = fresh && out && lastInjected.focus || "", auditState = { ...c.state, focus: { ...c.state.focus, uid: injectedFocus } }, tablesText = Object.values(c.snap && c.snap.tables || {}).map((sh) => sh && Array.isArray(sh.content) ? sh.content.map((r) => Array.isArray(r) ? r.join(" ") : "").join(" ") : "").join(" "), result2 = auditRequest(text3, p, auditState, out, { history, isRevealed, places: { setting: injectedSetting(p.setting), tables: tablesText } }), leaks = result2.leaks.filter((l) => l.level === "leak");
+      let p = project(), text6 = dropConditionalBlocks(requestToText(payload));
+      if (!text6) return null;
+      let fresh = lastInjected && Date.now() - lastInjected.at < ROUND_TTL_MS, out = fresh ? lastInjected.content : "", history = chatMessages().filter((m) => m && !m.is_user && !m.is_system).map((m) => String(m.mes || "")), isRevealed = (id) => effectiveFact2(id, c.snap, c.prog).confirmed, injectedFocus = fresh && out && lastInjected.focus || "", auditState = { ...c.state, focus: { ...c.state.focus, uid: injectedFocus } }, tablesText = Object.values(c.snap && c.snap.tables || {}).map((sh) => sh && Array.isArray(sh.content) ? sh.content.map((r) => Array.isArray(r) ? r.join(" ") : "").join(" ") : "").join(" "), result2 = auditRequest(text6, p, auditState, out, { history, isRevealed, places: { setting: injectedSetting(p.setting), tables: tablesText } }), leaks = result2.leaks.filter((l) => l.level === "leak");
       return lastAudit = { ...result2, at: Date.now(), via: lastInjected ? lastInjected.via : "" }, leaks.length && (note(
         `最终请求核验：发现 ${leaks.length} 处不该出现的剧情（${leaks.slice(0, 3).map((l) => l.source).join("、")}${leaks.length > 3 ? "……" : ""}）`
       ), toast("warning", `本轮请求中出现了不应出现的剧情（${leaks[0].source}）${leaks[0].where === "setting" ? "，在这个项目的设定里" : leaks[0].where === "table" ? "，在数据库表格里" : "，并非剧情注入器注入"}。请到诊断页查看。`)), result2.duplicated && (note(`最终请求核验：本轮线索内容出现了 ${result2.projectionCount} 次（重复注入）`), toast("warning", "本轮线索内容在正文请求中出现多次，请检查是否同时启用了其他注入路径。")), emit("clue-audit"), result2;
@@ -10082,7 +10085,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       stop: unregisterAll,
       diagnose,
       foldCheck,
-      foldCollapse: (ids, opts) => userCollapse(ids, opts),
+      foldCollapse: (ids2, opts) => userCollapse(ids2, opts),
       foldChat,
       setFoldChat,
       foldAutoOn: () => {
@@ -10144,7 +10147,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
 
   // src/trpg/trpg-clue-progress.js
   function anchorOf2(chat, index) {
-    let list2 = Array.isArray(chat) ? chat : [], i = Number.isInteger(index) && index >= 0 && index < list2.length ? index : list2.length - 1, msg = list2[i];
+    let list3 = Array.isArray(chat) ? chat : [], i = Number.isInteger(index) && index >= 0 && index < list3.length ? index : list3.length - 1, msg = list3[i];
     return i < 0 || !msg ? { i: -1, swipe: 0, stamp: "" } : { i, swipe: Number(msg.swipe_id) || 0, stamp: String(msg.send_date ?? "") };
   }
   function anchorValid2(at, chat) {
@@ -10236,9 +10239,9 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     let at = clueProg.focusAt ? clueProg.focusAt.i : -1, was = clueProg.focusSceneAt;
     return cellNow !== void 0 && cellNow !== was ? !0 : validStays2(stays, chat).some((x) => x && x.i > at && x.scene !== void 0 && x.scene !== was);
   }
-  function validStays2(list2, chat) {
+  function validStays2(list3, chat) {
     let by = /* @__PURE__ */ new Map();
-    for (let x of Array.isArray(list2) ? list2 : []) {
+    for (let x of Array.isArray(list3) ? list3 : []) {
       let msg = chat[x.i];
       msg && !msg.is_user && (Number(msg.swipe_id) || 0) === x.swipe && String(msg.send_date ?? "") === x.stamp && by.set(x.i, x);
     }
@@ -10255,8 +10258,8 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     }
     return out;
   }
-  function stayState2(list2, chat, { key, score = 0, paused = !1 }) {
-    let rows2 = validStays2(list2, chat), out = { rounds: 1, since: -1, idle: 0, resumed: null };
+  function stayState2(list3, chat, { key, score = 0, paused = !1 }) {
+    let rows2 = validStays2(list3, chat), out = { rounds: 1, since: -1, idle: 0, resumed: null };
     if (paused) return out;
     let p = 0;
     for (let x of rows2) {
@@ -10423,12 +10426,12 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     let tag = String(settings.tagName || "剧情参考").trim() || "剧情参考", close = `</${tag}>`, body = [...lines3.length ? ["KP 的安排（只管这一轮）：", ...lines3] : [], ...sliceText, ...host ? [KP_HOST_RULE] : []].join(`
 `);
     if (!out.content) {
-      let list2 = entries.length ? `目前可以去做的事：
+      let list3 = entries.length ? `目前可以去做的事：
 ${entries.map((t) => `- ${t}`).join(`
 `)}
 ` : "";
       return { ...out, content: `<${tag}>
-${list2}${body}
+${list3}${body}
 ${close}` };
     }
     let at = out.content.lastIndexOf(close);
@@ -10479,9 +10482,9 @@ ${health.map((t) => `- ${t}`).join(`
       }
     ];
   }
-  function parseStuckReply(text3) {
+  function parseStuckReply(text6) {
     let out = { verdict: "", plain: [], spoil: [], advice: "" }, sec = "", none = (t) => /^无[。.]?$/.test(t);
-    for (let raw of String(text3 || "").replace(/\r/g, "").split(`
+    for (let raw of String(text6 || "").replace(/\r/g, "").split(`
 `)) {
       let m = /^[\s#*>]*(结论|不剧透|剧透|建议)[*\s]*[:：]\s*\**\s*(.*)$/.exec(raw);
       if (m) {
@@ -10542,9 +10545,9 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
       }
     ];
   }
-  function parseSteerReply(text3) {
+  function parseSteerReply(text6) {
     let out = { verdict: "", plain: [], spoil: [], steer: "" }, sec = "", steer = [], none = (t) => /^无[。.]?$/.test(t);
-    for (let raw of String(text3 || "").replace(/\r/g, "").split(`
+    for (let raw of String(text6 || "").replace(/\r/g, "").split(`
 `)) {
       let m = /^[\s#*>]*(结论|不剧透|剧透|拉回建议)[*\s]*[:：]\s*\**\s*(.*)$/.exec(raw);
       if (m) {
@@ -10652,29 +10655,29 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
   });
 
   // src/trpg/trpg-clue-audit.js
-  function normText2(text3) {
-    return String(text3 || "").replace(/\s+/g, "");
+  function normText2(text6) {
+    return String(text6 || "").replace(/\s+/g, "");
   }
-  function fingerprints2(text3) {
-    let flat = normText2(text3);
+  function fingerprints2(text6) {
+    let flat = normText2(text6);
     if (flat.length < AUDIT_MIN2) return [];
     if (flat.length <= AUDIT_SAMPLE2 + 4) return [flat];
-    let parts = String(text3 || "").split(/[。！？!?；;\r\n]+/).map(normText2).filter((s) => s.length >= AUDIT_MIN2), out = [];
+    let parts = String(text6 || "").split(/[。！？!?；;\r\n]+/).map(normText2).filter((s) => s.length >= AUDIT_MIN2), out = [];
     for (let s of parts) {
       if (out.length >= AUDIT_MAX_PER_SOURCE2) break;
       out.push(s.slice(0, AUDIT_SAMPLE2));
     }
     return out.length ? out : [flat.slice(0, AUDIT_SAMPLE2)];
   }
-  function authorBlocks2(text3) {
-    return authorSegments2(text3);
+  function authorBlocks2(text6) {
+    return authorSegments2(text6);
   }
   function fieldText2(value) {
     return value == null ? "" : typeof value == "string" ? value : JSON.stringify(value);
   }
   function restrictedSources2(project, state, isRevealed = () => !1) {
-    let out = [], focusUid = state && state.focus ? state.focus.uid : "", add = (label, text3, scope) => {
-      let prints = fingerprints2(text3);
+    let out = [], focusUid = state && state.focus ? state.focus.uid : "", add = (label, text6, scope) => {
+      let prints = fingerprints2(text6);
       prints.length && out.push({ label, prints, scope });
     };
     for (let block of authorBlocks2(project.setting && project.setting.text)) add("设定·<仅作者>", block, "author");
@@ -10723,8 +10726,8 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     return n;
   }
   function auditRequest2(requestText, project, state, projection, { history = [], isRevealed, places = {} } = {}) {
-    let hay = normText2(requestText), leaks = [], strip = (text3, piece) => piece && piece.length >= AUDIT_MIN2 ? text3.split(piece).join("") : text3, projFlat = normText2(projection || ""), scan = strip(hay, projFlat), scanNoHistory = scan;
-    for (let text3 of history) scanNoHistory = strip(scanNoHistory, normText2(text3));
+    let hay = normText2(requestText), leaks = [], strip2 = (text6, piece) => piece && piece.length >= AUDIT_MIN2 ? text6.split(piece).join("") : text6, projFlat = normText2(projection || ""), scan = strip2(hay, projFlat), scanNoHistory = scan;
+    for (let text6 of history) scanNoHistory = strip2(scanNoHistory, normText2(text6));
     for (let src of restrictedSources2(project, state, isRevealed)) {
       let where = src.scope === "author" ? scan : scanNoHistory, hit = src.prints.find((p) => where.includes(p));
       hit && leaks.push({ source: src.label, sample: hit, level: "leak", where: leakPlace2(hit, places) });
@@ -10759,8 +10762,8 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
   }
   function createClueRuntime2({ data, getProject, getProgress, setProgress, emit, log, ticket = () => null, ticketValid = () => !0 }) {
     let lastTableUpdate = 0, lastAudit = null, lastInjected = null, dirty = !0, cache = null, lastStatus = null, tableCallback = null, events = [], round = null;
-    function note(text3) {
-      events.push({ at: Date.now(), text: text3 }), events.length > CLUE_LOG_MAX2 && events.shift(), log(`[线索] ${text3}`);
+    function note(text6) {
+      events.push({ at: Date.now(), text: text6 }), events.length > CLUE_LOG_MAX2 && events.shift(), log(`[线索] ${text6}`);
     }
     function project() {
       let p = getProject();
@@ -10877,16 +10880,16 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     function bindLineFloor(index, used) {
       let msg = chatMessages()[index], prog = getProgress();
       if (!msg || msg.is_user || !prog || !used) return;
-      let list2 = (Array.isArray(prog.lineFloors) ? prog.lineFloors : []).filter(
+      let list3 = (Array.isArray(prog.lineFloors) ? prog.lineFloors : []).filter(
         (x) => !(x.i === index && x.swipe === (Number(msg.swipe_id) || 0))
       );
-      list2.push({
+      list3.push({
         i: index,
         swipe: Number(msg.swipe_id) || 0,
         stamp: String(msg.send_date ?? ""),
         recognize: (used.recognize || []).map((r) => ({ uid: r.uid, line: r.line })),
         offer: used.offer || ""
-      }), setProgress({ ...prog, lineFloors: list2.sort((a, b) => a.i - b.i).slice(-LINE_FLOOR_KEEP) }, "line-floor");
+      }), setProgress({ ...prog, lineFloors: list3.sort((a, b) => a.i - b.i).slice(-LINE_FLOOR_KEEP) }, "line-floor");
     }
     var SYNC_DELAY_MS = 1500;
     let syncTimer = 0, syncing = !1, syncAgain = !1, lastToast = { key: "", at: 0 }, lineBar = null, catalogMissing = !1, labelsWarned = !1;
@@ -10980,12 +10983,12 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
         }
       }
     }
-    function addOps(list2) {
+    function addOps(list3) {
       let prog = getProgress();
       if (!prog) return;
       let ops = clueOps(), chat = chatMessages();
-      for (let op of list2) ops = addClueOp2(ops, chat, op);
-      setProgress({ ...prog, clue: ops }, "clue-op"), invalidate(), list2.forEach((op) => note(`操作：${opLabel(op)}`));
+      for (let op of list3) ops = addClueOp2(ops, chat, op);
+      setProgress({ ...prog, clue: ops }, "clue-op"), invalidate(), list3.forEach((op) => note(`操作：${opLabel(op)}`));
     }
     function denyStart(id, key) {
       addOps([{ kind: "line", target: id, value: "deny", text: key, note: "玩家点了取消开启" }]), scheduleSync();
@@ -11030,11 +11033,11 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
         ...entry ? [{ kind: "focus", target: entry, value: !0, sceneAt: sceneNow() }] : []
       ]), scheduleSync();
     }
-    function lineToast(key, tag, text3, action, run) {
+    function lineToast(key, tag, text6, action, run) {
       let p = project();
       if (!p || p.clue.lineToast === !1 || lastToast.key === key) return;
       let t0 = ticket(), guarded = () => ticketValid(t0) && project() ? run() : toast("info", "已经切换了聊天或项目，这条提示作废了。");
-      lastToast = { key, at: Date.now() }, lineBar && lineBar({ key, tag, text: text3, action, run: guarded });
+      lastToast = { key, at: Date.now() }, lineBar && lineBar({ key, tag, text: text6, action, run: guarded });
     }
     async function writeCatalog(p, c, t0) {
       let api = acuApi2(), col = LINE_CATALOG_COL, path = p.clue.bindings.scene && p.clue.bindings.scene.路径;
@@ -11327,11 +11330,11 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
       if (!msg || msg.is_user) return;
       let prog = getProgress();
       if (!prog) return;
-      let list2 = (Array.isArray(prog.clueCandidates) ? prog.clueCandidates : []).filter(
+      let list3 = (Array.isArray(prog.clueCandidates) ? prog.clueCandidates : []).filter(
         (x) => !(x.i === index && x.swipe === (Number(msg.swipe_id) || 0))
       ), offered = new Set(Array.isArray(prog.clueOffered) ? prog.clueOffered : []);
       for (let c of pc.candidates || []) offered.add(c.fact);
-      list2.push({
+      list3.push({
         i: index,
         swipe: Number(msg.swipe_id) || 0,
         stamp: String(msg.send_date ?? ""),
@@ -11339,14 +11342,14 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
         candidates: pc.candidates,
         scenes: pc.scenes,
         ...pc.slices && pc.slices.length ? { slices: pc.slices } : {}
-      }), setProgress({ ...prog, clueCandidates: list2.slice(-CANDIDATE_KEEP2), clueOffered: [...offered] }, "clue-candidates");
+      }), setProgress({ ...prog, clueCandidates: list3.slice(-CANDIDATE_KEEP2), clueOffered: [...offered] }, "clue-candidates");
     }
     function auditFinalRequest(payload) {
       let c = compute();
       if (!c) return null;
-      let p = project(), text3 = requestToText2(payload);
-      if (!text3) return null;
-      let fresh = lastInjected && Date.now() - lastInjected.at < ROUND_TTL_MS2, out = fresh ? lastInjected.content : "", history = chatMessages().filter((m) => m && !m.is_user && !m.is_system).map((m) => String(m.mes || "")), isRevealed = (id) => effectiveFact(id, c.snap, c.prog).confirmed, injectedFocus = fresh && out && lastInjected.focus || "", auditState = { ...c.state, focus: { ...c.state.focus, uid: injectedFocus } }, tablesText = Object.values(c.snap && c.snap.tables || {}).map((sh) => sh && Array.isArray(sh.content) ? sh.content.map((r) => Array.isArray(r) ? r.join(" ") : "").join(" ") : "").join(" "), result2 = auditRequest2(text3, p, auditState, out, { history, isRevealed, places: { setting: injectedSetting(p.setting), tables: tablesText } }), leaks = result2.leaks.filter((l) => l.level === "leak");
+      let p = project(), text6 = requestToText2(payload);
+      if (!text6) return null;
+      let fresh = lastInjected && Date.now() - lastInjected.at < ROUND_TTL_MS2, out = fresh ? lastInjected.content : "", history = chatMessages().filter((m) => m && !m.is_user && !m.is_system).map((m) => String(m.mes || "")), isRevealed = (id) => effectiveFact(id, c.snap, c.prog).confirmed, injectedFocus = fresh && out && lastInjected.focus || "", auditState = { ...c.state, focus: { ...c.state.focus, uid: injectedFocus } }, tablesText = Object.values(c.snap && c.snap.tables || {}).map((sh) => sh && Array.isArray(sh.content) ? sh.content.map((r) => Array.isArray(r) ? r.join(" ") : "").join(" ") : "").join(" "), result2 = auditRequest2(text6, p, auditState, out, { history, isRevealed, places: { setting: injectedSetting(p.setting), tables: tablesText } }), leaks = result2.leaks.filter((l) => l.level === "leak");
       return lastAudit = { ...result2, at: Date.now(), via: lastInjected ? lastInjected.via : "" }, leaks.length && (note(
         `最终请求核验：发现 ${leaks.length} 处不该出现的剧情（${leaks.slice(0, 3).map((l) => l.source).join("、")}${leaks.length > 3 ? "……" : ""}）`
       ), toast("warning", `本轮请求里提前出现了还没开放的剧情（${leaks[0].source}）${leaks[0].where === "setting" ? "，在这个项目的设定里" : leaks[0].where === "table" ? "，在数据库表格里" : ""}。到诊断页看怎么处理。`)), result2.duplicated && (note(`最终请求核验：本轮线索内容出现了 ${result2.projectionCount} 次（重复注入）`), toast("warning", "本轮线索内容在正文请求里出现了不止一次，请检查是否同时启用了别的注入路径。")), emit("clue-audit"), result2;
@@ -11540,8 +11543,8 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     return /\/v\d+$/i.test(root) ? root : `${root}/v1`;
   }
   function safeDetail(value, apiKey) {
-    let text3 = String(value || ""), key = String(apiKey || "").trim();
-    return key && (text3 = text3.split(key).join("[已隐藏]")), text3.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 160);
+    let text6 = String(value || ""), key = String(apiKey || "").trim();
+    return key && (text6 = text6.split(key).join("[已隐藏]")), text6.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 160);
   }
   function connection(llm) {
     let key = String(llm.apiKey || "").trim();
@@ -11551,9 +11554,9 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
       custom_include_headers: JSON.stringify({ Authorization: key ? `Bearer ${key}` : "" })
     };
   }
-  function sseToJson(text3) {
+  function sseToJson(text6) {
     let content = "", seen = !1;
-    for (let line of String(text3 || "").split(`
+    for (let line of String(text6 || "").split(`
 `)) {
       let m = /^data:\s?(.*)$/.exec(line.trim());
       if (!m || m[1] === "[DONE]") continue;
@@ -11576,21 +11579,21 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
       signal,
       headers: { ...requestHeaders(), "Content-Type": "application/json" },
       body: JSON.stringify(body)
-    }), text3 = await res.text(), data = null;
+    }), text6 = await res.text(), data = null;
     try {
-      data = JSON.parse(text3);
+      data = JSON.parse(text6);
     } catch {
-      data = res.ok ? sseToJson(text3) : null;
+      data = res.ok ? sseToJson(text6) : null;
     }
     if (!res.ok || data && data.error) {
-      let detail = safeDetail(data && data.error && (data.error.message || data.error) || data && data.message || text3, llm.apiKey);
+      let detail = safeDetail(data && data.error && (data.error.message || data.error) || data && data.message || text6, llm.apiKey);
       throw new Error(`接口请求失败${res.ok ? "" : `（HTTP ${res.status}）`}${detail ? `：${detail}` : ""}`);
     }
-    if (!data) throw new Error(`接口返回的不是JSON${text3 ? `：${safeDetail(text3, llm.apiKey)}` : ""}`);
+    if (!data) throw new Error(`接口返回的不是JSON${text6 ? `：${safeDetail(text6, llm.apiKey)}` : ""}`);
     return data;
   }
-  function stripThinking(text3) {
-    let out = String(text3 || "");
+  function stripThinking(text6) {
+    let out = String(text6 || "");
     return out = out.replace(/^\s*<(think|thinking)>[\s\S]*?<\/\1>\s*/i, ""), out.trim();
   }
   async function viaTavern(messages) {
@@ -11620,13 +11623,13 @@ ${mark}` } : m) : [{ role: "system", content: mark }, ...messages];
       body: JSON.stringify({ ...body, stream: !0 })
     });
     if (!res.ok || !res.body) {
-      let text3 = await res.text(), data2 = null;
+      let text6 = await res.text(), data2 = null;
       try {
-        data2 = JSON.parse(text3);
+        data2 = JSON.parse(text6);
       } catch {
       }
       if (!res.ok || !data2 || data2.error) {
-        let detail = safeDetail(data2 && data2.error && (data2.error.message || data2.error) || data2 && data2.message || text3, llm.apiKey);
+        let detail = safeDetail(data2 && data2.error && (data2.error.message || data2.error) || data2 && data2.message || text6, llm.apiKey);
         throw new Error(`接口请求失败${res.ok ? "" : `（HTTP ${res.status}）`}${detail ? `：${detail}` : ""}`);
       }
       return String(data2.choices && data2.choices[0] && data2.choices[0].message && data2.choices[0].message.content || "");
@@ -11675,10 +11678,10 @@ ${mark}` } : m) : [{ role: "system", content: mark }, ...messages];
       }, timeoutMs);
     }, timeout = new Promise((_, reject) => {
       fail = reject, arm();
-    }), live2 = onText ? (text3) => {
+    }), live2 = onText ? (text6) => {
       arm();
       try {
-        onText(text3);
+        onText(text6);
       } catch {
       }
     } : null, stopped = new Promise((_, reject) => {
@@ -11692,25 +11695,25 @@ ${mark}` } : m) : [{ role: "system", content: mark }, ...messages];
       let job = llm.source === "custom" ? viaCustom(messages, llm, controller.signal, live2) : viaTavern(messages);
       job.catch(() => {
       });
-      let text3 = stripThinking(await Promise.race([job, timeout, stopped]));
-      if (!text3) throw new Error("模型没有返回内容");
-      return text3;
+      let text6 = stripThinking(await Promise.race([job, timeout, stopped]));
+      if (!text6) throw new Error("模型没有返回内容");
+      return text6;
     } finally {
       view.clearTimeout(timer), signal && onAbort && signal.removeEventListener("abort", onAbort);
     }
   }
   async function fetchModels(llm) {
-    let data = await postBackend("status", connection(llm), llm), list2 = Array.isArray(data && data.data) ? data.data : data && data.models, models = [
+    let data = await postBackend("status", connection(llm), llm), list3 = Array.isArray(data && data.data) ? data.data : data && data.models, models = [
       ...new Set(
-        (Array.isArray(list2) ? list2 : []).map((item) => typeof item == "string" ? item : item && (item.id || item.name)).filter(Boolean)
+        (Array.isArray(list3) ? list3 : []).map((item) => typeof item == "string" ? item : item && (item.id || item.name)).filter(Boolean)
       )
     ];
     if (!models.length) throw new Error("接口没有返回模型列表");
     return models.sort();
   }
-  function isBackgroundRequest(text3) {
+  function isBackgroundRequest(text6) {
     if (!backgroundMarks.size) return !1;
-    let s = String(text3 || "");
+    let s = String(text6 || "");
     for (let mark of backgroundMarks) if (s.includes(mark)) return !0;
     return !1;
   }
@@ -12699,8 +12702,8 @@ label.pi-wb-row{cursor:pointer}
     let node = box.firstElementChild;
     return node && node.classList.contains("pi-root") && node.classList.toggle("is-night", night), node;
   }
-  function options(list2, value) {
-    return list2.map((item) => `<option value="${esc(item.value)}"${String(item.value) === String(value) ? " selected" : ""}>${esc(item.label)}</option>`).join("");
+  function options(list3, value) {
+    return list3.map((item) => `<option value="${esc(item.value)}"${String(item.value) === String(value) ? " selected" : ""}>${esc(item.label)}</option>`).join("");
   }
   function openDialog({ title: title2, html = "", actions: actions13 = [{ label: "确定", value: !0, primary: !0 }], onMount } = {}) {
     let doc = hostDocument();
@@ -12727,8 +12730,8 @@ label.pi-wb-row{cursor:pointer}
   function layerParent(doc) {
     return doc.documentElement || doc.body;
   }
-  function confirmDialog({ title: title2, body = "", list: list2 = [], okLabel = "确定", danger = !1 }) {
-    let html = `${body ? `<p class="pi-hint">${esc(body)}</p>` : ""}${list2.length ? `<ul>${list2.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>` : ""}`;
+  function confirmDialog({ title: title2, body = "", list: list3 = [], okLabel = "确定", danger = !1 }) {
+    let html = `${body ? `<p class="pi-hint">${esc(body)}</p>` : ""}${list3.length ? `<ul>${list3.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>` : ""}`;
     return openDialog({ title: title2, html, actions: [{ label: "取消", value: !1 }, { label: okLabel, value: !0, primary: !danger, danger }] }).then(Boolean);
   }
   function promptDialog({ title: title2, label = "", value = "", multiline = !1, placeholder = "" }) {
@@ -12768,8 +12771,8 @@ label.pi-wb-row{cursor:pointer}
   });
 
   // src/core/check.js
-  function cleanFloorText(text3, limit = 3e3) {
-    let out = String(text3 || "");
+  function cleanFloorText(text6, limit = 3e3) {
+    let out = String(text6 || "");
     return out = out.replace(/<(think|thinking|reasoning|status|statusbar|状态栏|details)\b[^>]*>[\s\S]*?<\/\1>/gi, ""), out = out.replace(/```[\s\S]*?```/g, ""), out = out.replace(/<\s*剧情推进\s*\/?\s*>/g, ""), out = out.replace(/<[^>\n]{1,80}>/g, ""), out = out.replace(/\n{3,}/g, `
 
 `).trim(), out.length > limit ? out.slice(-limit) : out;
@@ -12812,7 +12815,7 @@ label.pi-wb-row{cursor:pointer}
       ...pItems.length ? [PERSONA_RULE] : [],
       ...fItems.length ? [FACT_RULE] : []
     ].join(`
-`), readTo = extra ? extra.readTo : 0, user = [
+`), readTo = extra ? extra.readTo : 0, user2 = [
       `【剧情索引】
 ${index}`,
       ...pItems.length ? ["", `【人设阶段】
@@ -12827,7 +12830,7 @@ ${floor.text}`)
 `);
     return [
       { role: "system", content: system },
-      { role: "user", content: user }
+      { role: "user", content: user2 }
     ];
   }
   function buildPersonaCheckMessages(items, floors, facts = []) {
@@ -12839,7 +12842,7 @@ ${floor.text}`)
       ...items.length ? [PERSONA_RULE] : [],
       ...fItems.length ? [FACT_RULE] : []
     ].join(`
-`), user = [
+`), user2 = [
       ...items.length ? [`【人设阶段】
 ${personaLines(items)}`] : [],
       ...fItems.length ? [`${items.length ? `
@@ -12853,11 +12856,11 @@ ${floor.text}`)
 `);
     return [
       { role: "system", content: system },
-      { role: "user", content: user }
+      { role: "user", content: user2 }
     ];
   }
-  function parseCheckReply(text3) {
-    let raw = String(text3 || ""), start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+  function parseCheckReply(text6) {
+    let raw = String(text6 || ""), start = raw.indexOf("{"), end = raw.lastIndexOf("}");
     if (start < 0 || end <= start) throw new Error("检测结果不是 JSON");
     let value;
     try {
@@ -12918,13 +12921,13 @@ ${floor.text}`)
       "done 只能照抄下面【可能的发现】里的条目；stageDone 表示这个场景已经结束。",
       ...personas2.length ? [PERSONA_RULE] : []
     ].join(`
-`), user = ["【场景】", material, ...personas2.length ? [`【人设阶段】
+`), user2 = ["【场景】", material, ...personas2.length ? [`【人设阶段】
 ${personaLines(personas2)}`] : [], "", "【最近正文】", ...floors.map((floor) => `【第 ${floor.index} 楼】
 ${floor.text}`)].join(`
 `);
     return [
       { role: "system", content: system },
-      { role: "user", content: user }
+      { role: "user", content: user2 }
     ];
   }
   var PERSONA_KEY, PERSONA_RULE, FACT_KEY, FACT_RULE, EMPTY_NAMES, isEmptyName, CLOCK_TICK_MAX, names, init_check = __esm({
@@ -12934,7 +12937,7 @@ ${floor.text}`)].join(`
       EMPTY_NAMES = /^(?:无|没有|暂无|空|none|null|nil|n\/a|na|undefined|-|—|无新线|没有新线|没有新的线)$/i, isEmptyName = (name) => EMPTY_NAMES.test(
         String(name).trim().replace(/[。．.！!？?；;，,、\s]+$/, "").trim()
       );
-      CLOCK_TICK_MAX = 2, names = (list2) => Array.isArray(list2) ? list2.map((item) => String(item ?? "").trim()).filter(Boolean) : [];
+      CLOCK_TICK_MAX = 2, names = (list3) => Array.isArray(list3) ? list3.map((item) => String(item ?? "").trim()).filter(Boolean) : [];
     }
   });
 
@@ -12944,8 +12947,8 @@ ${floor.text}`)].join(`
     for (let i = (messages || []).length - 1; i >= 0 && out.length < 2; i -= 1) {
       let m = messages[i];
       if (!m || m.is_system) continue;
-      let text3 = cleanFloorText(m.mes, limit);
-      text3 && out.unshift({ user: !!m.is_user, text: text3 });
+      let text6 = cleanFloorText(m.mes, limit);
+      text6 && out.unshift({ user: !!m.is_user, text: text6 });
     }
     return out;
   }
@@ -12980,7 +12983,7 @@ ${floor.text}`)].join(`
   function kpScenes(state) {
     return state.nodeStates.filter((ns) => (ns.status === "available" || ns.status === "active") && !ns.disabled && ns.node.uid).map((ns) => ({ uid: ns.node.uid, name: ns.node.name || ns.node.uid, entry: String(ns.node.item && ns.node.item.入口 || "") }));
   }
-  function kpCheckMessages({ recent, candidates, says, scenes, stage, rules, labelOf: labelOf2 = (id) => id, seeds = [] }) {
+  function kpCheckMessages({ recent, candidates: candidates2, says, scenes, stage, rules, labelOf: labelOf2 = (id) => id, seeds = [] }) {
     return [
       {
         role: "system",
@@ -13007,8 +13010,8 @@ ${floor.text}`)].join(`
 ${recent.map((m) => `${m.user ? "玩家" : "正文"}：${m.text}`).join(`
 
 `) || "（没有）"}`,
-          candidates.length ? `【要判断的线索】
-${candidates.map((c) => `- id ${c.fact}（${labelOf2(c.fact)}）：${c.text}${c.record ? `
+          candidates2.length ? `【要判断的线索】
+${candidates2.map((c) => `- id ${c.fact}（${labelOf2(c.fact)}）：${c.text}${c.record ? `
   记录标准：${c.record}` : ""}`).join(`
 `)}` : `【要判断的线索】
 （没有）`,
@@ -13032,8 +13035,8 @@ ${rules}`
       }
     ];
   }
-  function parseKpReply(text3) {
-    let raw = String(text3 || ""), a = raw.indexOf("{"), b = raw.lastIndexOf("}");
+  function parseKpReply(text6) {
+    let raw = String(text6 || ""), a = raw.indexOf("{"), b = raw.lastIndexOf("}");
     if (a < 0 || b <= a) throw new Error("检测结果不是 JSON");
     let v;
     try {
@@ -13041,11 +13044,11 @@ ${rules}`
     } catch {
       throw new Error("检测结果 JSON 无法解析");
     }
-    let list2 = (x) => Array.isArray(x) ? x.filter((i) => i && typeof i == "object") : [];
+    let list3 = (x) => Array.isArray(x) ? x.filter((i) => i && typeof i == "object") : [];
     return {
-      facts: list2(v.facts).map((x) => ({ id: str2(x.id), pass: flag(x.pass), quote: str2(x.quote), why: str2(x.why) })),
-      conds: list2(v.conds).map((x) => ({ text: str2(x.text), pass: flag(x.pass), quote: str2(x.quote), why: str2(x.why) })),
-      seeds: list2(v.seeds).map((x) => ({ id: str2(x.id), pass: flag(x.pass), quote: str2(x.quote) })),
+      facts: list3(v.facts).map((x) => ({ id: str2(x.id), pass: flag(x.pass), quote: str2(x.quote), why: str2(x.why) })),
+      conds: list3(v.conds).map((x) => ({ text: str2(x.text), pass: flag(x.pass), quote: str2(x.quote), why: str2(x.why) })),
+      seeds: list3(v.seeds).map((x) => ({ id: str2(x.id), pass: flag(x.pass), quote: str2(x.quote) })),
       scene: str2(v.scene),
       offTrack: flag(v.offTrack),
       offKind: offKindOf(v.offKind),
@@ -13057,11 +13060,11 @@ ${rules}`
     let q = sayKey(quote2);
     return q.length >= QUOTE_MIN && sayKey(hay).includes(q);
   }
-  function verifyKp(parsed, { candidates, says, scenes, recent, seeds = [] }) {
+  function verifyKp(parsed, { candidates: candidates2, says, scenes, recent, seeds = [] }) {
     let all = recent.map((m) => m.text).join(`
 `), ai = recent.filter((m) => !m.user).map((m) => m.text).join(`
 `), facts = [];
-    for (let c of candidates) {
+    for (let c of candidates2) {
       let r = parsed.facts.find((x) => x.id === c.fact);
       if (!r) {
         facts.push({ id: c.fact, ok: !1, why: "", note: "检测没有给出结论", quote: "" });
@@ -13071,14 +13074,14 @@ ${rules}`
       facts.push({ id: c.fact, ok, why: r.why, quote: r.quote, note: ok ? "" : r.pass ? "给出的原句在正文里找不到" : "正文里没有拿到" });
     }
     let conds = [];
-    for (let text3 of says) {
-      let r = parsed.conds.find((x) => sayKey(x.text) === sayKey(text3));
+    for (let text6 of says) {
+      let r = parsed.conds.find((x) => sayKey(x.text) === sayKey(text6));
       if (!r) {
-        conds.push({ text: text3, ok: !1, why: "", note: "检测没有给出结论", quote: "" });
+        conds.push({ text: text6, ok: !1, why: "", note: "检测没有给出结论", quote: "" });
         continue;
       }
       let ok = r.pass && quoteIn(r.quote, all);
-      conds.push({ text: text3, ok, why: r.why, quote: r.quote, note: ok ? "" : r.pass ? "给出的原句在正文里找不到" : "还没成立" });
+      conds.push({ text: text6, ok, why: r.why, quote: r.quote, note: ok ? "" : r.pass ? "给出的原句在正文里找不到" : "还没成立" });
     }
     let scene = scenes.find((s) => s.uid === parsed.scene);
     return {
@@ -13099,10 +13102,10 @@ ${rules}`
     for (let i = (messages || []).length - 1; i >= 0 && out.length < n; i -= 1) {
       let m = messages[i];
       if (!m || m.is_system) continue;
-      let text3 = cleanFloorText(m.mes, limit);
-      if (text3) {
-        if (out.length && sum + text3.length > total) break;
-        sum += text3.length, out.unshift({ user: !!m.is_user, text: text3, floor: i });
+      let text6 = cleanFloorText(m.mes, limit);
+      if (text6) {
+        if (out.length && sum + text6.length > total) break;
+        sum += text6.length, out.unshift({ user: !!m.is_user, text: text6, floor: i });
       }
     }
     return out;
@@ -13123,7 +13126,7 @@ ${rules}`
     }
     return out.slice(0, RECHECK_FACT_MAX);
   }
-  function kpRecheckMessages({ recent, candidates, says, stage, rules, labelOf: labelOf2 = (id) => id }) {
+  function kpRecheckMessages({ recent, candidates: candidates2, says, stage, rules, labelOf: labelOf2 = (id) => id }) {
     return [
       {
         role: "system",
@@ -13147,8 +13150,8 @@ ${rules}`
 ${recent.map((m) => `[第${m.floor}楼] ${m.user ? "玩家" : "正文"}：${m.text}`).join(`
 
 `) || "（没有）"}`,
-          candidates.length ? `【要判断的线索】
-${candidates.map((c) => `- id ${c.fact}（${labelOf2(c.fact)}，${c.stage}·${c.node}）：${c.text}${c.record ? `
+          candidates2.length ? `【要判断的线索】
+${candidates2.map((c) => `- id ${c.fact}（${labelOf2(c.fact)}，${c.stage}·${c.node}）：${c.text}${c.record ? `
   记录标准：${c.record}` : ""}`).join(`
 `)}` : `【要判断的线索】
 （没有）`,
@@ -13166,8 +13169,8 @@ ${rules}`
       }
     ];
   }
-  function kpFactLabel(labels, id, text3) {
-    return labels && labels[id] && labels[id].label || (String(text3 || "").length > 12 ? `${String(text3).slice(0, 12)}…` : String(text3 || "") || "一条线索");
+  function kpFactLabel(labels, id, text6) {
+    return labels && labels[id] && labels[id].label || (String(text6 || "").length > 12 ? `${String(text6).slice(0, 12)}…` : String(text6 || "") || "一条线索");
   }
   function kpFailedChecks({ state, snap: snap2, effective, checks }) {
     let out = [];
@@ -13772,7 +13775,7 @@ SQL示例: UPDATE clue_knowledge SET way = '被告知', credibility = '未核实
     return [ctrl, facts, know];
   }
   function findGlobalTable(sheets) {
-    let list2 = (sheets || []).filter((s) => s && s.name), head = (s) => clueTplHeader(s), byName = GLOBAL_TABLE_NAMES.map((n) => list2.find((s) => String(s.name).trim() === n)).find(Boolean), sheet = byName || list2.find((s) => /全局/.test(String(s.name)) && GLOBAL_TIME_COLS.some((c) => head(s).includes(c)));
+    let list3 = (sheets || []).filter((s) => s && s.name), head = (s) => clueTplHeader(s), byName = GLOBAL_TABLE_NAMES.map((n) => list3.find((s) => String(s.name).trim() === n)).find(Boolean), sheet = byName || list3.find((s) => /全局/.test(String(s.name)) && GLOBAL_TIME_COLS.some((c) => head(s).includes(c)));
     if (!sheet) return null;
     let h = head(sheet), rows2 = Array.isArray(sheet.content) ? sheet.content.slice(1).filter(Array.isArray) : [], seeds = Array.isArray(sheet.seedRows) ? sheet.seedRows.filter(Array.isArray) : [], first = (rows2[0] || seeds[0] || [])[1], rowKey2 = String(first ?? "").trim() || "全局状态";
     return {
@@ -13804,16 +13807,16 @@ SQL示例: UPDATE clue_knowledge SET way = '被告知', credibility = '未核实
     }
     return out;
   }
-  function stripRuleBlock(text3) {
-    let s = String(text3 || ""), i = s.indexOf(CLUE_TPL_MARK_BEGIN);
+  function stripRuleBlock(text6) {
+    let s = String(text6 || ""), i = s.indexOf(CLUE_TPL_MARK_BEGIN);
     if (i < 0) return s;
     let j = s.indexOf(CLUE_TPL_MARK_END, i);
     return (s.slice(0, i) + (j < 0 ? "" : s.slice(j + CLUE_TPL_MARK_END.length))).replace(/\n{3,}/g, `
 
 `).replace(/\s+$/, "");
   }
-  function withRuleBlock(text3, rules) {
-    let base = stripRuleBlock(text3);
+  function withRuleBlock(text6, rules) {
+    let base = stripRuleBlock(text6);
     return `${base}${base ? `
 
 ` : ""}${CLUE_TPL_MARK_BEGIN}
@@ -13966,12 +13969,12 @@ ${tail}` };
       for (let [field3, rep] of Object.entries(CLUE_TPL_REPLACE[name] || {})) {
         let cur = String(sheet.sourceData[field3] || "");
         if (cur.includes(rep.to)) continue;
-        let official = rep.whole || rep.from, norm3 = (t) => t.replace(
+        let official = rep.whole || rep.from, norm4 = (t) => t.replace(
           /\r\n?/g,
           `
 `
         ).trim();
-        norm3(cur) === norm3(official) ? (sheet.sourceData[field3] = cur.replace(rep.from, rep.to), changes.push(`「${name}」的${field3 === "initNode" ? "初始化" : "新增"}规则：「${rep.from}」改为「${rep.to}」`)) : problems2.push(
+        norm4(cur) === norm4(official) ? (sheet.sourceData[field3] = cur.replace(rep.from, rep.to), changes.push(`「${name}」的${field3 === "initNode" ? "初始化" : "新增"}规则：「${rep.from}」改为「${rep.to}」`)) : problems2.push(
           `「${name}」的${field3 === "initNode" ? "初始化" : "新增"}规则和数据库默认不同，没有替换；请确认它不会按设定预写内容`
         );
       }
@@ -13991,7 +13994,7 @@ ${tail}` };
         ["'第<N>楼 <情节>'", "'<时间> <情节>'"],
         ["'；后续：第<N>楼 <新情节>'", "'；后续：<时间> <新情节>'"],
         ["'；第<N>楼 <新证据>'", "'；<时间> <新证据>'"]
-      ], rewriteEvidence = (text3) => EVIDENCE_REWRITES.reduce((s, [from, to]) => s.split(from).join(to), String(text3 || "")), CLUE_TPL_MARK_BEGIN = "【线索主线附加规则·剧情注入器】", CLUE_TPL_MARK_END = "【附加规则结束】", CLUE_TPL_PLACE = (depth, order, position = "at_depth_as_system") => ({ position, depth, order });
+      ], rewriteEvidence = (text6) => EVIDENCE_REWRITES.reduce((s, [from, to]) => s.split(from).join(to), String(text6 || "")), CLUE_TPL_MARK_BEGIN = "【线索主线附加规则·剧情注入器】", CLUE_TPL_MARK_END = "【附加规则结束】", CLUE_TPL_PLACE = (depth, order, position = "at_depth_as_system") => ({ position, depth, order });
       CLUE_TPL_REALTIME = { uiSentinel: -1, contextDepth: -1, updateFrequency: 1, batchSize: -1, skipFloors: 0, groupId: 0 }, CLUE_TPL_EVIDENCE = [
         "【依据规则】只按 AI 回复（正文）里实际发生的事填写。用户消息里出现的计划、提议、打算、「准备去做」「预计会发现」都不算发生。",
         "    反例：用户消息写「去后屋找账本，会找到被撕掉的那页」，正文写主角翻了几本旧账、什么也没找到就离开了 → 不记录任何发现，状态保持原值。",
@@ -14080,7 +14083,7 @@ ${g.text}`), parts.join(`
     return live2.slice(0, Math.max(0, live2.length - FOLD_KEEP));
   }
   function foldMessages(summary, messages) {
-    let text3 = messages.map((msg) => `${msg.role === "user" ? "用户" : "AI"}：${msg.content}`).join(`
+    let text6 = messages.map((msg) => `${msg.role === "user" ? "用户" : "AI"}：${msg.content}`).join(`
 
 `);
     return [
@@ -14092,7 +14095,7 @@ ${g.text}`), parts.join(`
 ${summary}
 
 ` : ""}【新的讨论】
-${text3}` }
+${text6}` }
     ];
   }
   function chatRequest(system, summary, messages) {
@@ -14104,12 +14107,12 @@ ${summary}` });
     return out;
   }
   function transcript(summary, messages, limit = 3e4) {
-    let text3 = messages.filter((msg) => !msg.folded).map((msg) => `${msg.role === "user" ? "用户" : "AI"}：${msg.content}`).join(`
+    let text6 = messages.filter((msg) => !msg.folded).map((msg) => `${msg.role === "user" ? "用户" : "AI"}：${msg.content}`).join(`
 
 `), joined = `${summary ? `【摘要】
 ${summary}
 
-` : ""}${text3}`;
+` : ""}${text6}`;
     return joined.length > limit ? joined.slice(-limit) : joined;
   }
   function settingMessages({ guide, talk, current, append, refs = [] }) {
@@ -14117,7 +14120,7 @@ ${summary}
 
 ${SETTING_SECRET_RULE}
 
-按上面的规则产出，只回「世界观正文」「补定」「速查」三段。`, user = [
+按上面的规则产出，只回「世界观正文」「补定」「速查」三段。`, user2 = [
       current ? `【已有世界观正文】
 ${current}` : "",
       append ? "已有正文不改动，只把新增事实写成一段 [追加]。" : "",
@@ -14129,7 +14132,7 @@ ${talk}` : "",
 `);
     return [
       { role: "system", content: system },
-      { role: "user", content: user }
+      { role: "user", content: user2 }
     ];
   }
   function rewriteBlockMessages({ guide, current, blockText, fixes }) {
@@ -14165,7 +14168,7 @@ ${stageToText(stage).replace(/^/gm, "  ").trimEnd()}
     return SAMPLE_STAGE;
   }
   function changesBlock(units, title2) {
-    let lines3 = units.flatMap((unit) => changeLines(unit.stage.data).map((text3) => `- ${stageLabel(unit.stage.key)}：${text3}`));
+    let lines3 = units.flatMap((unit) => changeLines(unit.stage.data).map((text6) => `- ${stageLabel(unit.stage.key)}：${text6}`));
     return lines3.length ? `【${title2}】
 ${lines3.join(`
 `)}` : "";
@@ -14199,7 +14202,7 @@ ${CLUE_SAMPLE_STAGE}` : `你按用户的设定写剧情大纲，格式必须与�
 ${OUTLINE_RULES}
 
 【格式样例】
-${formatSample(volumes)}`, user = [
+${formatSample(volumes)}`, user2 = [
       setting ? `【设定】
 ${setting}` : "",
       talk ? `【讨论摘要】
@@ -14224,7 +14227,7 @@ ${request}` : `只写第 ${volumeNo} 卷。${request || ""}`
 `);
     return [
       { role: "system", content: system },
-      { role: "user", content: user }
+      { role: "user", content: user2 }
     ];
   }
   function rewriteRestMessages({ setting, volumes, fromUnitIndex, units, recent, reason, rest = null, others = "" }) {
@@ -14233,7 +14236,7 @@ ${ONE_LINE_RULE}` : ""}
 ${OUTLINE_RULES}
 
 【格式样例】
-${formatSample(sample)}`, user = [
+${formatSample(sample)}`, user2 = [
       setting ? `【设定】
 ${setting}` : "",
       changesBlock(done, "已演完阶段的状态变化"),
@@ -14249,7 +14252,7 @@ ${recent}`
 `);
     return [
       { role: "system", content: system },
-      { role: "user", content: user }
+      { role: "user", content: user2 }
     ];
   }
   function syncSettingMessages({ guide, setting, units, fromUnitIndex = 0, reason = "", rest = null }) {
@@ -14260,7 +14263,7 @@ ${recent}`
       "只回「世界观正文」「速查」两段。世界观正文输出改好后的完整全文；没有需要改的句子时原样输出。"
     ].join(`
 
-`), own = rest && rest.length ? rest[0].volume : null, user = [
+`), own = rest && rest.length ? rest[0].volume : null, user2 = [
       `【已有世界观正文】
 ${setting}`,
       changesBlock(
@@ -14276,10 +14279,10 @@ ${reason}` : ""
 `);
     return [
       { role: "system", content: system },
-      { role: "user", content: user }
+      { role: "user", content: user2 }
     ];
   }
-  function fixYamlMessages(text3, error, mode2 = "outline", choice = !1) {
+  function fixYamlMessages(text6, error, mode2 = "outline", choice = !1) {
     return [
       {
         role: "system",
@@ -14291,19 +14294,19 @@ ${CHOICE_KEEP_RULE}` : ""}`
         role: "user",
         content: `【错误】${error}
 
-${text3}`
+${text6}`
       }
     ];
   }
-  function extractYaml(text3, { all = !1 } = {}) {
+  function extractYaml(text6, { all = !1 } = {}) {
     if (all) {
-      let blocks2 = [...String(text3 || "").matchAll(/```ya?ml\s*\n([\s\S]*?)```/gi)].map((m) => extractYaml(m[1]));
+      let blocks2 = [...String(text6 || "").matchAll(/```ya?ml\s*\n([\s\S]*?)```/gi)].map((m) => extractYaml(m[1]));
       if (blocks2.length)
         return blocks2.join(`
 
 `);
     }
-    let raw = String(text3 || ""), fenced = /```ya?ml\s*\n([\s\S]*?)```/i.exec(raw) || /```\s*\n([\s\S]*?)```/.exec(raw), blocks = [...raw.matchAll(/```ya?ml\s*\n([\s\S]*?)```/gi)].map((m) => m[1].replace(/^﻿/, "").trim()).filter(Boolean);
+    let raw = String(text6 || ""), fenced = /```ya?ml\s*\n([\s\S]*?)```/i.exec(raw) || /```\s*\n([\s\S]*?)```/.exec(raw), blocks = [...raw.matchAll(/```ya?ml\s*\n([\s\S]*?)```/gi)].map((m) => m[1].replace(/^﻿/, "").trim()).filter(Boolean);
     if (blocks.length > 1)
       try {
         let keys = [];
@@ -14322,11 +14325,11 @@ ${text3}`
     }
     return fixOffByOneKeys(fixFullWidthKeys(body));
   }
-  function hasYamlBlock(text3) {
-    return /```ya?ml\s*\n[\s\S]*?```/i.test(String(text3 || ""));
+  function hasYamlBlock(text6) {
+    return /```ya?ml\s*\n[\s\S]*?```/i.test(String(text6 || ""));
   }
-  function parseOutlineReply(text3, idOf2, { all = !1 } = {}) {
-    let yaml = extractYaml(text3, { all });
+  function parseOutlineReply(text6, idOf2, { all = !1 } = {}) {
+    let yaml = extractYaml(text6, { all });
     try {
       return { ok: !0, yaml, volumes: volumesFromValue(parseYaml(yaml), idOf2) };
     } catch (error) {
@@ -14354,7 +14357,7 @@ ${formatSample(volumes)}`
 `), units = flattenUnits(volumes), before = units.slice(
       0,
       units.findIndex((item) => item.id === unit.id)
-    ), user = [
+    ), user2 = [
       setting ? `【设定】
 ${setting}` : "",
       talk ? `【讨论摘要】
@@ -14373,7 +14376,7 @@ ${request}` : ""
 `);
     return [
       { role: "system", content: system },
-      { role: "user", content: user }
+      { role: "user", content: user2 }
     ];
   }
   function volumeStageText(volume, stage) {
@@ -14417,7 +14420,7 @@ ${CLUE_OUTLINE_RULES}
 ${CHOICE_KEEP_RULE}` : ""}
 
 【格式样例】
-${CLUE_SAMPLE_STAGE}`, user = [
+${CLUE_SAMPLE_STAGE}`, user2 = [
       setting ? `【设定】
 ${setting}` : "",
       talk ? `【讨论摘要】
@@ -14436,7 +14439,7 @@ ${recent}` : ""
 `);
     return [
       { role: "system", content: system },
-      { role: "user", content: user }
+      { role: "user", content: user2 }
     ];
   }
   function yamlBlockLines(lines3) {
@@ -14470,8 +14473,8 @@ ${recent}` : ""
 `);
   }
   function catalogNote(note, head, cap = 900) {
-    let text3 = String(note || "").replace(new RegExp(`${CLUE_TPL_MARK_BEGIN}[\\s\\S]*?${CLUE_TPL_MARK_END}`, "g"), ""), out = [], used = 0;
-    for (let line of text3.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    let text6 = String(note || "").replace(new RegExp(`${CLUE_TPL_MARK_BEGIN}[\\s\\S]*?${CLUE_TPL_MARK_END}`, "g"), ""), out = [], used = 0;
+    for (let line of text6.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
       if (/^[×✗❌]/.test(line) || !(head.some((h) => h.length > 1 && line.includes(h)) || CATALOG_NOTE_HINT.test(line) || /^\d+\s*\S/.test(line)))
         continue;
       let l = line.length > 160 ? `${line.slice(0, 160)}…` : line;
@@ -14484,7 +14487,7 @@ ${recent}` : ""
     return out;
   }
   function tableCatalogText(tables) {
-    let list2 = sheetList2(tables || {}).map((s) => {
+    let list3 = sheetList2(tables || {}).map((s) => {
       let all = /地点/.test(s.name), limit = all ? 200 : 8, head = (Array.isArray(s.content[0]) ? s.content[0] : []).slice(1).map((c) => String(c ?? "").trim()).filter(Boolean), data = sheetRows2(s), rows2 = data.rows.map((r) => String(r[1] ?? "").trim()).filter(Boolean).slice(0, limit), line = `- ${s.name}：列 ${head.join("、") || "（无）"}${rows2.length ? `；现有行 ${rows2.join("、")}${data.rows.length > limit ? "……" : ""}` : ""}`;
       if (all || CLUE_OWN_SHEETS.includes(s.name)) return line;
       let samples = head.map((h) => {
@@ -14498,8 +14501,8 @@ ${recent}` : ""
       ].join(`
 `);
     });
-    return list2.length ? `【当前数据库的表格（读表格的条件只能用这些表名、列名和现有的行）】
-${list2.join(`
+    return list3.length ? `【当前数据库的表格（读表格的条件只能用这些表名、列名和现有的行）】
+${list3.join(`
 `)}
 写 {表: …} 或 {计数: …} 之前先核对：要求里说的那个数值（关系、声望、金钱……），上面的表里真的有这一列吗？没有就不要用表格条件，也不要拿意思不同的列（比如用关系阶段代替声望）凑数，也不要自己换成等某件事——写「开启方式: 人工」，原要求放进「原开启条件」。
 这个人暂时没有行时，可以照同一列别的行的写法写（有了行才开始判断）；不能拿别人的行代替。
@@ -14768,8 +14771,8 @@ ${CLUE_LINE_RULES.join(`
   }
   function steerContext(project, c) {
     let recent = chatMessages().filter((m) => m && !m.is_system && String(m.mes || "").trim()).slice(-6).map((m) => ({ user: !!m.is_user, text: m.mes })), live2 = liveStage(c), stage = live2 && live2.unit.stage ? stringifyYaml({ [live2.unit.stage.key || live2.unit.id]: live2.unit.stage.data }) : "", block = splitBlocks(project.setting && project.setting.text).find((b) => b.title === KP_BLOCK && !b.cont), facts = chatFactSets({ snap: c.snap, prog: c.prog }).known.map((id) => {
-      let text3 = effectiveFact(id, c.snap, c.prog).text;
-      return `${id}${text3 ? `：${Array.isArray(text3) ? text3.join("、") : text3}` : ""}`;
+      let text6 = effectiveFact(id, c.snap, c.prog).text;
+      return `${id}${text6 ? `：${Array.isArray(text6) ? text6.join("、") : text6}` : ""}`;
     });
     return { recent, stage, rules: block ? block.text : "", facts };
   }
@@ -14875,6 +14878,211 @@ ${CLUE_LINE_RULES.join(`
     }
   });
 
+  // src/trpg/mod/module.js
+  function readLevel(v) {
+    let s = text3(v).replace(/\s/g, "");
+    return s ? /极难|extreme|1\/5|五分之一/i.test(s) ? "极难" : /困难|hard|1\/2|二分之一|一半/i.test(s) ? "困难" : /普通|常规|regular|normal|一般/i.test(s) ? "普通" : "" : "普通";
+  }
+  function readCheck(value) {
+    if (value == null || value === "" || value === !1) return { check: null, problem: "" };
+    if (typeof value == "string") {
+      let s = value.trim(), level2 = LEVELS2.find((l) => s.includes(l)) || readLevel(s) || "普通", skills2 = s.replace(/[（(][^）)]*[）)]/g, "").replace(/(普通|困难|极难)(成功)?|检定|判定|暗骰|难度/g, "").split(/[\/、,，或\s]+/).map((x) => x.trim()).filter(Boolean);
+      return skills2.length ? { check: { skills: skills2, level: level2, hidden: /暗骰/.test(s), fail: "" }, problem: "" } : { check: null, problem: `检定「${s}」里没有技能名` };
+    }
+    if (!isPlainObject(value)) return { check: null, problem: "检定格式无法识别" };
+    let raw = value.技能 ?? value.检定 ?? value.技能检定 ?? value.skill ?? value.skills ?? "", skills = (Array.isArray(raw) ? raw : String(raw).split(/[\/、,，或]+/)).map((x) => String(x).trim()).filter(Boolean);
+    if (!skills.length) return { check: null, problem: `检定缺少技能（写了：${Object.keys(value).join("、") || "空"}）` };
+    let rawLevel = value.难度 ?? value.level ?? value.difficulty, level = readLevel(rawLevel);
+    return {
+      check: { skills, level: level || "普通", hidden: readHidden(value.暗骰 ?? value.hidden), fail: text3(value.失败 ?? value.fail) },
+      problem: level ? "" : `难度「${text3(rawLevel)}」认不出，暂按普通`
+    };
+  }
+  function normClue(raw, sceneId, problems2) {
+    if (!isPlainObject(raw)) return null;
+    let id = text3(raw.id), where = `${sceneId} 的线索 ${id || "（无编号）"}`;
+    id || problems2.push({ kind: "clue-id", where, text: "线索缺少id" });
+    let how = text3(raw.获取) || (raw.检定 != null || raw.判定 != null ? "检定" : "直接"), { check, problem } = readCheck(raw.检定 ?? raw.判定);
+    problem && problems2.push({ kind: "check-format", where, text: problem }), how === "检定" && !check && problems2.push({ kind: "check-missing", where, text: "获取写了检定，但没写技能" });
+    let nature = text3(raw.性质);
+    return {
+      id,
+      content: text3(raw.内容),
+      how: check ? "check" : "direct",
+      check,
+      nature: NATURES.includes(nature) ? nature : "辅助",
+      points: ids(raw.指向),
+      scene: sceneId
+    };
+  }
+  function normScene(raw, problems2) {
+    if (!isPlainObject(raw)) return null;
+    let id = text3(raw.id);
+    return id || problems2.push({ kind: "scene-id", where: text3(raw.名称) || "场景", text: "场景缺少id" }), {
+      id,
+      name: text3(raw.名称) || id,
+      entry: text3(raw.入口),
+      desc: text3(raw.描写),
+      gate: text3(raw.门槛),
+      reveals: list2(raw.揭示).map(text3).filter(Boolean),
+      clues: list2(raw.线索).map((c) => normClue(c, id, problems2)).filter(Boolean)
+    };
+  }
+  function normChange(raw, beatId, problems2) {
+    if (!isPlainObject(raw)) return null;
+    let scene = text3(raw.场景);
+    return scene ? {
+      scene,
+      keep: raw.持续 === !0 || /^(true|是)$/.test(text3(raw.持续)),
+      desc: text3(raw.描写),
+      reveals: list2(raw.揭示).map(text3).filter(Boolean),
+      clues: list2(raw.线索).map((c) => normClue(c, scene, problems2)).filter(Boolean).map((c) => ({ ...c, beat: beatId }))
+    } : (problems2.push({ kind: "change-scene", where: beatId, text: "变化没写场景" }), null);
+  }
+  function normBeat(raw, i, problems2) {
+    if (!isPlainObject(raw)) return null;
+    let kind = text3(raw.类型) === "自由" ? "free" : "fixed", id = text3(raw.id) || `D${i + 1}`, rounds = Math.max(0, Math.floor(Number(raw.回合) || 0));
+    return kind === "free" && !rounds && (rounds = 1), kind === "fixed" && !text3(raw.这一幕) && !text3(raw.场景) && problems2.push({ kind: "beat-empty", where: id, text: "固定幕既没写场景也没写这一幕" }), {
+      id,
+      day: Number(raw.天) || 0,
+      slot: text3(raw.时段),
+      kind,
+      scene: text3(raw.场景),
+      what: text3(raw.这一幕),
+      rounds,
+      places: ids(raw.可去),
+      changes: list2(raw.变化).map((c) => normChange(c, id, problems2)).filter(Boolean)
+    };
+  }
+  function normalizeModule(raw) {
+    let problems2 = [], r = isPlainObject(raw) ? raw : {}, structure = text3(r.结构), scenes = list2(r.场景).map((s) => normScene(s, problems2)).filter(Boolean), module = {
+      structure: STRUCTURES.includes(structure) ? structure : "混合",
+      premise: text3(r.开场前提),
+      lore: text3(r.世界百科),
+      truth: text3(r.真相),
+      schedule: list2(r.日程).map((b, i) => normBeat(b, i, problems2)).filter(Boolean),
+      scenes,
+      npcs: list2(r.NPC).filter(isPlainObject).map((n) => ({ name: text3(n.名字), face: text3(n.公开印象), secret: text3(n.秘密), knows: ids(n.知道) })).filter((n) => n.name),
+      timeline: list2(r.时间线).filter(isPlainObject).map((t) => ({ at: text3(t.时点), when: text3(t.情况), event: text3(t.事件), effect: text3(t.影响) })).filter((t) => t.event),
+      endings: list2(r.结局).filter(isPlainObject).map((e) => ({ name: text3(e.名称), cond: text3(e.条件), clues: ids(e.关联) })).filter((e) => e.name)
+    }, sceneIds = new Set(scenes.map((s) => s.id)), allClues = moduleClues(module), clueIds = new Set(allClues.map((c) => c.id));
+    for (let b of module.schedule) {
+      b.scene && !sceneIds.has(b.scene) && problems2.push({ kind: "ref", where: b.id, text: `日程引用了不存在的场景 ${b.scene}` });
+      for (let p of b.places) sceneIds.has(p) || problems2.push({ kind: "ref", where: b.id, text: `可去里有不存在的场景 ${p}` });
+      for (let ch of b.changes) sceneIds.has(ch.scene) || problems2.push({ kind: "ref", where: b.id, text: `变化里有不存在的场景 ${ch.scene}` });
+    }
+    for (let c of allClues) for (let p of c.points) sceneIds.has(p) || clueIds.has(p) || problems2.push({ kind: "ref", where: `${c.scene} 的 ${c.id}`, text: `指向不存在的 ${p}` });
+    for (let e of module.endings) for (let c of e.clues) clueIds.has(c) || problems2.push({ kind: "ref", where: `结局 ${e.name}`, text: `关联了不存在的线索 ${c}` });
+    let seen = /* @__PURE__ */ new Set();
+    for (let id of [...scenes.map((s) => s.id), ...allClues.map((c) => c.id)]) id && (seen.has(id) ? problems2.push({ kind: "dup", where: id, text: `编号 ${id} 重复` }) : seen.add(id));
+    return { module, problems: problems2 };
+  }
+  function moduleClues(module) {
+    let out = [];
+    for (let s of module && module.scenes || []) out.push(...s.clues);
+    for (let b of module && module.schedule || []) for (let ch of b.changes || []) out.push(...ch.clues);
+    return out;
+  }
+  function moduleClueIndex(module) {
+    let map = /* @__PURE__ */ new Map();
+    for (let c of moduleClues(module)) c.id && map.set(c.id, c);
+    return map;
+  }
+  function sceneAt(module, sceneId, beatId) {
+    let base = moduleScene(module, sceneId);
+    if (!base) return null;
+    let schedule = module && module.schedule || [], at = schedule.findIndex((b) => b.id === beatId), notes = [], reveals = [...base.reveals], clues = [...base.clues];
+    return at >= 0 && schedule.slice(0, at + 1).forEach((b, i) => {
+      for (let ch of b.changes || [])
+        ch.scene === sceneId && (ch.keep || i === at) && (ch.desc && notes.push(ch.desc), reveals.push(...ch.reveals), clues.push(...ch.clues));
+    }), { ...base, desc: [base.desc, ...notes].filter(Boolean).join(`
+`), reveals, clues, notes };
+  }
+  var STRUCTURES, NATURES, LEVELS2, isModuleProject, text3, list2, ids, readHidden, moduleScene, init_module = __esm({
+    "src/trpg/mod/module.js"() {
+      init_outline();
+      init_trpg();
+      STRUCTURES = ["线性", "沙盒", "混合"], NATURES = ["关键", "辅助", "氛围"], LEVELS2 = ["普通", "困难", "极难"], isModuleProject = (project) => !!(isTrpg(project) && isPlainObject(project.trpg.module)), text3 = (v) => v == null ? "" : typeof v == "string" ? v.trim() : typeof v == "number" ? String(v) : "", list2 = (v) => Array.isArray(v) ? v : v == null || v === "" ? [] : [v], ids = (v) => list2(v).flatMap((x) => typeof x == "string" ? x.split(/[、,，\s]+/) : [x]).map(text3).filter(Boolean);
+      readHidden = (v) => v === !0 || /^(true|是|是的|kp暗骰|暗骰|yes)$/i.test(text3(v).replace(/\s/g, ""));
+      moduleScene = (module, id) => (module && module.scenes || []).find((s) => s.id === id) || null;
+    }
+  });
+
+  // src/trpg/mod/run-state.js
+  function enter(mod, b) {
+    return b ? { beat: b.id, scene: b.kind === "fixed" ? b.scene : "", roundsLeft: b.kind === "free" ? b.rounds : 0 } : { beat: "", scene: "", roundsLeft: 0 };
+  }
+  function modState(mod, prog) {
+    let raw = prog && prog.trpgMod || null, first = enter(mod, (mod.schedule || [])[0]);
+    if (!raw || typeof raw != "object") return { got: {}, ...first, revealed: [], events: [], due: [] };
+    let has = beatIndex(mod, raw.beat) >= 0;
+    return {
+      got: raw.got && typeof raw.got == "object" ? raw.got : {},
+      beat: has ? raw.beat : first.beat,
+      scene: typeof raw.scene == "string" ? raw.scene : "",
+      roundsLeft: Math.max(0, Number(raw.roundsLeft) || 0),
+      revealed: Array.isArray(raw.revealed) ? raw.revealed : [],
+      events: Array.isArray(raw.events) ? raw.events : [],
+      due: Array.isArray(raw.due) ? raw.due : []
+    };
+  }
+  function advanceBeat(mod, st10) {
+    let i = beatIndex(mod, st10.beat), next = (mod.schedule || [])[i + 1];
+    return next ? { ...st10, ...enter(mod, next), events: usedEvents(mod, st10) } : st10;
+  }
+  function prevBeat(mod, st10) {
+    let i = beatIndex(mod, st10.beat), prev = (mod.schedule || [])[i - 1];
+    return prev ? { ...st10, ...enter(mod, prev) } : st10;
+  }
+  function checkGot(mod, checks) {
+    let out = {};
+    for (let [id, c] of moduleClueIndex(mod)) {
+      let r = c.check && checks ? checks[id] : null;
+      r && (r.ok || c.check.fail && GOT_ANYWAY.test(c.check.fail)) && (out[id] = { floor: r.at, by: "check" });
+    }
+    return out;
+  }
+  function dueEvents2(mod, st10) {
+    let b = currentBeat(mod, st10), out = [];
+    return (mod.timeline || []).forEach((t, i) => {
+      if (st10.events.includes(i)) return;
+      let day = /第\s*(\d+)\s*天/.exec(t.at || ""), rest = (t.at || "").replace(/第\s*\d+\s*天/, "").trim();
+      (b && day && Number(day[1]) === b.day && (!rest || b.slot && rest.includes(b.slot)) || st10.due.includes(i)) && out.push(i);
+    }), out;
+  }
+  function placesOf(mod, b) {
+    let all = mod.scenes || [];
+    return b && b.places.length ? b.places.map((id) => moduleScene(mod, id)).filter(Boolean) : all.filter((s) => !s.gate);
+  }
+  function clueCounts(mod, got2) {
+    let all = [...moduleClueIndex(mod).values()], key = all.filter((c) => c.nature === "关键");
+    return { got: all.filter((c) => got2[c.id]).length, total: all.length, keyGot: key.filter((c) => got2[c.id]).length, keyTotal: key.length };
+  }
+  function applyDetection(mod, st10, det, { floor = 0, checks = null } = {}) {
+    let next = { ...st10, got: { ...checkGot(mod, checks), ...st10.got }, revealed: [...st10.revealed], due: [...st10.due] }, index = moduleClueIndex(mod);
+    for (let id of det.clues || []) {
+      let c = index.get(id);
+      c && c.how === "direct" && !next.got[id] && (next.got[id] = { floor, by: "direct" });
+    }
+    moduleScene(mod, det.scene) && (next.scene = det.scene);
+    for (let r of det.reveals || []) next.revealed.includes(r) || next.revealed.push(r);
+    for (let i of det.events || []) next.events.includes(i) || next.due.includes(i) || next.due.push(i);
+    let b = currentBeat(mod, next);
+    if (!b) return next;
+    let used = usedEvents(mod, st10);
+    return next.events = used, next.due = next.due.filter((i) => !used.includes(i)), b.kind === "free" && det.freeUsed && (next.roundsLeft = Math.max(0, next.roundsLeft - 1)), b.kind === "fixed" && det.beatDone || b.kind === "free" && next.roundsLeft <= 0 ? { ...advanceBeat(mod, next), events: next.events } : next;
+  }
+  var beatIndex, currentBeat, allGot, clockText3, usedEvents, whenEvents, init_run_state = __esm({
+    "src/trpg/mod/run-state.js"() {
+      init_module();
+      init_trpg();
+      beatIndex = (mod, id) => (mod.schedule || []).findIndex((b) => b.id === id);
+      currentBeat = (mod, st10) => (mod.schedule || []).find((b) => b.id === st10.beat) || null;
+      allGot = (mod, st10, checks) => ({ ...checkGot(mod, checks), ...st10.got }), clockText3 = (b) => b ? [b.day ? `第${b.day}天` : "", b.slot].filter(Boolean).join("·") : "";
+      usedEvents = (mod, st10) => [.../* @__PURE__ */ new Set([...st10.events, ...dueEvents2(mod, st10)])], whenEvents = (mod, st10) => (mod.timeline || []).map((t, i) => ({ i, when: t.when, at: t.at })).filter((x) => !x.at && x.when && !st10.events.includes(x.i) && !st10.due.includes(x.i));
+    }
+  });
+
   // src/host/worldbook.js
   function boundBookNames() {
     let c = ctx(), names2 = [], add = (name, source) => {
@@ -14894,8 +15102,8 @@ ${CLUE_LINE_RULES.join(`
   }
   function globalBookNames() {
     try {
-      let h = helper(), list2 = h && typeof h.getGlobalWorldbookNames == "function" ? h.getGlobalWorldbookNames() : null;
-      if (Array.isArray(list2)) return list2.filter((name) => typeof name == "string" && name.trim());
+      let h = helper(), list3 = h && typeof h.getGlobalWorldbookNames == "function" ? h.getGlobalWorldbookNames() : null;
+      if (Array.isArray(list3)) return list3.filter((name) => typeof name == "string" && name.trim());
     } catch {
     }
     let select = hostDocument().querySelector("#world_info");
@@ -15056,8 +15264,8 @@ ${CLUE_LINE_RULES.join(`
   }
   function addEntries(name, sources = []) {
     return queued(name, async () => {
-      let data = clone2(await loadBook(name)), list2 = sources.length ? sources.map((key) => data.entries[key]).filter(Boolean) : [BLANK_ENTRY], keys = [];
-      for (let entry of list2) {
+      let data = clone2(await loadBook(name)), list3 = sources.length ? sources.map((key) => data.entries[key]).filter(Boolean) : [BLANK_ENTRY], keys = [];
+      for (let entry of list3) {
         let uid = nextUid(data);
         data.entries[uid] = { ...clone2(entry), uid, displayIndex: uid, ...sources.length ? { comment: `${entry.comment || ""}（副本）` } : {} }, keys.push(String(uid));
       }
@@ -15119,10 +15327,10 @@ ${CLUE_LINE_RULES.join(`
     let meta2 = c.chatMetadata;
     return meta2 && !meta2.world_info ? (meta2.world_info = name, typeof c.saveMetadata == "function" && await c.saveMetadata(), { bound: !0 }) : { bound: meta2 && meta2.world_info === name, conflict: meta2 && meta2.world_info && meta2.world_info !== name ? meta2.world_info : "" };
   }
-  async function readEntryContent(title2, same2) {
+  async function readEntryContent(title2, same3) {
     for (let { name } of boundBookNames())
       try {
-        let hit = bookEntries(await loadBook(name)).find((entry) => same2(entry.comment, title2));
+        let hit = bookEntries(await loadBook(name)).find((entry) => same3(entry.comment, title2));
         if (hit && hit.content.trim()) return hit.content.trim();
       } catch {
       }
@@ -15376,8 +15584,8 @@ ${CLUE_LINE_RULES.join(`
   });
 
   // src/core/tokens.js
-  function estimateTokens(text3) {
-    let value = String(text3 || ""), cjk = (value.match(/[　-鿿가-힯＀-￯]/g) || []).length;
+  function estimateTokens(text6) {
+    let value = String(text6 || ""), cjk = (value.match(/[　-鿿가-힯＀-￯]/g) || []).length;
     return Math.ceil(cjk + (value.length - cjk) / 4);
   }
   var init_tokens = __esm({
@@ -15394,12 +15602,12 @@ ${CLUE_LINE_RULES.join(`
     if (view.runtime.activeId() !== view.projectId) return [];
     let c = view.runtime.clue && view.runtime.clue.compute ? view.runtime.clue.compute() : null, on = c && c.state && c.state.lineStates ? c.state.lineStates.filter((s) => s.state === "进行中").map((s) => s.line.volume && s.line.volume.id) : [];
     if (on = on.filter(Boolean), on.length) return on;
-    let list2 = view.runtime.units ? view.runtime.units() : [], i = list2.length ? currentIndex(list2, view.runtime.progress()) : -1;
-    return i >= 0 && list2[i].volume && list2[i].volume.id ? [list2[i].volume.id] : [];
+    let list3 = view.runtime.units ? view.runtime.units() : [], i = list3.length ? currentIndex(list3, view.runtime.progress()) : -1;
+    return i >= 0 && list3[i].volume && list3[i].volume.id ? [list3[i].volume.id] : [];
   }
   function chosenLines(view, project, refs) {
-    let ids = new Set(project.outline.volumes.map((v) => v.id));
-    return (Array.isArray(refs.lines) ? refs.lines : defaultLines(view, project)).filter((id) => ids.has(id));
+    let ids2 = new Set(project.outline.volumes.map((v) => v.id));
+    return (Array.isArray(refs.lines) ? refs.lines : defaultLines(view, project)).filter((id) => ids2.has(id));
   }
   function outlineChipLabel(view, project, refs) {
     if (!refs.outline || !outlineMulti(project)) return "大纲";
@@ -15435,7 +15643,7 @@ ${CLUE_LINE_RULES.join(`
       ],
       onMount(box) {
         let sum = () => {
-          let on = box.querySelector("[data-ol-on]").classList.contains("is-on"), ids = [...box.querySelectorAll("[data-ol-id]:checked")].map((x) => x.dataset.olId), n = on ? outlineRefText(vols, ids).text.length : 0;
+          let on = box.querySelector("[data-ol-on]").classList.contains("is-on"), ids2 = [...box.querySelectorAll("[data-ol-id]:checked")].map((x) => x.dataset.olId), n = on ? outlineRefText(vols, ids2).text.length : 0;
           box.querySelector("[data-ol-list]").classList.toggle("is-off", !on), box.querySelector("[data-ol-sum]").textContent = on ? `约${n >= 1e4 ? `${(n / 1e4).toFixed(1)}万` : n}字` : "不附带";
         };
         box.addEventListener("click", (e) => {
@@ -15505,16 +15713,16 @@ ${floor.text}`).join(`
     let refs = [], r = { ...chat.refs };
     for (let key of skip) r[key] = key === "floors" ? 0 : !1;
     if (r.setting && project.setting.text.trim() && refs.push({ title: "当前设定", text: project.setting.text }), r.outline && project.outline.volumes.length) {
-      let ol = outlineRef(view, project, r), text3 = ol ? ol.text : "";
+      let ol = outlineRef(view, project, r), text6 = ol ? ol.text : "";
       refs.push({
         title: "当前大纲",
-        text: outlineMulti(project) || text3.length < 12e3 ? text3 : flattenUnits(project.outline.volumes).map((unit) => `${volumeLabel(unit.volume.key)} ${stageLabel(unit.stage.key)}`).join(`
+        text: outlineMulti(project) || text6.length < 12e3 ? text6 : flattenUnits(project.outline.volumes).map((unit) => `${volumeLabel(unit.volume.key)} ${stageLabel(unit.stage.key)}`).join(`
 `)
       });
     }
     if (r.progress) {
-      let text3 = progressText(view);
-      text3 && refs.push({ title: "剧情进度（已演、进行中与之后的阶段）", text: text3 });
+      let text6 = progressText(view);
+      text6 && refs.push({ title: "剧情进度（已演、进行中与之后的阶段）", text: text6 });
     }
     let floors = floorsText(view, r.floors);
     return floors && refs.push({ title: `最近${r.floors}楼正文`, text: floors }), [...refs, ...await wbRefTexts(r.wb, r.memo)];
@@ -15543,11 +15751,11 @@ ${floor.text}`).join(`
       let hand = book.entries.filter((entry) => !acuField(entry.title)), fields = groupByField(book.entries), handHtml = hand.length ? `<div class="pi-wb-sec"><div class="pi-wb-sec-hd">世界书条目<small>${hand.length}</small><span class="pi-wb-bulk">
                 <button type="button" class="pi-btn is-sm is-ghost" data-ref-all="${esc(book.name)}" data-on="1">全选</button>
                 <button type="button" class="pi-btn is-sm is-ghost" data-ref-all="${esc(book.name)}" data-on="0">全不选</button></span></div>
-            ${hand.map((entry) => row(entryRefId(book.name, entry), entry, checked.has(entryRefId(book.name, entry)), ` data-ref-hand="${esc(book.name)}"`)).join("")}</div>` : "", acuHtml = fields.length ? `<div class="pi-wb-sec"><div class="pi-wb-sec-hd">数据库条目<small>${fields.reduce((sum, [, list2]) => sum + list2.length, 0)}</small></div>
-            ${fields.map(([field3, list2]) => {
+            ${hand.map((entry) => row(entryRefId(book.name, entry), entry, checked.has(entryRefId(book.name, entry)), ` data-ref-hand="${esc(book.name)}"`)).join("")}</div>` : "", acuHtml = fields.length ? `<div class="pi-wb-sec"><div class="pi-wb-sec-hd">数据库条目<small>${fields.reduce((sum, [, list3]) => sum + list3.length, 0)}</small></div>
+            ${fields.map(([field3, list3]) => {
         let memoField = isMemoField(field3), lead = memoField ? '<span class="pi-wb-pad"></span>' : `<input type="checkbox" data-ref-field="${esc(field3)}"${fieldChecked(rule, field3) ? " checked" : ""}>`, memoBox = memoField ? `<span class="pi-wb-memo">最近<input class="pi-inp is-num" type="number" min="0" data-ref-memo value="${memo}">条</span>` : "";
-        return `<div class="pi-wb-sub"><div class="pi-wb-sub-hd">${lead}<button type="button" class="pi-wb-name" data-ref-fold>${ICONS.caret}<span class="pi-wb-field">${esc(field3)}</span><small>${list2.length}</small></button>${memoBox}</div>
-                    <div class="pi-wb-fold" hidden>${list2.map((entry) => row(entryRefId(book.name, entry), entry, checked.has(entryRefId(book.name, entry)), ` data-ref-of="${esc(field3)}"${memoField ? " data-ref-memo-row" : ""}`)).join("")}</div></div>`;
+        return `<div class="pi-wb-sub"><div class="pi-wb-sub-hd">${lead}<button type="button" class="pi-wb-name" data-ref-fold>${ICONS.caret}<span class="pi-wb-field">${esc(field3)}</span><small>${list3.length}</small></button>${memoBox}</div>
+                    <div class="pi-wb-fold" hidden>${list3.map((entry) => row(entryRefId(book.name, entry), entry, checked.has(entryRefId(book.name, entry)), ` data-ref-of="${esc(field3)}"${memoField ? " data-ref-memo-row" : ""}`)).join("")}</div></div>`;
       }).join("")}</div>` : "";
       return `<div class="pi-ref-book"><p class="pi-hint"><b>${esc(book.name)}</b> <span class="pi-badge">${esc(book.source)}</span></p>${handHtml}${acuHtml || ""}${!hand.length && !fields.length ? '<p class="pi-hint">没有条目</p>' : ""}</div>`;
     }).join("");
@@ -15580,8 +15788,8 @@ ${floor.text}`).join(`
         let byId = /* @__PURE__ */ new Map();
         for (let book of books) for (let entry of book.entries) byId.set(entryRefId(book.name, entry), entry);
         let sum = () => {
-          let ids = [...box.querySelectorAll("[data-ref-id]:checked")].map((input2) => input2.dataset.refId), tokens = ids.reduce((total, id) => total + estimateTokens(byId.get(id)?.content || ""), 0);
-          box.querySelector("[data-ref-sum]").textContent = `已选${ids.length}条，约${tokens} token`;
+          let ids2 = [...box.querySelectorAll("[data-ref-id]:checked")].map((input2) => input2.dataset.refId), tokens = ids2.reduce((total, id) => total + estimateTokens(byId.get(id)?.content || ""), 0);
+          box.querySelector("[data-ref-sum]").textContent = `已选${ids2.length}条，约${tokens} token`;
         }, applyMemo = () => {
           let n = Math.max(0, Math.round(Number(box.querySelector("[data-ref-memo]")?.value) || 0));
           for (let book of box.querySelectorAll(".pi-ref-book"))
@@ -15624,14 +15832,14 @@ ${floor.text}`).join(`
   function fitRefs(refs, limit = 24e3) {
     let left = limit, used = [], report = [];
     for (let ref of refs) {
-      let text3 = String(ref.text || "");
+      let text6 = String(ref.text || "");
       if (left <= 200) {
-        report.push({ title: ref.title, chars: text3.length, kept: 0 });
+        report.push({ title: ref.title, chars: text6.length, kept: 0 });
         continue;
       }
-      let kept = text3.length > left ? `${text3.slice(0, left)}
-……（以下${text3.length - left}字因长度限制未附带）` : text3;
-      used.push({ title: ref.title, text: kept }), report.push({ title: ref.title, chars: text3.length, kept: Math.min(text3.length, left) }), left -= Math.min(text3.length, left);
+      let kept = text6.length > left ? `${text6.slice(0, left)}
+……（以下${text6.length - left}字因长度限制未附带）` : text6;
+      used.push({ title: ref.title, text: kept }), report.push({ title: ref.title, chars: text6.length, kept: Math.min(text6.length, left) }), left -= Math.min(text6.length, left);
     }
     return { refs: used, report };
   }
@@ -15714,13 +15922,13 @@ ${floor.text}`).join(`
         ));
       }
     }, byId = new Map((compiled.lines || []).map((l) => [l.id, l]));
-    for (let [f, ids] of lineTriggerFacts2(compiled)) {
+    for (let [f, ids2] of lineTriggerFacts2(compiled)) {
       if (want && !want.has(f) || out.has(f)) continue;
-      let l = byId.get(ids[0]);
+      let l = byId.get(ids2[0]);
       out.set(f, {
         code: f,
         node: "",
-        nodeName: `线 ${ids.join("、")}「${l.name}」开启前要发生的事`,
+        nodeName: `线 ${ids2.join("、")}「${l.name}」开启前要发生的事`,
         entry: l.entryHint,
         place: "",
         scene: l.brief,
@@ -15729,7 +15937,7 @@ ${floor.text}`).join(`
         record: l.origCond || "",
         stage: "",
         routes: [],
-        usedBy: [`线 ${ids.join("、")} 的开启条件（正文里发生这件事时登记）`],
+        usedBy: [`线 ${ids2.join("、")} 的开启条件（正文里发生这件事时登记）`],
         opening: l.id
       });
     }
@@ -15826,9 +16034,9 @@ ${block}`
       }
     ];
   }
-  function parseFactLabels(text3, codes) {
-    let list2 = parseYaml(extractYaml(text3)), map = /* @__PURE__ */ new Map();
-    for (let x of Array.isArray(list2) ? list2 : isPlainObject(list2) && Array.isArray(list2.事实) ? list2.事实 : []) {
+  function parseFactLabels(text6, codes) {
+    let list3 = parseYaml(extractYaml(text6)), map = /* @__PURE__ */ new Map();
+    for (let x of Array.isArray(list3) ? list3 : isPlainObject(list3) && Array.isArray(list3.事实) ? list3.事实 : []) {
       if (!isPlainObject(x)) continue;
       let code = String(x.编号 || x.code || "").trim();
       code && codes.includes(code) && !map.has(code) && map.set(code, {
@@ -15920,15 +16128,15 @@ ${block}`
       }
     ];
   }
-  function parseFactLabelReview(text3, codes) {
-    let list2;
+  function parseFactLabelReview(text6, codes) {
+    let list3;
     try {
-      list2 = parseYaml(extractYaml(text3));
+      list3 = parseYaml(extractYaml(text6));
     } catch {
-      list2 = null;
+      list3 = null;
     }
     let map = /* @__PURE__ */ new Map();
-    for (let x of Array.isArray(list2) ? list2 : []) {
+    for (let x of Array.isArray(list3) ? list3 : []) {
       if (!isPlainObject(x)) continue;
       let code = String(x.编号 || "").trim(), v = String(x.透露 ?? "").trim();
       !code || !codes.includes(code) || map.has(code) || map.set(code, {
@@ -15967,8 +16175,8 @@ ${block}`
   function msgChars(messages) {
     return (messages || []).reduce((n, m) => n + String(m && m.content || "").length, 0);
   }
-  function labelBatchesBy(list2, measure, { maxItems = LABEL_BATCH_ITEMS, maxChars = LABEL_BATCH_CHARS } = {}) {
-    let items = list2 || [], out = [], cur = [];
+  function labelBatchesBy(list3, measure, { maxItems = LABEL_BATCH_ITEMS, maxChars = LABEL_BATCH_CHARS } = {}) {
+    let items = list3 || [], out = [], cur = [];
     for (let x of items) {
       let next = [...cur, x];
       cur.length && (next.length > maxItems || measure(next) > maxChars) ? (out.push(cur), cur = [x]) : cur = next;
@@ -15980,7 +16188,7 @@ ${block}`
     for (let n of compiled.nodes)
       for (let d of discoveryList2(isPlainObject(n.item) ? n.item : {}))
         d.fact && !out.has(d.fact) && out.set(d.fact, n.unit.line ? n.unit.line.id : "");
-    for (let [f, ids] of lineTriggerFacts2(compiled)) out.has(f) || out.set(f, ids[0] || "");
+    for (let [f, ids2] of lineTriggerFacts2(compiled)) out.has(f) || out.set(f, ids2[0] || "");
     return (code) => out.get(code) || "";
   }
   function reviewOutcome(v, sent) {
@@ -16056,8 +16264,8 @@ ${block}`
     splitLongText: () => splitLongText,
     splitUnitReplies: () => splitUnitReplies
   });
-  function splitLongText(text3, { target = 8e3, overlap = 300 } = {}) {
-    let src = String(text3 || "").replace(/\r\n?/g, `
+  function splitLongText(text6, { target = 8e3, overlap = 300 } = {}) {
+    let src = String(text6 || "").replace(/\r\n?/g, `
 `), lines3 = src.split(`
 `), heads = [];
     for (let i = 0, pos = 0; i < lines3.length; pos += lines3[i].length + 1, i++)
@@ -16127,7 +16335,7 @@ ${part.text}`
       }
     ];
   }
-  function fixImportIndexMessages(text3, error) {
+  function fixImportIndexMessages(text6, error) {
     return [
       {
         role: "system",
@@ -16137,11 +16345,11 @@ ${IMPORT_INDEX_FORMAT}`
       },
       { role: "user", content: `【错误】${error}
 
-${text3}` }
+${text6}` }
     ];
   }
-  function salvageImportIndex(text3) {
-    let lines3 = String(text3 || "").replace(/\r\n?/g, `
+  function salvageImportIndex(text6) {
+    let lines3 = String(text6 || "").replace(/\r\n?/g, `
 `).split(`
 `), secs = [], cur = null;
     for (let line of lines3) {
@@ -16169,21 +16377,21 @@ ${s.body.join(`
         keep.push(`${s.key}：${plain([s.head, ...s.body])}`);
         continue;
       }
-      let body = dedent(s.body.filter((l) => l.trim() && !/^\s*#/.test(l))), items = [], list2 = [];
+      let body = dedent(s.body.filter((l) => l.trim() && !/^\s*#/.test(l))), items = [], list3 = [];
       for (let l of body) /^- /.test(l) || !items.length ? items.push([l]) : items[items.length - 1].push(l);
       for (let it of items) {
         try {
           let v = parseYaml(it.join(`
 `));
           if (Array.isArray(v)) {
-            list2.push(...v);
+            list3.push(...v);
             continue;
           }
         } catch {
         }
         lost++, keep.push(`${s.key}（格式有误，原样保留）：${plain(it)}`);
       }
-      value[s.key] = list2;
+      value[s.key] = list3;
     }
     return keep.length && (value.作者资料 = [].concat(value.作者资料 == null ? [] : value.作者资料, keep)), { value: secs.length ? value : null, lost };
   }
@@ -16197,16 +16405,16 @@ ${s.body.join(`
       )
     };
   }
-  function mergeImportIndex(list2) {
+  function mergeImportIndex(list3) {
     let out = { 梗概: [], 人物: [], 地点: [], 事实: [], 门槛: [], 并行: [], 作者资料: [], 待确认: [] }, people = /* @__PURE__ */ new Map(), byName = /* @__PURE__ */ new Map(), aliasOwner = /* @__PURE__ */ new Map(), places = /* @__PURE__ */ new Set(), facts = /* @__PURE__ */ new Map();
-    for (let [k, idx] of (list2 || []).entries()) {
+    for (let [k, idx] of (list3 || []).entries()) {
       if (!isPlainObject(idx)) continue;
       let joinText2 = (v) => Array.isArray(v) ? v.map((x) => clueText2(typeof x == "string" ? x : JSON.stringify(x))).filter(Boolean).join(`
 `) : clueText2(v);
       idx.梗概 && out.梗概.push(`第${k + 1}段：${joinText2(idx.梗概)}`);
       for (let p of Array.isArray(idx.人物) ? idx.人物 : []) {
         if (!isPlainObject(p) || !p.名称) continue;
-        let name = String(p.名称), aliases = (Array.isArray(p.别名) ? p.别名 : []).map(String), same2 = [].concat(p.同一人 || []).map(String), hit = people.get(name) || [...same2, ...aliases].map((n) => byName.get(n)).find(Boolean);
+        let name = String(p.名称), aliases = (Array.isArray(p.别名) ? p.别名 : []).map(String), same3 = [].concat(p.同一人 || []).map(String), hit = people.get(name) || [...same3, ...aliases].map((n) => byName.get(n)).find(Boolean);
         if (hit) {
           for (let [f, v] of Object.entries(p))
             f === "名称" || f === "同一人" || (hit[f] == null || hit[f] === "" ? hit[f] = v : f === "别名" && (hit.别名 = [.../* @__PURE__ */ new Set([...hit.别名 || [], ...v || []])]));
@@ -16386,8 +16594,8 @@ ${talk}`
       }
     ];
   }
-  function splitUnitReplies(text3, units = []) {
-    let out = {}, t = String(text3 || ""), re = /【单位：([^】\s]+)】[^\n]*\n[\s\S]*?```(?:yaml)?\s*\n([\s\S]*?)```/g, m;
+  function splitUnitReplies(text6, units = []) {
+    let out = {}, t = String(text6 || ""), re = /【单位：([^】\s]+)】[^\n]*\n[\s\S]*?```(?:yaml)?\s*\n([\s\S]*?)```/g, m;
     for (; m = re.exec(t); ) m[1] in out || (out[m[1]] = m[2]);
     if (!units.length) return out;
     let blocks = [...t.matchAll(/```(?:yaml)?\s*\n([\s\S]*?)```/g)].map((x) => x[1]).filter((b) => !Object.values(out).includes(b));
@@ -16399,16 +16607,16 @@ ${talk}`
     }
     return out;
   }
-  function keepReasons(text3) {
-    let t = String(text3 || ""), out = {};
+  function keepReasons(text6) {
+    let t = String(text6 || ""), out = {};
     for (let m of t.matchAll(/【单位：([^】\s]+)】/g)) {
       let p = m.index, prev = t.lastIndexOf("```", p - 1), from = prev < 0 ? 0 : prev + 3, next = t.indexOf("```", p), win = t.slice(from, next < 0 ? t.length : next), r = /保持原样[:：]\s*([^\n]+)/.exec(win);
       r && !(m[1] in out) && (out[m[1]] = r[1].replace(/【单位：[^】]*】/g, "").trim());
     }
     return out;
   }
-  function parseUnitReply(key, text3, want, oldNodes = 0) {
-    let v = parseYaml(text3);
+  function parseUnitReply(key, text6, want, oldNodes = 0) {
+    let v = parseYaml(text6);
     if (!isPlainObject(v)) throw new Error("格式错误：应为「名字: 内容」");
     if (String(key).endsWith("/line"))
       return { line: isPlainObject(v[VOLUME_LINE_KEY]) ? v[VOLUME_LINE_KEY] : Object.values(v).map((x) => isPlainObject(x) && x[VOLUME_LINE_KEY]).find(isPlainObject) || v };
@@ -16427,18 +16635,18 @@ ${talk}`
     return { stage: { key: pick[0], data: nodeMapsToLists(pick[1]) } };
   }
   function sourceExcerpt(src, from, to, max = 2400) {
-    let text3 = String(src || "").slice(Math.max(0, from || 0), Math.min(String(src || "").length, to || 0));
-    if (text3.length <= max) return text3;
-    let parts = text3.split(/\n(?=#{2,4}\s)/), head = parts[0], keyed = parts.slice(1).filter((p) => SOURCE_KEYS.test(p.split(`
+    let text6 = String(src || "").slice(Math.max(0, from || 0), Math.min(String(src || "").length, to || 0));
+    if (text6.length <= max) return text6;
+    let parts = text6.split(/\n(?=#{2,4}\s)/), head = parts[0], keyed = parts.slice(1).filter((p) => SOURCE_KEYS.test(p.split(`
 `)[0]) || SOURCE_KEYS.test(p.slice(0, 200))), out = [], room = max;
     for (let p of keyed) p.length <= room && (out.push(p), room -= p.length + 1);
     return [head.slice(0, Math.max(0, Math.min(head.length, room))), ...out].filter(Boolean).join(`
 …
 `);
   }
-  function mergeSameIssues(list2) {
+  function mergeSameIssues(list3) {
     let out = [], groups = /* @__PURE__ */ new Map();
-    for (let x of list2 || []) {
+    for (let x of list3 || []) {
       let k = x.same && x.level === "error" ? `${x.same.key}|${x.same.stage}` : "";
       if (!k) {
         out.push(x);
@@ -16569,14 +16777,14 @@ ${add}` : add;
           bare(s, x.text).includes(s) && hits.set(`${x.layer}|${s}`, [...hits.get(`${x.layer}|${s}`) || [], x]);
     for (let [k, all] of hits)
       for (let w of [...new Set(all.map((x) => x.stageId))].map((id) => all.filter((x) => x.stageId === id))) {
-        let [layer, s] = k.split("|"), list2 = [...new Set(w.map((x) => x.where))].join("、");
+        let [layer, s] = k.split("|"), list3 = [...new Set(w.map((x) => x.where))].join("、");
         layer === "reveal" ? out.push({
           level: "warn",
           kind: "secret-reveal",
           name: s,
           stageId: w[0].stageId,
           spots: w.map(spotOf),
-          text: `保密的名字「${s}」写在「可能的发现」里（${list2}）：玩家到场时正文就会拿到它（标明尚未发生）。确认这是这个节点当场就能揭示的；不是的话移到作者备注的 <仅作者> 里`,
+          text: `保密的名字「${s}」写在「可能的发现」里（${list3}）：玩家到场时正文就会拿到它（标明尚未发生）。确认这是这个节点当场就能揭示的；不是的话移到作者备注的 <仅作者> 里`,
           plain: `${[...new Set(w.map((x) => `「${x.where}」`))].join("、")}查到时会揭晓「${s}」。`,
           fix: "如果这里就是揭晓这个名字的地方，不用改；如果不是，把名字换成身份称呼，比如「店主」「那名技术员」。"
         }) : out.push({
@@ -16585,7 +16793,7 @@ ${add}` : add;
           name: s,
           stageId: w[0].stageId,
           spots: w.map(spotOf),
-          text: `保密的名字「${s}」出现在${IMPORT_LAYER_TEXT[layer]}里（${list2}）；只能写在揭示它的那个发现的「内容」或作者备注的 <仅作者> 里`,
+          text: `保密的名字「${s}」出现在${IMPORT_LAYER_TEXT[layer]}里（${list3}）；只能写在揭示它的那个发现的「内容」或作者备注的 <仅作者> 里`,
           plain: layer === "fill" ? `${placeText(w)}写了「${s}」：填表的模型会看到这个名字，可能提前把它记进表格。` : `${placeText(w)}写了「${s}」：正文每一轮都会看到这个名字，玩家还没查到就泄露了。`,
           fix: `把「${s}」换成不点名的身份称呼，比如「店主」「那名技术员」。名字只留在揭晓它的那条发现的内容里。`
         });
@@ -16663,10 +16871,10 @@ ${add}` : add;
     };
   }
   function projectClueIssues(volumes, { secrets = null, knownFacts = [], claimedFacts = [] } = {}) {
-    let out = [], units = flattenUnits(volumes || []), marks = units.flatMap((u) => [stageLabel(u.stage.key), u.stage.key, ...stageNodes(u.stage.data).map((n) => nodeUid(n.item)).filter(Boolean)].map((t) => [t, u.stage.id])).sort((a, b) => b[0].length - a[0].length), hint = (text3) => (marks.find(([t]) => t && text3.includes(t)) || [])[1] || "";
+    let out = [], units = flattenUnits(volumes || []), marks = units.flatMap((u) => [stageLabel(u.stage.key), u.stage.key, ...stageNodes(u.stage.data).map((n) => nodeUid(n.item)).filter(Boolean)].map((t) => [t, u.stage.id])).sort((a, b) => b[0].length - a[0].length), hint = (text6) => (marks.find(([t]) => t && text6.includes(t)) || [])[1] || "";
     for (let t of compileClue2(volumes || []).errors) out.push({ level: "error", kind: "compile", text: t, plain: t, stageId: hint(t) });
-    let list2 = checkClueDraft2(volumes || [], [], { obtainedFacts: knownFacts, claimedFacts }).filter((t) => !/^这些(主线|剧情)节点没有/.test(t));
-    for (let t of list2)
+    let list3 = checkClueDraft2(volumes || [], [], { obtainedFacts: knownFacts, claimedFacts }).filter((t) => !/^这些(主线|剧情)节点没有/.test(t));
+    for (let t of list3)
       out.some((x) => x.text === t) || out.push({
         level: /没有任何节点产出|不存在的节点|不存在的线|会一直开不了|编号和已有的线重复/.test(t) ? "error" : "warn",
         kind: "struct",
@@ -16718,13 +16926,13 @@ ${add}` : add;
 `);
   }
   function mergeImportParts(vols, { rewrite = !1 } = {}) {
-    let stages = [], conflicts = [], seen = /* @__PURE__ */ new Set(), skipped = 0, asList = (x) => Array.isArray(x) ? x : isPlainObject(x) ? [x] : [], same2 = (a, b) => JSON.stringify(a) === JSON.stringify(b), empty2 = (v) => v == null || v === "" || Array.isArray(v) && !v.length, mergeFields = (into, from, skip, where) => {
+    let stages = [], conflicts = [], seen = /* @__PURE__ */ new Set(), skipped = 0, asList = (x) => Array.isArray(x) ? x : isPlainObject(x) ? [x] : [], same3 = (a, b) => JSON.stringify(a) === JSON.stringify(b), empty2 = (v) => v == null || v === "" || Array.isArray(v) && !v.length, mergeFields = (into, from, skip, where) => {
       for (let [k, v] of Object.entries(from))
-        skip.includes(k) || empty2(v) || (empty2(into[k]) ? into[k] = v : same2(into[k], v) || (rewrite ? skipped++ : conflicts.push({ ...where, field: k, kept: into[k], other: v })));
+        skip.includes(k) || empty2(v) || (empty2(into[k]) ? into[k] = v : same3(into[k], v) || (rewrite ? skipped++ : conflicts.push({ ...where, field: k, kept: into[k], other: v })));
     }, mergeNode = (a, b, where) => {
       let finds = asList(a.发现);
       for (let d of asList(b.发现)) {
-        let f = isPlainObject(d) ? d.事实 : "", k = f ? finds.findIndex((x) => isPlainObject(x) && x.事实 === f) : finds.findIndex((x) => same2(x, d));
+        let f = isPlainObject(d) ? d.事实 : "", k = f ? finds.findIndex((x) => isPlainObject(x) && x.事实 === f) : finds.findIndex((x) => same3(x, d));
         k < 0 ? finds.push(d) : isPlainObject(d) && isPlainObject(finds[k]) && mergeFields(finds[k], d, ["事实"], { ...where, field: `发现 ${f}` });
       }
       return finds.length && (a.发现 = finds), mergeFields(a, b, ["id", "发现"], where), a;
@@ -16759,8 +16967,8 @@ ${add}` : add;
         isPlainObject(st10.data) && isPlainObject(hit.data) && mergeFields(hit.data, st10.data, nodeKeys, where);
         for (let { field: field3 } of NODE_FIELDS)
           for (let n of asList(st10.data && st10.data[field3])) {
-            let list2 = Array.isArray(hit.data[field3]) ? hit.data[field3] : hit.data[field3] = asList(hit.data[field3]), k = list2.findIndex((x) => isPlainObject(x) && isPlainObject(n) && x.id && x.id === n.id);
-            k >= 0 ? mergeNode(list2[k], n, { ...where, node: n.id }) : (list2.push(n), isPlainObject(n) && n.id && seen.add(n.id));
+            let list3 = Array.isArray(hit.data[field3]) ? hit.data[field3] : hit.data[field3] = asList(hit.data[field3]), k = list3.findIndex((x) => isPlainObject(x) && isPlainObject(n) && x.id && x.id === n.id);
+            k >= 0 ? mergeNode(list3[k], n, { ...where, node: n.id }) : (list3.push(n), isPlainObject(n) && n.id && seen.add(n.id));
           }
       }
     let lineIds = [...new Set((vols || []).map((v) => isPlainObject(v.line) ? String(v.line.编号 || "").trim() : "").filter(Boolean))];
@@ -16791,9 +16999,9 @@ ${IMPORT_LINE_INDEX}
       base[1]
     ];
   }
-  function mergeLineIdentity(list2) {
+  function mergeLineIdentity(list3) {
     let here = (l) => !(l.本段有经过 === !1 || l.本段有经过 === "false" || l.本段有经过 === "否"), out = [], byId = /* @__PURE__ */ new Map(), byNo = /* @__PURE__ */ new Map(), notes = [];
-    for (let [k, idx] of (list2 || []).entries())
+    for (let [k, idx] of (list3 || []).entries())
       for (let l of isPlainObject(idx) && Array.isArray(idx.支线) ? idx.支线 : []) {
         if (!isPlainObject(l) || !l.编号) continue;
         let id = String(l.编号).trim(), hit = byId.get(id), no = String(l.文档里的序号 ?? "").trim();
@@ -16806,7 +17014,7 @@ ${IMPORT_LINE_INDEX}
         out.push(entry), byId.set(id, entry), no && byNo.has(no) && byNo.get(no) !== id ? notes.push(`文档里第${no}条支线被编了两个编号（${byNo.get(no)}、${id}），请确认是不是同一条`) : no && byNo.set(no, id);
       }
     for (let l of out)
-      l.parts.length || (l.parts = (list2 || []).map(
+      l.parts.length || (l.parts = (list3 || []).map(
         (idx, k) => isPlainObject(idx) && Array.isArray(idx.支线) && idx.支线.some((x) => isPlainObject(x) && String(x.编号 || "").trim() === l.编号) ? k : -1
       ).filter((k) => k >= 0));
     return { lines: out, notes };
@@ -16834,7 +17042,7 @@ ${IMPORT_LINE_INDEX}
     done = "",
     choice = !1
   }) {
-    let base = importDraftMessages({ part, index, prevTail, mode: "clue", needs, done, choice }), sys = `${base[0].content}
+    let base = importDraftMessages({ part, index, prevTail, mode: "clue", needs, done, choice }), sys2 = `${base[0].content}
 ${CLUE_LINE_RULES.join(`
 `)}
 · 上面说的「只引用有节点产出的事实编号」，线的开启条件例外：它里面的事实可以不需要节点产出。
@@ -16850,7 +17058,7 @@ ${CLUE_LINE_RULES.join(`
 · 这一次**只写** ${only.join("、")} 这几条（本段里别的支线另外再写），每一条都要写。` : ""}`, mine = (lines3 || []).filter((l) => only.includes(l.编号)), said = (l) => [clueText2(l.开启条件原文), clueText2(l.关系)].filter(Boolean).join("；"), gate = mine.length ? `【这一次要写的线：文档对开启的说法】
 ${mine.map((l) => `- ${l.编号}：${said(l) || "（文档没写）"}`).join(`
 `)}
-照这里写开启条件：说法是「独立」或没写的，不写开启条件、不写开启时段，也不要加主线的条件；写了「在 N 之后」的，只等文档第 N 条对应的那条线；别的说法照原意写，写不准就人工。` : "", user = [
+照这里写开启条件：说法是「独立」或没写的，不写开启条件、不写开启时段，也不要加主线的条件；写了「在 N 之后」的，只等文档第 N 条对应的那条线；别的说法照原意写，写不准就人工。` : "", user2 = [
       `【线身份表（整份文档统一的支线编号，只能用这些）】
 ${importLineTable(lines3)}`,
       mainLines && `【项目里已有的主线（只有文档明确提到主线时才引用）】
@@ -16862,8 +17070,8 @@ ${mainLines}`,
 
 `);
     return [
-      { role: "system", content: sys },
-      { role: "user", content: user }
+      { role: "system", content: sys2 },
+      { role: "user", content: user2 }
     ];
   }
   function importLineDuplicates(vols) {
@@ -16914,7 +17122,7 @@ ${mainLines}`,
     for (let id of mine) {
       let stuck = [...reach.stuckStages, ...reach.stuckNodes].filter((x) => x.line === id);
       if (!stuck.length) continue;
-      let hard = stuck.filter((x) => !x.unknown), soft = stuck.filter((x) => x.unknown), say2 = (list2) => list2.slice(0, 4).map((x) => `${x.stage}${x.node ? `·${x.node}` : ""}（${x.why}）`).join("；");
+      let hard = stuck.filter((x) => !x.unknown), soft = stuck.filter((x) => x.unknown), say2 = (list3) => list3.slice(0, 4).map((x) => `${x.stage}${x.node ? `·${x.node}` : ""}（${x.why}）`).join("；");
       hard = hard.filter((x) => !/线 ?[A-Za-z]+\d+ ?(未触发|可开启)/.test(x.why)), hard.length && add(id, {
         level: "error",
         text: `这条线走不通：${say2(hard)}。常见原因是阶段的进入条件要等本阶段自己才能查到的线索，写意见让AI改`
@@ -16934,12 +17142,12 @@ ${mainLines}`,
     }
     let out = [];
     for (let key of order) {
-      let list2 = groups.get(key), merged = mergeImportParts(list2, { rewrite: !0 }), line = {}, skippedHead = 0;
-      for (let v of list2)
+      let list3 = groups.get(key), merged = mergeImportParts(list3, { rewrite: !0 }), line = {}, skippedHead = 0;
+      for (let v of list3)
         if (isPlainObject(v.line))
           for (let [k, val] of Object.entries(v.line))
             line[k] == null || line[k] === "" ? line[k] = val : JSON.stringify(line[k]) !== JSON.stringify(val) && skippedHead++;
-      merged.skipped + skippedHead && !key.startsWith("?") && conflicts.push({ line: key, rewrite: merged.skipped + skippedHead }), conflicts.push(...merged.conflicts.filter((c) => !c.lines)), key.startsWith("?") && conflicts.push({ stage: volumeLabel(list2[0].key), field: "线", kept: "（没写）", other: "", noLine: !0 }), merged[0] && out.push({ ...merged[0], ...Object.keys(line).length ? { line } : {} });
+      merged.skipped + skippedHead && !key.startsWith("?") && conflicts.push({ line: key, rewrite: merged.skipped + skippedHead }), conflicts.push(...merged.conflicts.filter((c) => !c.lines)), key.startsWith("?") && conflicts.push({ stage: volumeLabel(list3[0].key), field: "线", kept: "（没写）", other: "", noLine: !0 }), merged[0] && out.push({ ...merged[0], ...Object.keys(line).length ? { line } : {} });
     }
     return Object.defineProperty(out, "conflicts", { value: conflicts, enumerable: !1 });
   }
@@ -16977,12 +17185,12 @@ ${mainLines}`,
   function inventedOpenIssue(vol, ident, mains = []) {
     let line = isPlainObject(vol.line) ? vol.line : {}, id = String(line.编号 || "").trim(), me = (ident || []).find((l) => l.编号 === id), cond = line.开启条件, win = isPlainObject(line.开启时段) && String(line.开启时段.主线 || "").trim() ? line.开启时段 : null, hasCond = !(cond == null || cond === "" || isPlainObject(cond) && !Object.keys(cond).length);
     if (!me || !hasCond && !win) return null;
-    let rel = clueText2(me.关系), raw = clueText2(me.开启条件原文), text3 = `${rel} ${raw}`.trim(), said = text3 || "没写开启前提", esc2 = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), mentions = (rid) => {
+    let rel = clueText2(me.关系), raw = clueText2(me.开启条件原文), text6 = `${rel} ${raw}`.trim(), said = text6 || "没写开启前提", esc2 = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), mentions = (rid) => {
       let t = (ident || []).find((l) => l.编号 === rid), m = (mains || []).find((l) => l.id === rid), no = t ? String(t.文档里的序号 ?? "").trim() : "";
       return [rid, no, t && clueText2(t.名称), m && m.name].filter(Boolean).some(
-        (w) => w === no ? new RegExp(`(^|[^0-9])${esc2(w)}(?![0-9])`).test(text3) && !new RegExp(`与\\s*${esc2(w)}\\s*独立`).test(text3) : text3.includes(w)
+        (w) => w === no ? new RegExp(`(^|[^0-9])${esc2(w)}(?![0-9])`).test(text6) && !new RegExp(`与\\s*${esc2(w)}\\s*独立`).test(text6) : text6.includes(w)
       );
-    }, otherIds = (ident || []).filter((l) => l.编号 !== id), refsAny = otherIds.some((l) => mentions(l.编号)) || (mains || []).some((m) => mentions(m.id)), free = !!text3 && LINE_FREE_WORDS.test(text3) && !refsAny, stance = free ? "free" : text3 ? "stated" : "silent", atoms = [], errs = [], parsed = hasCond ? parseCondition2(cond, errs) : null, walk = (c) => c && (c.kind === "group" ? c.items.forEach(walk) : atoms.push(c));
+    }, otherIds = (ident || []).filter((l) => l.编号 !== id), refsAny = otherIds.some((l) => mentions(l.编号)) || (mains || []).some((m) => mentions(m.id)), free = !!text6 && LINE_FREE_WORDS.test(text6) && !refsAny, stance = free ? "free" : text6 ? "stated" : "silent", atoms = [], errs = [], parsed = hasCond ? parseCondition2(cond, errs) : null, walk = (c) => c && (c.kind === "group" ? c.items.forEach(walk) : atoms.push(c));
     walk(parsed);
     let lineAtoms = atoms.filter((a) => a.kind === "line"), unbacked = lineAtoms.filter((a) => !mentions(a.line)).map((a) => a.line), others = atoms.filter((a) => a.kind !== "line"), problems2 = [];
     return unbacked.length && problems2.push(`要等${unbacked.join("、")}，但文档没提到${unbacked.length > 1 ? "它们" : "它"}`), stance === "free" && others.length && problems2.push(`多了${others.map((a) => a.raw || a.kind).join("、")}`), stance !== "free" && lineAtoms.length > unbacked.length && others.length && problems2.push(`除了等线，还多了${others.map((a) => a.raw || a.kind).join("、")}，请核对原文有没有这一项`), stance === "free" && win && problems2.push(`加了开启时段（${String(win.主线).trim()}）`), stance === "stated" && !lineAtoms.length && others.length && problems2.push(`是${others.map((a) => a.raw || a.kind).join("、")}，请核对原文是不是这个意思`), problems2.length ? {
@@ -17062,20 +17270,20 @@ ${mainLines}`,
 
   // src/ui/progress.js
   function progressHtml(key) {
-    let s = live.get(key), pct = s ? Math.round(s.pct) : 0, text3 = s ? s.text : "";
-    return `<div class="pi-prog" data-prog="${esc(key)}"${s ? "" : " hidden"}><div class="pi-prog-bar"><i style="width:${pct}%"></i></div><p class="pi-prog-text">${esc(text3)}</p></div>`;
+    let s = live.get(key), pct = s ? Math.round(s.pct) : 0, text6 = s ? s.text : "";
+    return `<div class="pi-prog" data-prog="${esc(key)}"${s ? "" : " hidden"}><div class="pi-prog-bar"><i style="width:${pct}%"></i></div><p class="pi-prog-text">${esc(text6)}</p></div>`;
   }
   function paint(key) {
     let s = live.get(key);
     if (!s) return;
     let now = Date.now(), t = now - s.stepAt, est = s.to > s.from ? s.from + (s.to - s.from) * (1 - Math.exp(-t / s.tau)) : s.from, pct = Math.min(100, Math.max(s.pct, est, s.real ?? 0));
     s.pct = pct;
-    let sec = Math.round((now - s.t0) / 1e3), text3 = `${s.label}${s.detail ? `　${s.detail}` : ""}${s.finished ? "" : `　${sec}秒`}`;
-    s.text = text3;
+    let sec = Math.round((now - s.t0) / 1e3), text6 = `${s.label}${s.detail ? `　${s.detail}` : ""}${s.finished ? "" : `　${sec}秒`}`;
+    s.text = text6;
     for (let box of hostDocument().querySelectorAll(`[data-prog="${key}"]`)) {
       box.hidden = !1;
       let bar = box.querySelector(".pi-prog-bar > i"), p = box.querySelector(".pi-prog-text");
-      bar && (bar.style.width = `${Math.round(pct)}%`), box.classList.toggle("is-done", !!s.finished), p && p.textContent !== text3 && (p.textContent = text3);
+      bar && (bar.style.width = `${Math.round(pct)}%`), box.classList.toggle("is-done", !!s.finished), p && p.textContent !== text6 && (p.textContent = text6);
     }
   }
   function startProgress(key) {
@@ -17165,8 +17373,8 @@ ${mainLines}`,
         <p class="pi-hint">${mode2 === "clue" ? "按主角实际获得的线索逐步开放剧情，进度随数据库填表更新。" : "按阶段顺序推进，每隔若干楼由AI检查当前阶段是否演完。"}</p>`;
     return inner ? `<div class="pi-run-sec"><div class="pi-run-sec-hd">推进方式</div>${body}</div>` : `<div class="pi-card"><h3>推进方式</h3>${body}</div>`;
   }
-  function bindingText(list2) {
-    return stringifyYaml(list2).trim();
+  function bindingText(list3) {
+    return stringifyYaml(list3).trim();
   }
   function bindingCard(project, st72, tables = null, inner = !1) {
     let c = project.clue, b = c.bindings, open = st72.bindOpen, summary = [
@@ -17199,8 +17407,8 @@ ${mainLines}`,
     let names2 = codes.map(factName).filter(Boolean);
     return names2.length ? `${names2.slice(0, 3).join("、")}${codes.length > 3 ? `等${codes.length}条` : ""}` : `${codes.length}条线索`;
   }
-  function maskFacts(text3) {
-    return [...FACT_NAMES.keys()].sort((a, b) => b.length - a.length).reduce((t, k) => t.split(k).join(`「${FACT_NAMES.get(k) || "一条线索"}」`), String(text3));
+  function maskFacts(text6) {
+    return [...FACT_NAMES.keys()].sort((a, b) => b.length - a.length).reduce((t, k) => t.split(k).join(`「${FACT_NAMES.get(k) || "一条线索"}」`), String(text6));
   }
   function reasonList(result2) {
     return result2 && result2.reasons && result2.reasons.length ? result2.reasons.slice(0, 4).map((r) => `<li>${esc(maskFacts(r))}</li>`).join("") : "";
@@ -17249,11 +17457,11 @@ ${mainLines}`,
     return lineShowName(l);
   }
   function lineSummary(c) {
-    let list2 = c.state.lineStates || [], on = (k) => list2.filter((s) => s.line.kind === k && s.state === "进行中").length, sides = list2.filter((s) => s.line.kind === "side").length, limit = c.plan ? c.plan.slots.limit : 1;
+    let list3 = c.state.lineStates || [], on = (k) => list3.filter((s) => s.line.kind === k && s.state === "进行中").length, sides = list3.filter((s) => s.line.kind === "side").length, limit = c.plan ? c.plan.slots.limit : 1;
     return `主线${on("main")}条进行中${sides ? `；支线${on("side")}/${limit}条` : ""}${c.prog.mainPaused ? "；主线已全部暂停" : ""}${c.prog.sidePaused ? "；支线已全部暂停" : ""}`;
   }
   function pauseMenu(c) {
-    let list2 = c.state.lineStates || [], mains = list2.filter((s) => s.line.kind === "main").length, sides = list2.filter((s) => s.line.kind === "side").length;
+    let list3 = c.state.lineStates || [], mains = list3.filter((s) => s.line.kind === "main").length, sides = list3.filter((s) => s.line.kind === "side").length;
     return `<details class="pi-line-more pi-pause-menu"><summary class="pi-btn is-sm">暂停${ICONS.chevDown}</summary><div class="pi-line-menu">
         <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-pause" data-value="1" title="去玩日常：所有线索内容都不注入，进度保留">暂停全部剧情</button>
         ${mains ? `<button type="button" class="pi-btn is-sm is-ghost" data-act="clue-pause-mains" data-value="${c.prog.mainPaused ? "" : "1"}" title="${c.prog.mainPaused ? "主线恢复注入；原来进行中的主线接着演" : "所有主线都不推进、不注入；支线照常"}">${c.prog.mainPaused ? "继续主线" : "只暂停主线"}</button>` : ""}
@@ -17295,7 +17503,7 @@ ${mainLines}`,
     }), last = clue.lastInjected(), b0 = project.clue.bindings, unbound = !(b0.facts.length || b0.knowledge.length), setOpen = st72.setOpen !== void 0 ? st72.setOpen : unbound || !c.snap.api, mode0 = (PLOT_MODES.find((m) => m.value === project.clue.mode) || PLOT_MODES[0]).label, setSummary = [mode0, unbound ? "表格未绑定" : "表格已绑定", `推进速度${(PACES.find((x) => x.value === runtime.progress().pace) || PACES[1]).label}`].join("，"), settings = `<div class="pi-card pi-run-set"><h3><button type="button" class="pi-run-fold" data-act="run-set-toggle" aria-expanded="${setOpen}">${foldIcon(setOpen)}<span>运行设置</span></button>${setOpen ? "" : `<span class="pi-meta" title="${esc(setSummary)}">${esc(setSummary)}</span>`}</h3>
         ${setOpen ? `<div class="pi-rl-sec"><div class="pi-run-sec-hd">线索表格</div><div class="pi-tools is-c3"><button type="button" class="pi-btn is-sm" data-act="clue-prebuild" title="表已经建好、大纲后来又加了线索时用：把缺的行补进关键事实表、知情表；已有的行不动">补全表格…</button><button type="button" class="pi-btn is-sm" data-act="clue-labels-edit" title="修改关键事实表里已有线索的标签和登记口径">修改线索…</button><button type="button" class="pi-btn is-sm" data-act="clue-gen-template" title="在当前聊天的表格上加入三张线索表（带上大纲要用的行），并调整默认表的规则；先预览，确认后才写入">创建模板</button></div></div>
         <div class="pi-rl-sec"><div class="pi-run-sec-hd">推进</div><div class="pi-pace"><span class="pi-pace-label">推进速度</span><div class="pi-seg">${PACES.map((pace) => `<button type="button" class="pi-seg-btn${pace.value === runtime.progress().pace ? " is-sel" : ""}" data-act="pace" data-pace="${pace.value}">${pace.label}</button>`).join("")}</div></div>${lineOpts(c, project)}${multi ? foldOpts(project, clue.foldChat()) : ""}</div>
-        <div class="pi-rl-sec"><div class="pi-run-sec-hd">高级</div>${modeCard(project, !0)}${bindingCard(project, st72, c.snap.api ? c.snap.tables : null, !0)}</div>` : ""}</div>`, labelRow = multi ? labelsPendingHtml(project, c) : "", noDb = !c.snap.api, lack = noDb ? [] : problems2.filter((p) => /^缺少表「/.test(p)), lackRow = lack.length ? `<div class="pi-row is-todo"><p class="pi-hint is-warn">当前聊天还没有线索表（${esc(lack.map((p) => p.replace(/^缺少表/, "")).join("、"))}）。</p><button type="button" class="pi-btn is-sm is-primary" data-act="clue-gen-template">创建模板</button></div>` : "", rowBtn = (text3, act, label, tip = "", remake = !1) => `<div class="pi-row is-todo"><p class="pi-hint is-warn"${tip ? ` title="${esc(tip)}"` : ""}>${esc(text3)}</p><button type="button" class="pi-btn is-sm" data-act="${act}">${label}</button>${remake ? '<button type="button" class="pi-btn is-sm is-ghost" data-act="clue-gen-template" title="表格出了问题时用：按大纲重新生成线索模板写入当前聊天，先预览，确认后才写入">重新创建模板</button>' : ""}</div>`, gapHit = !1, problemRows = problems2.filter((p) => !lack.includes(p)).map((p) => {
+        <div class="pi-rl-sec"><div class="pi-run-sec-hd">高级</div>${modeCard(project, !0)}${bindingCard(project, st72, c.snap.api ? c.snap.tables : null, !0)}</div>` : ""}</div>`, labelRow = multi ? labelsPendingHtml(project, c) : "", noDb = !c.snap.api, lack = noDb ? [] : problems2.filter((p) => /^缺少表「/.test(p)), lackRow = lack.length ? `<div class="pi-row is-todo"><p class="pi-hint is-warn">当前聊天还没有线索表（${esc(lack.map((p) => p.replace(/^缺少表/, "")).join("、"))}）。</p><button type="button" class="pi-btn is-sm is-primary" data-act="clue-gen-template">创建模板</button></div>` : "", rowBtn = (text6, act, label, tip = "", remake = !1) => `<div class="pi-row is-todo"><p class="pi-hint is-warn"${tip ? ` title="${esc(tip)}"` : ""}>${esc(text6)}</p><button type="button" class="pi-btn is-sm" data-act="${act}">${label}</button>${remake ? '<button type="button" class="pi-btn is-sm is-ghost" data-act="clue-gen-template" title="表格出了问题时用：按大纲重新生成线索模板写入当前聊天，先预览，确认后才写入">重新创建模板</button>' : ""}</div>`, gapHit = !1, problemRows = problems2.filter((p) => !lack.includes(p)).map((p) => {
       let gap = /^事实表里没有这些编号的行：(.+?)（/.exec(p);
       return gap ? (gapHit = !0, rowBtn(`关键事实表里还没有这些线索的行：${factNamesText(gap[1].split("、").filter(Boolean))}。`, "clue-prebuild", "补全表格", gap[1], !0)) : /^表「.*缺少.*列|已核实值|方式列/.test(p) ? rowBtn(p, "run-set-open", "打开表格绑定", "", !0) : `<p class="pi-hint is-warn">${esc(noDb && p === c.snap.problems[0] ? "没有检测到数据库插件（shujuku），当前无法注入。剧情线的进度不受影响，装好并开启数据库插件后接着用。" : p)}</p>`;
     }), newRow = "";
@@ -17378,13 +17586,13 @@ ${mainLines}`,
   function mountFactRows(view, root, facts, prefix, volumes, { gate = "", keep = !1 } = {}) {
     let box = root.querySelector(`[data-fr="${prefix}"]`);
     if (!box) return;
-    let project = view.project(), ids = project && Array.isArray(project.imports) ? project.imports : [], secrets = [], secretsNote = "", ctx2 = new Map(
+    let project = view.project(), ids2 = project && Array.isArray(project.imports) ? project.imports : [], secrets = [], secretsNote = "", ctx2 = new Map(
       factLabelContext(
         volumes,
         facts.map((f) => f.code)
       ).map((x) => [x.code, x])
     ), unsure = /* @__PURE__ */ new Map(), field3 = (i, k) => box.querySelector(`[data-${prefix}-${k}="${i}"]`), status = box.querySelector("[data-fr-status]"), secretsReady = Promise.all(
-      ids.map(
+      ids2.map(
         (id) => view.data.imports.get(id) ? Promise.resolve(view.data.imports.get(id)) : view.data.imports.load(id).catch(() => null)
       )
     ).then((jobs) => {
@@ -17394,10 +17602,10 @@ ${mainLines}`,
       let m = made.get(code);
       return !!m && m.label === label && m.criterion === criterion;
     }, isWhole = (code, label, criterion) => isMade(code, label, criterion) && made.get(code).whole, check = (i) => {
-      let f = facts[i], value = { label: field3(i, "label").value.trim(), criterion: field3(i, "crit").value.trim() }, r = factLabelCheck({ ...value, unsure: unsure.get(f.code) || "" }, ctx2.get(f.code) || {}, { secrets }), out = box.querySelector(`[data-fr-warn="${i}"]`), rv = reviewed.get(f.code), same2 = rv && rv.label === value.label && rv.criterion === value.criterion, warns = [...r.warns], notes = [...r.notes];
-      if (same2 && rv.leak) warns.push(`会透露答案：${rv.what || "标签或口径里写出了查到的内容"}`);
-      else if (!same2) for (let s of r.suspects) warns.push(`${s.where}里有答案的片段「${s.piece}」`);
-      return same2 && rv.fixed && notes.push(`已自动改写，原来的写法会透露答案（${rv.what || "写出了查到的内容"}）`), out.innerHTML = [
+      let f = facts[i], value = { label: field3(i, "label").value.trim(), criterion: field3(i, "crit").value.trim() }, r = factLabelCheck({ ...value, unsure: unsure.get(f.code) || "" }, ctx2.get(f.code) || {}, { secrets }), out = box.querySelector(`[data-fr-warn="${i}"]`), rv = reviewed.get(f.code), same3 = rv && rv.label === value.label && rv.criterion === value.criterion, warns = [...r.warns], notes = [...r.notes];
+      if (same3 && rv.leak) warns.push(`会透露答案：${rv.what || "标签或口径里写出了查到的内容"}`);
+      else if (!same3) for (let s of r.suspects) warns.push(`${s.where}里有答案的片段「${s.piece}」`);
+      return same3 && rv.fixed && notes.push(`已自动改写，原来的写法会透露答案（${rv.what || "写出了查到的内容"}）`), out.innerHTML = [
         ...warns.map((x) => `<p class="pi-warn-line">${esc(x)}</p>`),
         ...notes.map((x) => `<p class="pi-note-line">${esc(x)}</p>`)
       ].join(""), box.querySelector(`[data-fr-row="${i}"]`).classList.toggle("is-warn", warns.length > 0), rowState(i, warns.length > 0), warns.length;
@@ -17721,7 +17929,7 @@ ${mainLines}`,
       `已恢复${r.rows}行${r.failed ? `；${r.failed}行未恢复，可再试一次` : ""}${r.missingCols.length ? `；表中已没有这些列：${r.missingCols.join("、")}` : ""}。`
     );
   }
-  function readableReason(text3, c, labels) {
+  function readableReason(text6, c, labels) {
     let names2 = /* @__PURE__ */ new Map();
     for (let n of c.compiled.nodes) {
       n.uid && names2.set(n.uid, `「${n.name}」`);
@@ -17733,7 +17941,7 @@ ${mainLines}`,
     }
     for (let l of c.compiled.lines || []) names2.set(l.id, `「${l.name}」`);
     for (let [code, v] of Object.entries(labels)) names2.has(code) || names2.set(code, `「${v.label}」`);
-    return String(text3).replace(/尚无记录/g, "尚未发生").replace(/\b(?:线 |节点 )?([A-Za-z][\w-]*)\b/g, (all, id) => names2.has(id) ? names2.get(id) : all);
+    return String(text6).replace(/尚无记录/g, "尚未发生").replace(/\b(?:线 |节点 )?([A-Za-z][\w-]*)\b/g, (all, id) => names2.has(id) ? names2.get(id) : all);
   }
   function lineWaitText(s, c, labels = {}) {
     let l = s.line, plan = c.plan;
@@ -17771,9 +17979,9 @@ ${mainLines}`,
     ].filter(Boolean).join("，") || (x.kept.length ? "无可收起的行" : "表中无对应的行"), kept };
   }
   function lineCard(c, project, st72 = {}, fold = null, view0 = null) {
-    let list2 = c.state.lineStates || [];
-    if (!list2.length) return "";
-    let foldOf = new Map((fold && fold.lines || []).map((x) => [x.id, x])), autoFold = !!fold && !!FOLD_AUTO_RELEASED[fold.storage] && !fold.blocked, sides = list2.filter((s) => s.line.kind === "side"), mains = list2.filter((s) => s.line.kind === "main"), limit = c.plan ? c.plan.slots.limit : 1, used = c.plan ? c.plan.slots.used.length : 0, row3 = (s) => {
+    let list3 = c.state.lineStates || [];
+    if (!list3.length) return "";
+    let foldOf = new Map((fold && fold.lines || []).map((x) => [x.id, x])), autoFold = !!fold && !!FOLD_AUTO_RELEASED[fold.storage] && !fold.blocked, sides = list3.filter((s) => s.line.kind === "side"), mains = list3.filter((s) => s.line.kind === "main"), limit = c.plan ? c.plan.slots.limit : 1, used = c.plan ? c.plan.slots.used.length : 0, row3 = (s) => {
       let l = s.line, wait = lineWaitText(s, c, isPlainObject(project.clue.labels) ? project.clue.labels : {}), btn = (v, label, cls = "", tip = "") => `<button type="button" class="pi-btn is-sm${cls}" data-act="clue-line" data-id="${esc(l.id)}" data-value="${v}"${tip ? ` title="${esc(tip)}"` : ""}>${label}</button>`, canEnter = !s.started && !s.manual.state && s.eligible && (l.kind === "main" ? !c.prog.mainPaused : !s.waitMain), inQueue = l.kind === "side" && l.mode !== "manual" && s.state === "可开启" && s.entries.length && c.plan && !c.plan.slots.full && !c.prog.sidePaused, undo = s.manual.evidence && s.manual.evidence !== "manual" && !s.manual.evidence.startsWith("auto@") && s.state === "进行中" ? btn("deny", "取消开启", " is-ghost", "取消自动开启：这条线回到可开启，同一次依据不再自动开启") : s.manual.started || s.manual.state ? btn("", "撤销手动操作", " is-ghost", "撤销这条线上的进入、暂停、完成、放弃操作，恢复按条件自动判断") : "", checks = !s.started && !s.manual.state && l.mode !== "manual" ? tableCondChecks2(l.open, c.snap.tables || {}) : [], stuck = checks.filter((x) => x.stuck), fix = stuck.length ? `<p class="pi-hint is-warn">开启条件读不出：${esc(stuck.flatMap((x) => x.notes).join("；"))}。这条线会一直无法开启。 <button type="button" class="pi-btn is-sm" data-act="clue-line-manual" data-id="${esc(l.id)}" title="开启条件移到「原开启条件」仅供查看，不再自动判断；执行页显示「进入」按钮，需要时点击">改为手动</button></p>` : "", orig = l.origCond ? `<p class="pi-hint">原开启条件（自行判断何时点「进入」）：${esc(l.origCond)}</p>` : "", tierBtns = checks.filter((x) => x.tierPending).map(
         (x) => `<p class="pi-hint is-warn">档位顺序由AI推断：${esc(x.tierPending.join(" < "))}。确认前这个条件视为未知。 <button type="button" class="pi-btn is-sm" data-act="clue-tiers" data-tiers="${esc(JSON.stringify(x.tierPending))}" title="大纲中使用相同档位的条件都视为已确认">顺序正确</button> <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-line-manual" data-id="${esc(l.id)}">改为手动</button></p>`
       ).join(""), group = l.kind === "side" ? sides : mains, k = group.indexOf(s), arrows = group.length > 1 ? `<button type="button" class="pi-btn is-sm is-ghost" data-act="clue-line-move" data-id="${esc(l.id)}" data-dir="-1"${k <= 0 ? " disabled" : ""}>上移</button><button type="button" class="pi-btn is-sm is-ghost" data-act="clue-line-move" data-id="${esc(l.id)}" data-dir="1"${k >= group.length - 1 ? " disabled" : ""}>下移</button>` : "", title2 = lineDisplayName(l), main0 = canEnter ? btn("enter", "进入", " is-primary", l.mode === "manual" ? "手动开始这条线" : "主角已开始这件事但填表未识别时使用，或需要立即开始") : s.state === "暂停" ? btn("resume", "继续", " is-primary") : "", g1 = [...canEnter || s.state === "进行中" ? [btn("pause", "暂停", " is-ghost")] : []].join("") + arrows, g2 = [
@@ -17784,17 +17992,17 @@ ${mainLines}`,
       return `<div class="pi-line-row" data-line-row="${esc(l.id)}"${lineMatches(s, st72.lineQ) ? "" : " hidden"}><div class="pi-line-head"><b class="pi-line-name">${esc(title2)}</b><div class="pi-line-acts">${main0}${more}</div></div>
           <div class="pi-line-tags"><span class="pi-badge">${l.kind === "main" ? "主线" : "支线"}</span><span class="pi-badge ${s.missed ? "" : LINE_BADGE[s.state] || ""}">${esc(s.missed ? "已错过" : s.state)}</span>${l.kind === "side" && c.prog.sidePaused && s.state === "进行中" ? '<span class="pi-meta">全部支线已暂停</span>' : ""}${fm ? `<span class="pi-meta">${esc(fm.tag)}</span>` : ""}</div>
           ${l.brief ? `<p class="pi-hint">${esc(l.brief)}</p>` : ""}${wait ? `<p class="pi-hint">${esc(maskFacts(wait))}</p>` : ""}${fm ? fm.kept : ""}${orig}${fix}${tierBtns}</div>`;
-    }, mainBtn = mains.length > 1 || c.prog.mainPaused ? `<button type="button" class="pi-btn is-sm${c.prog.mainPaused ? " is-primary" : ""}" data-act="clue-pause-mains" data-value="${c.prog.mainPaused ? "" : "1"}" title="${c.prog.mainPaused ? "主线恢复注入，原进行中的主线继续" : "所有主线暂停推进与注入；支线照常"}">${c.prog.mainPaused ? "继续全部主线" : "暂停全部主线"}</button>` : "", sideBtn = sides.length ? `<button type="button" class="pi-btn is-sm${c.prog.sidePaused ? " is-primary" : ""}" data-act="clue-pause-side" data-value="${c.prog.sidePaused ? "" : "1"}" title="${c.prog.sidePaused ? "支线恢复注入和提示，原进行中的支线继续" : "所有支线停止注入和新提示；主线照常，进度和名额保留"}">${c.prog.sidePaused ? "继续全部支线" : "暂停全部支线"}</button>` : "", endNote = fold ? fold.blocked ? `<p class="pi-hint">${esc(fold.blocked)}，不收起。</p>` : autoFold ? "" : '<p class="pi-hint">可在「⋯」里手动收起。</p>' : "", foldedRows = fold ? fold.status.filter((x) => x.st === "folded" || x.st === "lost").length : 0, chatFold = autoFold && project.clue.foldAuto !== !1 ? view0.runtime.clue.foldChat() : "on", ask2 = chatFold === "" && fold.lines.some((x) => x.rows) ? '<p class="pi-hint">本聊天尚未开启自动收起。 <button type="button" class="pi-btn is-sm" data-act="clue-fold-chat" data-value="ask">开启</button></p>' : chatFold === "off" ? '<p class="pi-hint">本聊天不收起。 <button type="button" class="pi-btn is-sm" data-act="clue-fold-chat" data-value="ask">开启</button></p>' : "", endFoot = fold && fold.records.length ? `<div class="pi-line-endfoot"><span class="pi-meta">${foldedRows ? `已收起${foldedRows}行` : ""}</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fold-log">收起记录</button></div>` : "", body = list2.map(row3).join("");
-    if (list2.length === 1 && (body += lineGroup(list2[0]) === "end" ? endNote + ask2 + endFoot : endFoot), list2.length > 1) {
-      let q = cellText2(st72.lineQ), tab = LINE_TABS.some(([k]) => k === st72.lineTab) ? st72.lineTab : "now", of = (g) => list2.filter((s) => lineGroup(s) === g), empty2 = { now: "暂无进行中的剧情线。", idle: "暂无未进行的剧情线。", end: "暂无已结束的剧情线。" };
+    }, mainBtn = mains.length > 1 || c.prog.mainPaused ? `<button type="button" class="pi-btn is-sm${c.prog.mainPaused ? " is-primary" : ""}" data-act="clue-pause-mains" data-value="${c.prog.mainPaused ? "" : "1"}" title="${c.prog.mainPaused ? "主线恢复注入，原进行中的主线继续" : "所有主线暂停推进与注入；支线照常"}">${c.prog.mainPaused ? "继续全部主线" : "暂停全部主线"}</button>` : "", sideBtn = sides.length ? `<button type="button" class="pi-btn is-sm${c.prog.sidePaused ? " is-primary" : ""}" data-act="clue-pause-side" data-value="${c.prog.sidePaused ? "" : "1"}" title="${c.prog.sidePaused ? "支线恢复注入和提示，原进行中的支线继续" : "所有支线停止注入和新提示；主线照常，进度和名额保留"}">${c.prog.sidePaused ? "继续全部支线" : "暂停全部支线"}</button>` : "", endNote = fold ? fold.blocked ? `<p class="pi-hint">${esc(fold.blocked)}，不收起。</p>` : autoFold ? "" : '<p class="pi-hint">可在「⋯」里手动收起。</p>' : "", foldedRows = fold ? fold.status.filter((x) => x.st === "folded" || x.st === "lost").length : 0, chatFold = autoFold && project.clue.foldAuto !== !1 ? view0.runtime.clue.foldChat() : "on", ask2 = chatFold === "" && fold.lines.some((x) => x.rows) ? '<p class="pi-hint">本聊天尚未开启自动收起。 <button type="button" class="pi-btn is-sm" data-act="clue-fold-chat" data-value="ask">开启</button></p>' : chatFold === "off" ? '<p class="pi-hint">本聊天不收起。 <button type="button" class="pi-btn is-sm" data-act="clue-fold-chat" data-value="ask">开启</button></p>' : "", endFoot = fold && fold.records.length ? `<div class="pi-line-endfoot"><span class="pi-meta">${foldedRows ? `已收起${foldedRows}行` : ""}</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fold-log">收起记录</button></div>` : "", body = list3.map(row3).join("");
+    if (list3.length === 1 && (body += lineGroup(list3[0]) === "end" ? endNote + ask2 + endFoot : endFoot), list3.length > 1) {
+      let q = cellText2(st72.lineQ), tab = LINE_TABS.some(([k]) => k === st72.lineTab) ? st72.lineTab : "now", of = (g) => list3.filter((s) => lineGroup(s) === g), empty2 = { now: "暂无进行中的剧情线。", idle: "暂无未进行的剧情线。", end: "暂无已结束的剧情线。" };
       body = `<div class="pi-seg pi-line-seg">${LINE_TABS.map(([k, label]) => `<button type="button" class="pi-seg-btn${k === tab && !q ? " is-sel" : ""}" data-act="clue-line-tab" data-tab="${k}">${label}（${of(k).length}）</button>`).join("")}</div>
-        ${list2.length > 8 ? `<input class="pi-inp pi-line-search" data-clue-line-q placeholder="搜索编号或名称" value="${esc(q)}">` : ""}
+        ${list3.length > 8 ? `<input class="pi-inp pi-line-search" data-clue-line-q placeholder="搜索编号或名称" value="${esc(q)}">` : ""}
         ${LINE_TABS.map(([k]) => {
         let rows2 = of(k);
         return `<div class="pi-line-grp" data-line-grp="${k}"${q || k === tab ? "" : " hidden"}>${k === "end" && rows2.length ? endNote + ask2 : ""}${rows2.map(row3).join("") || (q ? "" : `<p class="pi-hint">${empty2[k]}</p>`)}${k === "end" ? endFoot : ""}</div>`;
       }).join("")}`;
     }
-    return `<div class="pi-card pi-line-card"><h3>剧情线${list2.length > 1 ? `<span class="pi-meta">共${list2.length}条</span>` : ""}${c.prog.mainPaused || c.prog.sidePaused ? `<span class="pi-spacer"></span>${c.prog.mainPaused ? mainBtn : ""}${c.prog.sidePaused ? sideBtn : ""}` : ""}</h3>
+    return `<div class="pi-card pi-line-card"><h3>剧情线${list3.length > 1 ? `<span class="pi-meta">共${list3.length}条</span>` : ""}${c.prog.mainPaused || c.prog.sidePaused ? `<span class="pi-spacer"></span>${c.prog.mainPaused ? mainBtn : ""}${c.prog.sidePaused ? sideBtn : ""}` : ""}</h3>
         ${body}
         <p class="pi-hint pi-line-foot">条件满足后，正文会适时提供入口，主角进入后才算开始。「进入」「跳过」「暂停」等操作记在当前楼，删楼或重新生成会一并撤销。</p></div>`;
   }
@@ -17817,7 +18025,7 @@ ${mainLines}`,
     ), add = {}, old = p.clue && p.clue.labels || {};
     for (let f of picked) {
       if (!f.label) continue;
-      let was = old[f.code], same2 = was && was.label === f.label && (was.criterion || "") === (f.criterion || ""), src = same2 ? f.src === "ai" ? "ai" : was.src : f.src === "ai" || f.src === "gen" ? f.src : "user";
+      let was = old[f.code], same3 = was && was.label === f.label && (was.criterion || "") === (f.criterion || ""), src = same3 ? f.src === "ai" ? "ai" : was.src : f.src === "ai" || f.src === "gen" ? f.src : "user";
       add[f.code] = { label: f.label, criterion: f.criterion || "", sig: factLabelSig(ctx2.get(f.code) || { usedBy: [] }), ...src ? { src } : {} };
     }
     return Object.keys(add).length && view.data.updateProject(p.id, (cur) => ({
@@ -17838,8 +18046,8 @@ ${mainLines}`,
       let state = { done: 0, total: todo.length }, errors = [];
       labelProgress = state;
       try {
-        let ids = Array.isArray(project.imports) ? project.imports : [], jobs = await Promise.all(
-          ids.map(
+        let ids2 = Array.isArray(project.imports) ? project.imports : [], jobs = await Promise.all(
+          ids2.map(
             (id) => view.data.imports.get(id) ? Promise.resolve(view.data.imports.get(id)) : view.data.imports.load(id).catch(() => null)
           )
         ), secrets = [
@@ -17847,11 +18055,11 @@ ${mainLines}`,
             ...jobs.filter(Boolean).flatMap((j) => importSecretNames(j.index) || []),
             ...projectSecretNames(project) || []
           ])
-        ], save4 = (list2) => {
+        ], save5 = (list3) => {
           let p = view.data.project(pid);
-          if (!p || !list2.length) return 0;
+          if (!p || !list3.length) return 0;
           let now = p.clue.labels || {}, add = {};
-          for (let x of list2) {
+          for (let x of list3) {
             let cur = now[x.code], base = x.base;
             (!cur || (base ? cur.label === base.label && cur.criterion === base.criterion : cur.sig !== x.sig || cur.src === "gen")) && (add[x.code] = { label: x.label, criterion: x.criterion, sig: x.sig, src: x.src });
           }
@@ -17863,12 +18071,12 @@ ${mainLines}`,
           let r = parseFactLabels(
             await ask(view, "outline", factLabelMessages(batch.map((x) => x.ctx), { secrets })),
             batch.map((x) => x.code)
-          ), list2 = [];
+          ), list3 = [];
           for (let x of batch) {
             let v = r.items.get(x.code);
-            v && v.label && (fresh.set(x.code, v), list2.push({ code: x.code, label: v.label, criterion: v.criterion, sig: x.sig, src: "gen" }));
+            v && v.label && (fresh.set(x.code, v), list3.push({ code: x.code, label: v.label, criterion: v.criterion, sig: x.sig, src: "gen" }));
           }
-          save4(list2);
+          save5(list3);
         });
         await runLabelPool(genTasks, (e) => errors.push(e));
         let toReview = [
@@ -17891,12 +18099,12 @@ ${mainLines}`,
             let items = batch.map((b) => rvItems.get(b)), map = parseFactLabelReview(
               await ask(view, "outline", factLabelReviewMessages(items)),
               items.map((x) => x.code)
-            ), list2 = [];
+            ), list3 = [];
             for (let b of batch) {
               let o = reviewOutcome(map.get(b.code), b);
-              o.ok && list2.push({ code: b.code, label: o.label, criterion: o.criterion, sig: ctxOf.get(b.code).sig, base: b, src: "ai" });
+              o.ok && list3.push({ code: b.code, label: o.label, criterion: o.criterion, sig: ctxOf.get(b.code).sig, base: b, src: "ai" });
             }
-            state.done += save4(list2);
+            state.done += save5(list3);
           }
         );
         await runLabelPool(rvTasks, (e) => errors.push(e));
@@ -17926,13 +18134,13 @@ ${mainLines}`,
     await Promise.all(Array.from({ length: Math.min(LABEL_CONCURRENCY, tasks.length) }, worker));
   }
   function labelsPendingHtml(project, c) {
-    let have = c && c.snap.facts || /* @__PURE__ */ new Map(), folded = c && c.snap.foldBusy || /* @__PURE__ */ new Set(), todo = labelsToPrepare(project.outline.volumes, project.clue.labels).filter((x) => !have.has(x.code) && !folded.has(x.code)), fresh = todo.filter((x) => !x.review).length, review = todo.length - fresh, lineOf = factLineOf(project.outline.volumes), lines3 = [...new Set(todo.map((x) => lineOf(x.code)).filter(Boolean))], who = lines3.length ? `${lines3.slice(0, 5).join("、")}${lines3.length > 5 ? ` 等${lines3.length}条线` : ""}：` : "", text3 = `${who}${[fresh && `${fresh}条线索的标签未准备`, review && `${review}条已生成、尚未检查是否透露答案`].filter(Boolean).join("，")}`, busy = labelJob ? labelProgress ? `正在准备${labelProgress.done} / ${labelProgress.total}` : "正在准备…" : "立即准备";
-    return todo.length ? `<div class="pi-row is-todo pi-labels-todo"><p class="pi-hint is-warn" title="${esc(todo.map((x) => x.code).join("、"))}">${text3}。未准备好的线开始后无法补表格行。</p><button type="button" class="pi-btn is-sm" data-act="clue-labels"${labelJob ? " disabled" : ""}>${busy}</button></div>` : "";
+    let have = c && c.snap.facts || /* @__PURE__ */ new Map(), folded = c && c.snap.foldBusy || /* @__PURE__ */ new Set(), todo = labelsToPrepare(project.outline.volumes, project.clue.labels).filter((x) => !have.has(x.code) && !folded.has(x.code)), fresh = todo.filter((x) => !x.review).length, review = todo.length - fresh, lineOf = factLineOf(project.outline.volumes), lines3 = [...new Set(todo.map((x) => lineOf(x.code)).filter(Boolean))], who = lines3.length ? `${lines3.slice(0, 5).join("、")}${lines3.length > 5 ? ` 等${lines3.length}条线` : ""}：` : "", text6 = `${who}${[fresh && `${fresh}条线索的标签未准备`, review && `${review}条已生成、尚未检查是否透露答案`].filter(Boolean).join("，")}`, busy = labelJob ? labelProgress ? `正在准备${labelProgress.done} / ${labelProgress.total}` : "正在准备…" : "立即准备";
+    return todo.length ? `<div class="pi-row is-todo pi-labels-todo"><p class="pi-hint is-warn" title="${esc(todo.map((x) => x.code).join("、"))}">${text6}。未准备好的线开始后无法补表格行。</p><button type="button" class="pi-btn is-sm" data-act="clue-labels"${labelJob ? " disabled" : ""}>${busy}</button></div>` : "";
   }
   function unofferedHtml(c, project) {
     return (c.unoffered || []).map((x) => {
-      let labels = project && isPlainObject(project.clue.labels) ? project.clue.labels : {}, text3 = labels[x.id] && labels[x.id].label || clueText2(x.text) || factName(x.id) || "一条线索", short2 = text3.length > 40 ? `${text3.slice(0, 40)}…` : text3;
-      return x.revoked ? `<p class="pi-hint pi-unoffered">已作废（按未获得处理）：<span title="${esc(`${x.id} ${text3}`)}">${esc(short2)}</span> <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-restore" data-id="${esc(x.id)}" title="解除作废，恢复按表格判断；不恢复已清除的记录">解除作废</button></p>` : `<p class="pi-hint is-warn pi-unoffered">正文可能自行编造：<span title="${esc(`${x.id} ${text3}`)}">${esc(short2)}</span> <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-keep" data-id="${esc(x.id)}" title="视为已发生，剧情照常推进">保留</button><button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-void" data-id="${esc(x.id)}" title="视为未发生，表格改回未获得；以后查到了点「解除作废」">作废</button><span class="pi-unoffered-tip">保留：视为已发生；作废：视为未发生</span></p>`;
+      let labels = project && isPlainObject(project.clue.labels) ? project.clue.labels : {}, text6 = labels[x.id] && labels[x.id].label || clueText2(x.text) || factName(x.id) || "一条线索", short2 = text6.length > 40 ? `${text6.slice(0, 40)}…` : text6;
+      return x.revoked ? `<p class="pi-hint pi-unoffered">已作废（按未获得处理）：<span title="${esc(`${x.id} ${text6}`)}">${esc(short2)}</span> <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-restore" data-id="${esc(x.id)}" title="解除作废，恢复按表格判断；不恢复已清除的记录">解除作废</button></p>` : `<p class="pi-hint is-warn pi-unoffered">正文可能自行编造：<span title="${esc(`${x.id} ${text6}`)}">${esc(short2)}</span> <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-keep" data-id="${esc(x.id)}" title="视为已发生，剧情照常推进">保留</button><button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-void" data-id="${esc(x.id)}" title="视为未发生，表格改回未获得；以后查到了点「解除作废」">作废</button><span class="pi-unoffered-tip">保留：视为已发生；作废：视为未发生</span></p>`;
     }).join("");
   }
   var CLUE_STATUS_BADGE, FOCUS_SOURCE, BINDING_EXAMPLE, FACT_NAMES, startFace, clueActions, LINE_BADGE, LINE_TABS, FOLD_WHY, labelDrafts, draftKey, labelJob, voidAsked, LABEL_CONCURRENCY, labelProgress, init_clue_run = __esm({
@@ -17976,7 +18184,7 @@ knowledge:
 scene: {路径: 线索控制表/主线/当前场景, 离场值: 无}
 time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主线/当前时间]}
 `, FACT_NAMES = /* @__PURE__ */ new Map();
-      startFace = (text3) => text3 ? `${ICONS.spark}<span>${text3}</span>` : `${ICONS.check}<span>已全部填好</span>`;
+      startFace = (text6) => text6 ? `${ICONS.spark}<span>${text6}</span>` : `${ICONS.check}<span>已全部填好</span>`;
       clueActions = {
         ...choiceRunActions,
         async "clue-mode"(view, target) {
@@ -18458,15 +18666,15 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
         },
         // 场景编号对照：只含编号、入口、地点，供粘贴进线索控制表说明（官方填表只展开目标表）。
         async "clue-catalog"(view) {
-          let plan = prebuildPlan2(view.project().outline.volumes), text3 = plan.scenes.length ? [
+          let plan = prebuildPlan2(view.project().outline.volumes), text6 = plan.scenes.length ? [
             "【场景编号对照】（只用于对号；不表示已经开放或已经发生）",
             ...plan.scenes.map((s) => `- ${s.uid}：${[s.entry, s.place && `地点：${s.place}`].filter(Boolean).join("；")}`)
           ].join(`
 `) : "";
-          if (!text3) return toast("info", "大纲中无带入口的节点。");
+          if (!text6) return toast("info", "大纲中无带入口的节点。");
           await openDialog({
             title: "场景编号对照",
-            html: `<p class="pi-hint">复制下面的文字，粘贴到数据库「线索控制表」说明（note）的末尾。只包含入口和地点，不含发现。长主线建议只放当前几个阶段的节点。</p><textarea class="pi-ta is-mono is-tall" readonly>${esc(text3)}</textarea>`,
+            html: `<p class="pi-hint">复制下面的文字，粘贴到数据库「线索控制表」说明（note）的末尾。只包含入口和地点，不含发现。长主线建议只放当前几个阶段的节点。</p><textarea class="pi-ta is-mono is-tall" readonly>${esc(text6)}</textarea>`,
             actions: [{ label: "关闭", value: !0, primary: !0 }]
           });
         },
@@ -18546,13 +18754,44 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
+  // src/trpg/mod/run-card.js
+  function renderModRun(view, project) {
+    let mod = project.trpg.module, prog = view.runtime.progress(), st10 = modState(mod, prog), b = currentBeat(mod, st10), scene = moduleScene(mod, st10.scene) || (b && b.kind === "fixed" ? moduleScene(mod, b.scene) : null), n = clueCounts(mod, allGot(mod, st10, trpgCheckResults(chatMessages()))), i = beatIndex(mod, st10.beat), last = i >= mod.schedule.length - 1, clock = clockText3(b), row3 = (label, text6) => `<div class="pi-row"><b>${label}</b><span class="pi-meta pi-grow">${esc(text6)}</span></div>`;
+    return `<div class="pi-card"><h3>KP<span class="pi-spacer"></span>
+        <button type="button" class="pi-btn is-sm is-ghost" data-act="mod-prev"${i > 0 ? "" : " disabled"} title="回到上一幕：已获线索不变">回到上一幕</button>
+        <button type="button" class="pi-btn is-sm" data-act="mod-next"${last ? " disabled" : ""} title="手动推进到下一幕">下一幕</button></h3>
+        ${b ? row3("日程", `${clock}${b.kind === "free" ? `，剩余${st10.roundsLeft}个回合` : ""}`) : '<p class="pi-hint">这个模组没有日程，只有场景池，由KP按玩家行动主持。</p>'}
+        ${row3("当前场景", scene ? scene.name : "尚未确定")}
+        ${row3("已获线索", `${n.got}条${n.keyTotal ? `，关键线索${n.keyGot}/${n.keyTotal}` : ""}`)}
+        <p class="pi-hint">未获线索的内容不在这里显示，避免剧透。</p></div>`;
+  }
+  var save2, modActions, init_run_card = __esm({
+    "src/trpg/mod/run-card.js"() {
+      init_dom();
+      init_st();
+      init_trpg();
+      init_module();
+      init_run_state();
+      save2 = (view, next) => view.runtime.setProgress({ ...view.runtime.progress(), trpgMod: next }, "trpg-mod"), modActions = {
+        "mod-next"(view) {
+          let mod = view.project().trpg.module;
+          save2(view, advanceBeat(mod, modState(mod, view.runtime.progress()))), view.renderBody();
+        },
+        "mod-prev"(view) {
+          let mod = view.project().trpg.module;
+          save2(view, prevBeat(mod, modState(mod, view.runtime.progress()))), view.renderBody();
+        }
+      };
+    }
+  });
+
   // src/trpg/trpg-check-card.js
   function nudgeHtml(r) {
     return r.nudge === "norequest" ? `<span class="pi-ck-nudge"><span class="pi-hint is-warn">正文已有两轮未提出这项检定</span><button type="button" class="pi-btn is-sm" data-act="kp-remind" data-skill="${esc(r.skill)}" data-fact="${esc(r.fact)}">下轮提醒检定</button></span>` : r.nudge === "unconfirmed" ? `<span class="pi-ck-nudge"><span class="pi-hint is-warn">${r.status === "fail" && r.anyway ? "失败仍可获得线索，但尚未确认" : "判定已成功，线索尚未确认"}</span><button type="button" class="pi-btn is-sm" data-act="kp-verify">重新核实阶段</button><button type="button" class="pi-icon-btn" data-act="kp-fact-menu" data-fact="${esc(r.fact)}" title="更多" aria-label="更多">${ICONS.more}</button></span>` : "";
   }
   function rowHtml(r) {
-    let [cls, text3] = STATUS[r.status], meta2 = [r.node, r.roll].filter(Boolean), tail = [];
-    return r.status === "fail" && tail.push(r.kp ? `补救检定${r.kp.ok ? "成功" : "失败"}` : r.anyway ? "失败仍可获得线索" : "未获得线索"), r.clue && tail.push(CLUE[r.clue]), `<div class="pi-ck-row"><span class="pi-badge ${cls}">${text3}</span><span class="pi-ck-what">${esc(r.what)}${r.hidden ? '<span class="pi-meta">暗骰</span>' : ""}</span><span class="pi-meta pi-ck-meta">${esc(meta2.join(" · "))}</span>${r.label || tail.length ? `<span class="pi-meta pi-ck-tail">${esc([r.label ? `「${r.label}」` : "", ...tail].filter(Boolean).join("，"))}</span>` : ""}${nudgeHtml(r)}</div>`;
+    let [cls, text6] = STATUS[r.status], meta2 = [r.node, r.roll].filter(Boolean), tail = [];
+    return r.status === "fail" && tail.push(r.kp ? `补救检定${r.kp.ok ? "成功" : "失败"}` : r.anyway ? "失败仍可获得线索" : "未获得线索"), r.clue && tail.push(CLUE[r.clue]), `<div class="pi-ck-row"><span class="pi-badge ${cls}">${text6}</span><span class="pi-ck-what">${esc(r.what)}${r.hidden ? '<span class="pi-meta">暗骰</span>' : ""}</span><span class="pi-meta pi-ck-meta">${esc(meta2.join(" · "))}</span>${r.label || tail.length ? `<span class="pi-meta pi-ck-tail">${esc([r.label ? `「${r.label}」` : "", ...tail].filter(Boolean).join("，"))}</span>` : ""}${nudgeHtml(r)}</div>`;
   }
   function checkSection(project, c, raw) {
     let checks = trpgCheckResults(chatMessages()), labels = isPlainObject(project.clue.labels) ? project.clue.labels : {}, board = trpgCheckBoard({ state: c.state, snap: c.snap, prog: c.prog, checks, labels, messages: chatMessages(), raw });
@@ -18598,9 +18837,9 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     view.runtime.setProgress({ ...prog, trpgKp: { ...prog.trpgKp || {}, ...patch } }, "trpg-kp");
   }
   function stageLags(state) {
-    let list2 = [...state.stageStates.values()], out = [];
-    for (let i = 1; i < list2.length; i += 1) {
-      let p = list2[i - 1], n = list2[i];
+    let list3 = [...state.stageStates.values()], out = [];
+    for (let i = 1; i < list3.length; i += 1) {
+      let p = list3[i - 1], n = list3[i];
       p.unit.volIndex !== n.unit.volIndex || p.done || !p.requiredLeft.length || n.entered.v !== "true" || n.done || out.push({
         prev: splitStageKey(p.unit.stage.key).short,
         next: splitStageKey(n.unit.stage.key).short,
@@ -18623,7 +18862,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
   function lastCheckHtml(kp) {
     let log = Array.isArray(kp.log) ? kp.log : [], last = log[log.length - 1];
     if (!last) return "";
-    let row3 = (ok, text3, why) => `<p class="pi-hint"><span class="pi-badge ${ok ? "is-ok" : "is-warn"}">${ok ? "通过" : "没通过"}</span> ${esc(text3)}${why ? `：${esc(why)}` : ""}</p>`, items = [...last.facts.map((x) => row3(x.ok, x.label, x.check ? CHECK_WHY[x.check] : x.why)), ...last.conds.map((x) => row3(x.ok, x.text, x.why))];
+    let row3 = (ok, text6, why) => `<p class="pi-hint"><span class="pi-badge ${ok ? "is-ok" : "is-warn"}">${ok ? "通过" : "没通过"}</span> ${esc(text6)}${why ? `：${esc(why)}` : ""}</p>`, items = [...last.facts.map((x) => row3(x.ok, x.label, x.check ? CHECK_WHY[x.check] : x.why)), ...last.conds.map((x) => row3(x.ok, x.text, x.why))];
     return `<details class="pi-fold"><summary><b>上轮检测</b><span>${esc(kpSummary(last))}</span></summary>${items.join("") || '<p class="pi-hint">这一轮没有要判断的线索和条件。</p>'}${last.off ? `<p class="pi-hint is-warn">${esc(kpOffText(last.offKind))}</p>${last.offReason ? `<details class="pi-fold"><summary>查看原因（可能剧透）</summary><p class="pi-hint">${esc(last.offReason)}</p></details>` : ""}` : ""}</details>`;
   }
   function kpCard(view, project, c, d) {
@@ -18660,11 +18899,13 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
       init_trpg_kp_check();
       init_trpg_kp_verify_ui();
       init_trpg_check_card();
+      init_run_card();
       shown = null, npcImport = null, verifyFloors = 0;
       BADGE = { ok: ["is-ok", "顺利进行"], warn: ["is-warn", "小心探索"], loop: ["is-warn", "在打转"], bad: ["is-warn", "卡住了"] }, AI_LEVEL = { 顺利进行: "ok", 在打转: "loop", 卡住了: "bad" };
       CHECK_WHY = { roll: "判定未成功", text: "正文未写出" };
       kpActions = {
         ...steerActions,
+        ...modActions,
         async "kp-menu"(view) {
           let pick = await menuDialog({
             title: "KP",
@@ -18748,12 +18989,12 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
           view.renderBody();
         },
         async "kp-npc-igs"(view) {
-          let project = view.project(), fn = window.IGS && window.IGS.stats && window.IGS.stats.importNpcCocText, text3 = kpSectionText(project.setting && project.setting.text, "NPC与敌人数据");
-          if (typeof fn != "function" || !text3 || npcImport && npcImport.busy) return;
+          let project = view.project(), fn = window.IGS && window.IGS.stats && window.IGS.stats.importNpcCocText, text6 = kpSectionText(project.setting && project.setting.text, "NPC与敌人数据");
+          if (typeof fn != "function" || !text6 || npcImport && npcImport.busy) return;
           let mine = npcImport = { projectId: view.projectId, busy: !0, msg: "" };
           view.renderBody();
           try {
-            mine.msg = npcImportMessage(await fn(text3));
+            mine.msg = npcImportMessage(await fn(text6));
           } catch (error) {
             mine.msg = npcImportMessage({ ok: !1, reason: error && error.message || String(error) });
           }
@@ -18973,8 +19214,8 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
       let u = e.node.unit;
       byStage.set(u.id, [...byStage.get(u.id) || [], e]);
     }
-    for (let [id, list2] of byStage) {
-      let u = list2[0].node.unit, skipped = [...new Set(list2.flatMap((e) => e.skipped.map((s) => stageLabel(s.stage.key))))], items = clockItems(u.clue.enter), nodes = list2.filter((e) => e.node.uid), names2 = list2.map((e) => e.node.name || "一个节点"), main = items.length ? fixOf(volumes, "补充进入条件", { op: "fallback", items, nodes: nodes.map((e) => ({ uid: e.node.uid, field: e.locked ? "开放条件" : "完成条件" })) }) : null;
+    for (let [id, list3] of byStage) {
+      let u = list3[0].node.unit, skipped = [...new Set(list3.flatMap((e) => e.skipped.map((s) => stageLabel(s.stage.key))))], items = clockItems(u.clue.enter), nodes = list3.filter((e) => e.node.uid), names2 = list3.map((e) => e.node.name || "一个节点"), main = items.length ? fixOf(volumes, "补充进入条件", { op: "fallback", items, nodes: nodes.map((e) => ({ uid: e.node.uid, field: e.locked ? "开放条件" : "完成条件" })) }) : null;
       out.push({
         level: "error",
         kind: "skip-stuck",
@@ -18983,7 +19224,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
         stageId: id,
         nodeIds: nodes.map((e) => e.node.uid),
         text: `跨阶段受阻：${skipped.join("、")}被时间推过时，${stageLabel(u.stage.key)}的${names2.join("、")}无法开放或完成`,
-        plain: `若剧情因时间推进而跳过「${skipped.join("」「")}」，「${stageLabel(u.stage.key)}」的${quote(names2)}将${list2.some((e) => e.locked) ? "无法开放" : "无法完成"}：所需线索只在前面的阶段产出，而本阶段到达时间即会开始。`,
+        plain: `若剧情因时间推进而跳过「${skipped.join("」「")}」，「${stageLabel(u.stage.key)}」的${quote(names2)}将${list3.some((e) => e.locked) ? "无法开放" : "无法完成"}：所需线索只在前面的阶段产出，而本阶段到达时间即会开始。`,
         fix: items.length ? "可为其补充本阶段的进入条件，使到达时间后即可开放。" : "可为其增加其他开放途径。",
         ...main ? { quick: main } : {}
       });
@@ -19003,8 +19244,8 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     let m = /^([一二两三四五六七八九])?十([一二三四五六七八九])?$/.exec(s);
     return m ? (m[1] ? CN[m[1]] : 1) * 10 + (m[2] ? CN[m[2]] : 0) : null;
   }
-  function guessClock(text3) {
-    let m = /^(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上|夜里|夜晚|深夜)?\s*(\d{1,2}|[零〇一二两三四五六七八九十]{1,3})\s*(?:[:：]|点|时)\s*(半|整|\d{1,2}|[零〇一二三四五六七八九十]{1,3})?\s*分?\s*$/.exec(String(text3 || "").trim());
+  function guessClock(text6) {
+    let m = /^(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上|夜里|夜晚|深夜)?\s*(\d{1,2}|[零〇一二两三四五六七八九十]{1,3})\s*(?:[:：]|点|时)\s*(半|整|\d{1,2}|[零〇一二三四五六七八九十]{1,3})?\s*分?\s*$/.exec(String(text6 || "").trim());
     if (!m) return null;
     let h = cnInt(m[2]), mm = m[3] === "半" ? 30 : !m[3] || m[3] === "整" ? 0 : cnInt(m[3]);
     if (h == null || mm == null || h > 24 || mm > 59) return null;
@@ -19205,10 +19446,10 @@ ${parts.join(`
     let people = index && Array.isArray(index.人物) ? index.人物 : [], have = /* @__PURE__ */ new Set([...seen, ...existing.flatMap((l) => [l.name, ...l.keys || []])]), lines3 = [], names2 = [];
     for (let p of people) {
       if (!isPlainObject(p) || !p.名称 || isSecret(p)) continue;
-      let name = String(p.名称).trim(), text3 = profileText(p), keys = peopleKeys(p);
-      if (!text3 || !keys.length || have.has(name)) continue;
+      let name = String(p.名称).trim(), text6 = profileText(p), keys = peopleKeys(p);
+      if (!text6 || !keys.length || have.has(name)) continue;
       let line = newLine(name, PEOPLE_GROUP);
-      lines3.push({ ...line, keys, constant: !1, stages: [{ ...newStage("档案"), text: text3 }] }), names2.push(name), have.add(name);
+      lines3.push({ ...line, keys, constant: !1, stages: [{ ...newStage("档案"), text: text6 }] }), names2.push(name), have.add(name);
     }
     return { lines: lines3, names: names2 };
   }
@@ -19278,8 +19519,8 @@ ${parts.join(`
     splitLongText: () => splitLongText2,
     splitUnitReplies: () => splitUnitReplies2
   });
-  function splitLongText2(text3, { target = 8e3, overlap = 300 } = {}) {
-    let src = String(text3 || "").replace(/\r\n?/g, `
+  function splitLongText2(text6, { target = 8e3, overlap = 300 } = {}) {
+    let src = String(text6 || "").replace(/\r\n?/g, `
 `), lines3 = src.split(`
 `), heads = [];
     for (let i = 0, pos = 0; i < lines3.length; pos += lines3[i].length + 1, i++)
@@ -19349,7 +19590,7 @@ ${part.text}`
       }
     ];
   }
-  function fixImportIndexMessages2(text3, error) {
+  function fixImportIndexMessages2(text6, error) {
     return [
       {
         role: "system",
@@ -19359,11 +19600,11 @@ ${IMPORT_INDEX_FORMAT2}`
       },
       { role: "user", content: `【错误】${error}
 
-${text3}` }
+${text6}` }
     ];
   }
-  function salvageImportIndex2(text3) {
-    let lines3 = String(text3 || "").replace(/\r\n?/g, `
+  function salvageImportIndex2(text6) {
+    let lines3 = String(text6 || "").replace(/\r\n?/g, `
 `).split(`
 `), secs = [], cur = null;
     for (let line of lines3) {
@@ -19391,21 +19632,21 @@ ${s.body.join(`
         keep.push(`${s.key}：${plain([s.head, ...s.body])}`);
         continue;
       }
-      let body = dedent(s.body.filter((l) => l.trim() && !/^\s*#/.test(l))), items = [], list2 = [];
+      let body = dedent(s.body.filter((l) => l.trim() && !/^\s*#/.test(l))), items = [], list3 = [];
       for (let l of body) /^- /.test(l) || !items.length ? items.push([l]) : items[items.length - 1].push(l);
       for (let it of items) {
         try {
           let v = parseYaml(it.join(`
 `));
           if (Array.isArray(v)) {
-            list2.push(...v);
+            list3.push(...v);
             continue;
           }
         } catch {
         }
         lost++, keep.push(`${s.key}（格式有误，原样保留）：${plain(it)}`);
       }
-      value[s.key] = list2;
+      value[s.key] = list3;
     }
     return keep.length && (value.作者资料 = [].concat(value.作者资料 == null ? [] : value.作者资料, keep)), { value: secs.length ? value : null, lost };
   }
@@ -19419,16 +19660,16 @@ ${s.body.join(`
       )
     };
   }
-  function mergeImportIndex2(list2) {
+  function mergeImportIndex2(list3) {
     let out = { 梗概: [], 人物: [], 地点: [], 事实: [], 门槛: [], 并行: [], 作者资料: [], 待确认: [] }, people = /* @__PURE__ */ new Map(), byName = /* @__PURE__ */ new Map(), aliasOwner = /* @__PURE__ */ new Map(), places = /* @__PURE__ */ new Set(), facts = /* @__PURE__ */ new Map();
-    for (let [k, idx] of (list2 || []).entries()) {
+    for (let [k, idx] of (list3 || []).entries()) {
       if (!isPlainObject(idx)) continue;
       let joinText2 = (v) => Array.isArray(v) ? v.map((x) => clueText(typeof x == "string" ? x : JSON.stringify(x))).filter(Boolean).join(`
 `) : clueText(v);
       idx.梗概 && out.梗概.push(`第${k + 1}段：${joinText2(idx.梗概)}`);
       for (let p of Array.isArray(idx.人物) ? idx.人物 : []) {
         if (!isPlainObject(p) || !p.名称) continue;
-        let name = String(p.名称), aliases = (Array.isArray(p.别名) ? p.别名 : []).map(String), same2 = [].concat(p.同一人 || []).map(String), hit = people.get(name) || [...same2, ...aliases].map((n) => byName.get(n)).find(Boolean);
+        let name = String(p.名称), aliases = (Array.isArray(p.别名) ? p.别名 : []).map(String), same3 = [].concat(p.同一人 || []).map(String), hit = people.get(name) || [...same3, ...aliases].map((n) => byName.get(n)).find(Boolean);
         if (hit) {
           for (let [f, v] of Object.entries(p))
             f === "名称" || f === "同一人" || (PROFILE_KEYS.includes(f) ? hit[f] = mergeProfileField(f, hit[f], v) : hit[f] == null || hit[f] === "" ? hit[f] = v : f === "别名" && (hit.别名 = [.../* @__PURE__ */ new Set([...hit.别名 || [], ...v || []])]));
@@ -19608,8 +19849,8 @@ ${talk}`
       }
     ];
   }
-  function splitUnitReplies2(text3, units = []) {
-    let out = {}, t = String(text3 || ""), re = /【单位：([^】\s]+)】[^\n]*\n[\s\S]*?```(?:yaml)?\s*\n([\s\S]*?)```/g, m;
+  function splitUnitReplies2(text6, units = []) {
+    let out = {}, t = String(text6 || ""), re = /【单位：([^】\s]+)】[^\n]*\n[\s\S]*?```(?:yaml)?\s*\n([\s\S]*?)```/g, m;
     for (; m = re.exec(t); ) m[1] in out || (out[m[1]] = m[2]);
     if (!units.length) return out;
     let blocks = [...t.matchAll(/```(?:yaml)?\s*\n([\s\S]*?)```/g)].map((x) => x[1]).filter((b) => !Object.values(out).includes(b));
@@ -19621,16 +19862,16 @@ ${talk}`
     }
     return out;
   }
-  function keepReasons2(text3) {
-    let t = String(text3 || ""), out = {};
+  function keepReasons2(text6) {
+    let t = String(text6 || ""), out = {};
     for (let m of t.matchAll(/【单位：([^】\s]+)】/g)) {
       let p = m.index, prev = t.lastIndexOf("```", p - 1), from = prev < 0 ? 0 : prev + 3, next = t.indexOf("```", p), win = t.slice(from, next < 0 ? t.length : next), r = /保持原样[:：]\s*([^\n]+)/.exec(win);
       r && !(m[1] in out) && (out[m[1]] = r[1].replace(/【单位：[^】]*】/g, "").trim());
     }
     return out;
   }
-  function parseUnitReply2(key, text3, want, oldNodes = 0) {
-    let v = parseYaml(text3);
+  function parseUnitReply2(key, text6, want, oldNodes = 0) {
+    let v = parseYaml(text6);
     if (!isPlainObject(v)) throw new Error("格式不对：应该是「名字: 内容」");
     if (String(key).endsWith("/line"))
       return { line: isPlainObject(v[VOLUME_LINE_KEY]) ? v[VOLUME_LINE_KEY] : Object.values(v).map((x) => isPlainObject(x) && x[VOLUME_LINE_KEY]).find(isPlainObject) || v };
@@ -19649,18 +19890,18 @@ ${talk}`
     return { stage: { key: pick[0], data: nodeMapsToLists(pick[1]) } };
   }
   function sourceExcerpt2(src, from, to, max = 2400) {
-    let text3 = String(src || "").slice(Math.max(0, from || 0), Math.min(String(src || "").length, to || 0));
-    if (text3.length <= max) return text3;
-    let parts = text3.split(/\n(?=#{2,4}\s)/), head = parts[0], keyed = parts.slice(1).filter((p) => SOURCE_KEYS2.test(p.split(`
+    let text6 = String(src || "").slice(Math.max(0, from || 0), Math.min(String(src || "").length, to || 0));
+    if (text6.length <= max) return text6;
+    let parts = text6.split(/\n(?=#{2,4}\s)/), head = parts[0], keyed = parts.slice(1).filter((p) => SOURCE_KEYS2.test(p.split(`
 `)[0]) || SOURCE_KEYS2.test(p.slice(0, 200))), out = [], room = max;
     for (let p of keyed) p.length <= room && (out.push(p), room -= p.length + 1);
     return [head.slice(0, Math.max(0, Math.min(head.length, room))), ...out].filter(Boolean).join(`
 …
 `);
   }
-  function mergeSameIssues2(list2) {
+  function mergeSameIssues2(list3) {
     let out = [], groups = /* @__PURE__ */ new Map();
-    for (let x of list2 || []) {
+    for (let x of list3 || []) {
       let k = x.same && x.level === "error" ? `${x.same.key}|${x.same.stage}` : "";
       if (!k) {
         out.push(x);
@@ -19791,14 +20032,14 @@ ${add}` : add;
           bare(s, x.text).includes(s) && hits.set(`${x.layer}|${s}`, [...hits.get(`${x.layer}|${s}`) || [], x]);
     for (let [k, all] of hits)
       for (let w of [...new Set(all.map((x) => x.stageId))].map((id) => all.filter((x) => x.stageId === id))) {
-        let [layer, s] = k.split("|"), list2 = [...new Set(w.map((x) => x.where))].join("、");
+        let [layer, s] = k.split("|"), list3 = [...new Set(w.map((x) => x.where))].join("、");
         layer === "reveal" ? out.push({
           level: "warn",
           kind: "secret-reveal",
           name: s,
           stageId: w[0].stageId,
           spots: w.map(spotOf2),
-          text: `保密的名字「${s}」写在「可能的发现」里（${list2}）：玩家到场时正文就会拿到它（标明尚未发生）。确认这是这个节点当场就能揭示的；不是的话移到作者备注的 <仅作者> 里`,
+          text: `保密的名字「${s}」写在「可能的发现」里（${list3}）：玩家到场时正文就会拿到它（标明尚未发生）。确认这是这个节点当场就能揭示的；不是的话移到作者备注的 <仅作者> 里`,
           plain: `${[...new Set(w.map((x) => `「${x.where}」`))].join("、")}查到时会揭晓「${s}」。`,
           fix: "如果这里就是揭晓这个名字的地方，不用改；如果不是，把名字换成身份称呼，比如「店主」「那名技术员」。"
         }) : out.push({
@@ -19807,7 +20048,7 @@ ${add}` : add;
           name: s,
           stageId: w[0].stageId,
           spots: w.map(spotOf2),
-          text: `保密的名字「${s}」出现在${IMPORT_LAYER_TEXT2[layer]}里（${list2}）；只能写在揭示它的那个发现的「内容」或作者备注的 <仅作者> 里`,
+          text: `保密的名字「${s}」出现在${IMPORT_LAYER_TEXT2[layer]}里（${list3}）；只能写在揭示它的那个发现的「内容」或作者备注的 <仅作者> 里`,
           plain: layer === "fill" ? `${placeText2(w)}写了「${s}」：填表的模型会看到这个名字，可能提前把它记进表格。` : `${placeText2(w)}写了「${s}」：正文每一轮都会看到这个名字，玩家还没查到就泄露了。`,
           fix: `把「${s}」换成不点名的身份称呼，比如「店主」「那名技术员」。名字只留在揭晓它的那条发现的内容里。`
         });
@@ -19885,10 +20126,10 @@ ${add}` : add;
     };
   }
   function projectClueIssues2(volumes, { secrets = null, knownFacts = [], claimedFacts = [] } = {}) {
-    let out = [], units = flattenUnits(volumes || []), marks = units.flatMap((u) => [stageLabel(u.stage.key), u.stage.key, ...stageNodes(u.stage.data).map((n) => nodeUid2(n.item)).filter(Boolean)].map((t) => [t, u.stage.id])).sort((a, b) => b[0].length - a[0].length), hint = (text3) => (marks.find(([t]) => t && text3.includes(t)) || [])[1] || "";
+    let out = [], units = flattenUnits(volumes || []), marks = units.flatMap((u) => [stageLabel(u.stage.key), u.stage.key, ...stageNodes(u.stage.data).map((n) => nodeUid2(n.item)).filter(Boolean)].map((t) => [t, u.stage.id])).sort((a, b) => b[0].length - a[0].length), hint = (text6) => (marks.find(([t]) => t && text6.includes(t)) || [])[1] || "";
     for (let t of compileClue(volumes || []).errors) out.push({ level: "error", kind: "compile", text: t, plain: t, stageId: hint(t) });
-    let list2 = checkClueDraft(volumes || [], [], { obtainedFacts: knownFacts, claimedFacts }).filter((t) => !/^这些(主线|剧情)节点没有/.test(t));
-    for (let t of list2)
+    let list3 = checkClueDraft(volumes || [], [], { obtainedFacts: knownFacts, claimedFacts }).filter((t) => !/^这些(主线|剧情)节点没有/.test(t));
+    for (let t of list3)
       out.some((x) => x.text === t) || out.push({
         level: /没有任何节点产出|不存在的节点|不存在的线|会一直开不了|编号和已有的线重复/.test(t) ? "error" : "warn",
         kind: "struct",
@@ -19940,13 +20181,13 @@ ${add}` : add;
 `);
   }
   function mergeImportParts2(vols, { rewrite = !1 } = {}) {
-    let stages = [], conflicts = [], seen = /* @__PURE__ */ new Set(), skipped = 0, asList = (x) => Array.isArray(x) ? x : isPlainObject(x) ? [x] : [], same2 = (a, b) => JSON.stringify(a) === JSON.stringify(b), empty2 = (v) => v == null || v === "" || Array.isArray(v) && !v.length, mergeFields = (into, from, skip, where) => {
+    let stages = [], conflicts = [], seen = /* @__PURE__ */ new Set(), skipped = 0, asList = (x) => Array.isArray(x) ? x : isPlainObject(x) ? [x] : [], same3 = (a, b) => JSON.stringify(a) === JSON.stringify(b), empty2 = (v) => v == null || v === "" || Array.isArray(v) && !v.length, mergeFields = (into, from, skip, where) => {
       for (let [k, v] of Object.entries(from))
-        skip.includes(k) || empty2(v) || (empty2(into[k]) ? into[k] = v : same2(into[k], v) || (rewrite ? skipped++ : conflicts.push({ ...where, field: k, kept: into[k], other: v })));
+        skip.includes(k) || empty2(v) || (empty2(into[k]) ? into[k] = v : same3(into[k], v) || (rewrite ? skipped++ : conflicts.push({ ...where, field: k, kept: into[k], other: v })));
     }, mergeNode = (a, b, where) => {
       let finds = asList(a.发现);
       for (let d of asList(b.发现)) {
-        let f = isPlainObject(d) ? d.事实 : "", k = f ? finds.findIndex((x) => isPlainObject(x) && x.事实 === f) : finds.findIndex((x) => same2(x, d));
+        let f = isPlainObject(d) ? d.事实 : "", k = f ? finds.findIndex((x) => isPlainObject(x) && x.事实 === f) : finds.findIndex((x) => same3(x, d));
         k < 0 ? finds.push(d) : isPlainObject(d) && isPlainObject(finds[k]) && mergeFields(finds[k], d, ["事实"], { ...where, field: `发现 ${f}` });
       }
       return finds.length && (a.发现 = finds), mergeFields(a, b, ["id", "发现"], where), a;
@@ -19981,8 +20222,8 @@ ${add}` : add;
         isPlainObject(st10.data) && isPlainObject(hit.data) && mergeFields(hit.data, st10.data, nodeKeys, where);
         for (let { field: field3 } of NODE_FIELDS)
           for (let n of asList(st10.data && st10.data[field3])) {
-            let list2 = Array.isArray(hit.data[field3]) ? hit.data[field3] : hit.data[field3] = asList(hit.data[field3]), k = list2.findIndex((x) => isPlainObject(x) && isPlainObject(n) && x.id && x.id === n.id);
-            k >= 0 ? mergeNode(list2[k], n, { ...where, node: n.id }) : (list2.push(n), isPlainObject(n) && n.id && seen.add(n.id));
+            let list3 = Array.isArray(hit.data[field3]) ? hit.data[field3] : hit.data[field3] = asList(hit.data[field3]), k = list3.findIndex((x) => isPlainObject(x) && isPlainObject(n) && x.id && x.id === n.id);
+            k >= 0 ? mergeNode(list3[k], n, { ...where, node: n.id }) : (list3.push(n), isPlainObject(n) && n.id && seen.add(n.id));
           }
       }
     let lineIds = [...new Set((vols || []).map((v) => isPlainObject(v.line) ? String(v.line.编号 || "").trim() : "").filter(Boolean))];
@@ -20013,9 +20254,9 @@ ${IMPORT_LINE_INDEX2}
       base[1]
     ];
   }
-  function mergeLineIdentity2(list2) {
+  function mergeLineIdentity2(list3) {
     let here = (l) => !(l.本段有经过 === !1 || l.本段有经过 === "false" || l.本段有经过 === "否"), out = [], byId = /* @__PURE__ */ new Map(), byNo = /* @__PURE__ */ new Map(), notes = [];
-    for (let [k, idx] of (list2 || []).entries())
+    for (let [k, idx] of (list3 || []).entries())
       for (let l of isPlainObject(idx) && Array.isArray(idx.支线) ? idx.支线 : []) {
         if (!isPlainObject(l) || !l.编号) continue;
         let id = String(l.编号).trim(), hit = byId.get(id), no = String(l.文档里的序号 ?? "").trim();
@@ -20028,7 +20269,7 @@ ${IMPORT_LINE_INDEX2}
         out.push(entry), byId.set(id, entry), no && byNo.has(no) && byNo.get(no) !== id ? notes.push(`文档里第${no}条支线被编了两个编号（${byNo.get(no)}、${id}），请确认是不是同一条`) : no && byNo.set(no, id);
       }
     for (let l of out)
-      l.parts.length || (l.parts = (list2 || []).map(
+      l.parts.length || (l.parts = (list3 || []).map(
         (idx, k) => isPlainObject(idx) && Array.isArray(idx.支线) && idx.支线.some((x) => isPlainObject(x) && String(x.编号 || "").trim() === l.编号) ? k : -1
       ).filter((k) => k >= 0));
     return { lines: out, notes };
@@ -20055,7 +20296,7 @@ ${IMPORT_LINE_INDEX2}
     needs = "",
     done = ""
   }) {
-    let base = importDraftMessages2({ part, index, prevTail, mode: "clue", needs, done }), sys = `${base[0].content}
+    let base = importDraftMessages2({ part, index, prevTail, mode: "clue", needs, done }), sys2 = `${base[0].content}
 ${CLUE_LINE_RULES.join(`
 `)}
 · 上面说的「只引用有节点产出的事实编号」，线的开启条件例外：它里面的事实可以不需要节点产出。
@@ -20071,7 +20312,7 @@ ${CLUE_LINE_RULES.join(`
 · 这一次**只写** ${only.join("、")} 这几条（本段里别的支线另外再写），每一条都要写。` : ""}`, mine = (lines3 || []).filter((l) => only.includes(l.编号)), said = (l) => [clueText(l.开启条件原文), clueText(l.关系)].filter(Boolean).join("；"), gate = mine.length ? `【这一次要写的线：文档对开启的说法】
 ${mine.map((l) => `- ${l.编号}：${said(l) || "（文档没写）"}`).join(`
 `)}
-照这里写开启条件：说法是「独立」或没写的，不写开启条件、不写开启时段，也不要加主线的条件；写了「在 N 之后」的，只等文档第 N 条对应的那条线；别的说法照原意写，写不准就人工。` : "", user = [
+照这里写开启条件：说法是「独立」或没写的，不写开启条件、不写开启时段，也不要加主线的条件；写了「在 N 之后」的，只等文档第 N 条对应的那条线；别的说法照原意写，写不准就人工。` : "", user2 = [
       `【线身份表（整份文档统一的支线编号，只能用这些）】
 ${importLineTable2(lines3)}`,
       mainLines && `【项目里已有的主线（只有文档明确提到主线时才引用）】
@@ -20083,8 +20324,8 @@ ${mainLines}`,
 
 `);
     return [
-      { role: "system", content: sys },
-      { role: "user", content: user }
+      { role: "system", content: sys2 },
+      { role: "user", content: user2 }
     ];
   }
   function importLineDuplicates2(vols) {
@@ -20135,7 +20376,7 @@ ${mainLines}`,
     for (let id of mine) {
       let stuck = [...reach.stuckStages, ...reach.stuckNodes].filter((x) => x.line === id);
       if (!stuck.length) continue;
-      let hard = stuck.filter((x) => !x.unknown), soft = stuck.filter((x) => x.unknown), say2 = (list2) => list2.slice(0, 4).map((x) => `${x.stage}${x.node ? `·${x.node}` : ""}（${x.why}）`).join("；");
+      let hard = stuck.filter((x) => !x.unknown), soft = stuck.filter((x) => x.unknown), say2 = (list3) => list3.slice(0, 4).map((x) => `${x.stage}${x.node ? `·${x.node}` : ""}（${x.why}）`).join("；");
       hard = hard.filter((x) => !/线 [A-Za-z]+\d+ (未触发|可开启)/.test(x.why)), hard.length && add(id, {
         level: "error",
         text: `这条线走不通：${say2(hard)}。常见原因是阶段的进入条件要等本阶段自己才能查到的线索，写意见让AI改`
@@ -20155,12 +20396,12 @@ ${mainLines}`,
     }
     let out = [];
     for (let key of order) {
-      let list2 = groups.get(key), merged = mergeImportParts2(list2, { rewrite: !0 }), line = {}, skippedHead = 0;
-      for (let v of list2)
+      let list3 = groups.get(key), merged = mergeImportParts2(list3, { rewrite: !0 }), line = {}, skippedHead = 0;
+      for (let v of list3)
         if (isPlainObject(v.line))
           for (let [k, val] of Object.entries(v.line))
             line[k] == null || line[k] === "" ? line[k] = val : JSON.stringify(line[k]) !== JSON.stringify(val) && skippedHead++;
-      merged.skipped + skippedHead && !key.startsWith("?") && conflicts.push({ line: key, rewrite: merged.skipped + skippedHead }), conflicts.push(...merged.conflicts.filter((c) => !c.lines)), key.startsWith("?") && conflicts.push({ stage: volumeLabel(list2[0].key), field: "线", kept: "（没写）", other: "", noLine: !0 }), merged[0] && out.push({ ...merged[0], ...Object.keys(line).length ? { line } : {} });
+      merged.skipped + skippedHead && !key.startsWith("?") && conflicts.push({ line: key, rewrite: merged.skipped + skippedHead }), conflicts.push(...merged.conflicts.filter((c) => !c.lines)), key.startsWith("?") && conflicts.push({ stage: volumeLabel(list3[0].key), field: "线", kept: "（没写）", other: "", noLine: !0 }), merged[0] && out.push({ ...merged[0], ...Object.keys(line).length ? { line } : {} });
     }
     return Object.defineProperty(out, "conflicts", { value: conflicts, enumerable: !1 });
   }
@@ -20198,12 +20439,12 @@ ${mainLines}`,
   function inventedOpenIssue2(vol, ident, mains = []) {
     let line = isPlainObject(vol.line) ? vol.line : {}, id = String(line.编号 || "").trim(), me = (ident || []).find((l) => l.编号 === id), cond = line.开启条件, win = isPlainObject(line.开启时段) && String(line.开启时段.主线 || "").trim() ? line.开启时段 : null, hasCond = !(cond == null || cond === "" || isPlainObject(cond) && !Object.keys(cond).length);
     if (!me || !hasCond && !win) return null;
-    let rel = clueText(me.关系), raw = clueText(me.开启条件原文), text3 = `${rel} ${raw}`.trim(), said = text3 || "没写开启前提", esc2 = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), mentions = (rid) => {
+    let rel = clueText(me.关系), raw = clueText(me.开启条件原文), text6 = `${rel} ${raw}`.trim(), said = text6 || "没写开启前提", esc2 = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), mentions = (rid) => {
       let t = (ident || []).find((l) => l.编号 === rid), m = (mains || []).find((l) => l.id === rid), no = t ? String(t.文档里的序号 ?? "").trim() : "";
       return [rid, no, t && clueText(t.名称), m && m.name].filter(Boolean).some(
-        (w) => w === no ? new RegExp(`(^|[^0-9])${esc2(w)}(?![0-9])`).test(text3) && !new RegExp(`与\\s*${esc2(w)}\\s*独立`).test(text3) : text3.includes(w)
+        (w) => w === no ? new RegExp(`(^|[^0-9])${esc2(w)}(?![0-9])`).test(text6) && !new RegExp(`与\\s*${esc2(w)}\\s*独立`).test(text6) : text6.includes(w)
       );
-    }, otherIds = (ident || []).filter((l) => l.编号 !== id), refsAny = otherIds.some((l) => mentions(l.编号)) || (mains || []).some((m) => mentions(m.id)), free = !!text3 && LINE_FREE_WORDS2.test(text3) && !refsAny, stance = free ? "free" : text3 ? "stated" : "silent", atoms = [], errs = [], parsed = hasCond ? parseCondition(cond, errs) : null, walk = (c) => c && (c.kind === "group" ? c.items.forEach(walk) : atoms.push(c));
+    }, otherIds = (ident || []).filter((l) => l.编号 !== id), refsAny = otherIds.some((l) => mentions(l.编号)) || (mains || []).some((m) => mentions(m.id)), free = !!text6 && LINE_FREE_WORDS2.test(text6) && !refsAny, stance = free ? "free" : text6 ? "stated" : "silent", atoms = [], errs = [], parsed = hasCond ? parseCondition(cond, errs) : null, walk = (c) => c && (c.kind === "group" ? c.items.forEach(walk) : atoms.push(c));
     walk(parsed);
     let lineAtoms = atoms.filter((a) => a.kind === "line"), unbacked = lineAtoms.filter((a) => !mentions(a.line)).map((a) => a.line), others = atoms.filter((a) => a.kind !== "line"), problems2 = [];
     return unbacked.length && problems2.push(`要等${unbacked.join("、")}，但文档没提到${unbacked.length > 1 ? "它们" : "它"}`), stance === "free" && others.length && problems2.push(`多了${others.map((a) => a.raw || a.kind).join("、")}`), stance !== "free" && lineAtoms.length > unbacked.length && others.length && problems2.push(`除了等线，还多了${others.map((a) => a.raw || a.kind).join("、")}，请核对原文有没有这一项`), stance === "free" && win && problems2.push(`加了开启时段（${String(win.主线).trim()}）`), stance === "stated" && !lineAtoms.length && others.length && problems2.push(`是${others.map((a) => a.raw || a.kind).join("、")}，请核对原文是不是这个意思`), problems2.length ? {
@@ -20450,7 +20691,7 @@ SQL示例: UPDATE clue_knowledge SET way = '被告知', credibility = '未核实
     return [ctrl, facts, know];
   }
   function findGlobalTable2(sheets) {
-    let list2 = (sheets || []).filter((s) => s && s.name), head = (s) => clueTplHeader2(s), byName = GLOBAL_TABLE_NAMES2.map((n) => list2.find((s) => String(s.name).trim() === n)).find(Boolean), sheet = byName || list2.find((s) => /全局/.test(String(s.name)) && GLOBAL_TIME_COLS2.some((c) => head(s).includes(c)));
+    let list3 = (sheets || []).filter((s) => s && s.name), head = (s) => clueTplHeader2(s), byName = GLOBAL_TABLE_NAMES2.map((n) => list3.find((s) => String(s.name).trim() === n)).find(Boolean), sheet = byName || list3.find((s) => /全局/.test(String(s.name)) && GLOBAL_TIME_COLS2.some((c) => head(s).includes(c)));
     if (!sheet) return null;
     let h = head(sheet), rows2 = Array.isArray(sheet.content) ? sheet.content.slice(1).filter(Array.isArray) : [], seeds = Array.isArray(sheet.seedRows) ? sheet.seedRows.filter(Array.isArray) : [], first = (rows2[0] || seeds[0] || [])[1];
     return {
@@ -20480,16 +20721,16 @@ SQL示例: UPDATE clue_knowledge SET way = '被告知', credibility = '未核实
     }
     return out;
   }
-  function stripRuleBlock2(text3) {
-    let s = String(text3 || ""), i = s.indexOf(CLUE_TPL_MARK_BEGIN2);
+  function stripRuleBlock2(text6) {
+    let s = String(text6 || ""), i = s.indexOf(CLUE_TPL_MARK_BEGIN2);
     if (i < 0) return s;
     let j = s.indexOf(CLUE_TPL_MARK_END2, i);
     return (s.slice(0, i) + (j < 0 ? "" : s.slice(j + CLUE_TPL_MARK_END2.length))).replace(/\n{3,}/g, `
 
 `).replace(/\s+$/, "");
   }
-  function withRuleBlock2(text3, rules) {
-    let base = stripRuleBlock2(text3);
+  function withRuleBlock2(text6, rules) {
+    let base = stripRuleBlock2(text6);
     return `${base}${base ? `
 
 ` : ""}${CLUE_TPL_MARK_BEGIN2}
@@ -20637,12 +20878,12 @@ ${tail}` };
       for (let [field3, rep] of Object.entries(CLUE_TPL_REPLACE2[name] || {})) {
         let cur = String(sheet.sourceData[field3] || "");
         if (cur.includes(rep.to)) continue;
-        let official = rep.whole || rep.from, norm3 = (t) => t.replace(
+        let official = rep.whole || rep.from, norm4 = (t) => t.replace(
           /\r\n?/g,
           `
 `
         ).trim();
-        norm3(cur) === norm3(official) ? (sheet.sourceData[field3] = cur.replace(rep.from, rep.to), changes.push(`「${name}」的${field3 === "initNode" ? "初始化" : "新增"}规则：「${rep.from}」改为「${rep.to}」`)) : problems2.push(
+        norm4(cur) === norm4(official) ? (sheet.sourceData[field3] = cur.replace(rep.from, rep.to), changes.push(`「${name}」的${field3 === "initNode" ? "初始化" : "新增"}规则：「${rep.from}」改为「${rep.to}」`)) : problems2.push(
           `「${name}」的${field3 === "initNode" ? "初始化" : "新增"}规则和数据库默认不同，没有替换；请确认它不会按设定预写内容`
         );
       }
@@ -20764,8 +21005,8 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
     let mode2 = project.clue ? project.clue.mode : "outline", body = `<div class="pi-seg">${PLOT_MODES2.map((item) => `<button type="button" class="pi-seg-btn${item.value === mode2 ? " is-sel" : ""}" data-act="clue-mode" data-mode="${item.value}">${esc(item.label)}</button>`).join("")}</div>`;
     return inner ? `<div class="pi-run-sec"><div class="pi-run-sec-hd">推进方式</div>${body}</div>` : `<div class="pi-card"><h3>推进方式</h3>${body}</div>`;
   }
-  function bindingText2(list2) {
-    return stringifyYaml(list2).trim();
+  function bindingText2(list3) {
+    return stringifyYaml(list3).trim();
   }
   function bindingCard2(project, st72, tables = null, inner = !1) {
     let c = project.clue, b = c.bindings, open = st72.bindOpen, summary = [
@@ -20797,8 +21038,8 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
     let names2 = codes.map(factName2).filter(Boolean);
     return names2.length ? `${names2.slice(0, 3).join("、")}${codes.length > 3 ? `等${codes.length}条` : ""}` : `${codes.length}条线索`;
   }
-  function maskFacts2(text3) {
-    return [...FACT_NAMES2.keys()].sort((a, b) => b.length - a.length).reduce((t, k) => t.split(k).join(`「${FACT_NAMES2.get(k) || "一条线索"}」`), String(text3));
+  function maskFacts2(text6) {
+    return [...FACT_NAMES2.keys()].sort((a, b) => b.length - a.length).reduce((t, k) => t.split(k).join(`「${FACT_NAMES2.get(k) || "一条线索"}」`), String(text6));
   }
   function reasonList2(result2) {
     return result2 && result2.reasons && result2.reasons.length ? result2.reasons.slice(0, 4).map((r) => `<li>${esc(maskFacts2(r))}</li>`).join("") : "";
@@ -20830,11 +21071,11 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
     return l.id && (name = name.replace(/^卷[^\s]*\s+/, "")), l.id && !name.startsWith(l.id) ? `${l.id} ${name}` : name;
   }
   function lineSummary2(c) {
-    let list2 = c.state.lineStates || [], on = (k) => list2.filter((s) => s.line.kind === k && s.state === "进行中").length, sides = list2.filter((s) => s.line.kind === "side").length, limit = c.plan ? c.plan.slots.limit : 1;
+    let list3 = c.state.lineStates || [], on = (k) => list3.filter((s) => s.line.kind === k && s.state === "进行中").length, sides = list3.filter((s) => s.line.kind === "side").length, limit = c.plan ? c.plan.slots.limit : 1;
     return `主线${on("main")}条进行中${sides ? `；支线${on("side")} / ${limit}条` : ""}${c.prog.mainPaused ? "；主线已全部暂停" : ""}${c.prog.sidePaused ? "；支线已全部暂停" : ""}`;
   }
   function pauseMenu2(c) {
-    let list2 = c.state.lineStates || [], mains = list2.filter((s) => s.line.kind === "main").length, sides = list2.filter((s) => s.line.kind === "side").length;
+    let list3 = c.state.lineStates || [], mains = list3.filter((s) => s.line.kind === "main").length, sides = list3.filter((s) => s.line.kind === "side").length;
     return `<details class="pi-line-more pi-pause-menu"><summary class="pi-btn is-sm">暂停 ▾</summary><div class="pi-line-menu">
         <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-pause" data-value="1" title="去玩日常：所有线索内容都不注入，进度保留">暂停全部剧情</button>
         ${mains ? `<button type="button" class="pi-btn is-sm is-ghost" data-act="clue-pause-mains" data-value="${c.prog.mainPaused ? "" : "1"}" title="${c.prog.mainPaused ? "主线恢复注入；原来进行中的主线接着演" : "所有主线都不推进、不注入；支线照常"}">${c.prog.mainPaused ? "继续主线" : "只暂停主线"}</button>` : ""}
@@ -20853,6 +21094,7 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
           <label class="pi-check"><input type="checkbox" data-clue-linetoast${project.clue.lineToast !== !1 ? " checked" : ""}><span>剧情线自动开始时在顶端提示</span></label></div>`;
   }
   function renderClueRun2(view, project, st72) {
+    if (isModuleProject(project)) return renderModRun(view, project);
     let { runtime } = view, clue = runtime.clue, c = clue.compute(), d = clue.diagnose();
     if (!c) return modeCard2(project);
     FACT_NAMES2 = buildFactNames2(project, c);
@@ -20868,7 +21110,7 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
         ${setOpen ? `<div class="pi-rl-sec"><div class="pi-run-sec-hd">线索表格</div><div class="pi-tools is-c3"><button type="button" class="pi-btn is-sm" data-act="clue-prebuild" title="按模组补表格行：表已经建好、模组后来又加了线索时用，把缺的行补进关键事实表、知情表；已有的行不动">补全表格…</button><button type="button" class="pi-btn is-sm" data-act="clue-labels-edit" title="修改线索标签：修改关键事实表里已有线索的标签和登记口径">修改线索…</button><button type="button" class="pi-btn is-sm" data-act="clue-gen-template" title="生成线索模板：在当前聊天的表格上加入三张线索表（带上模组要用的行），并调整默认表的规则；先预览，确认后才写入">创建模板</button></div></div>
         <div class="pi-rl-sec"><div class="pi-run-sec-hd">推进</div><div class="pi-pace"><span class="pi-pace-label">推进速度</span><div class="pi-seg">${PACES.map((pace) => `<button type="button" class="pi-seg-btn${pace.value === runtime.progress().pace ? " is-sel" : ""}" data-act="pace" data-pace="${pace.value}">${pace.label}</button>`).join("")}</div></div>${lineOpts2(c, project)}</div>
         <div class="pi-rl-sec"><button type="button" class="pi-run-fold" data-act="run-fold" data-key="advOpen" aria-expanded="${advOpen}">${advOpen ? "▾" : "▸"}高级</button>${advOpen ? `${modeCard2(project, !0)}${bindingCard2(project, st72, c.snap.api ? c.snap.tables : null, !0)}` : ""}</div>
-        ${clueLogCard2(runtime, st72)}` : ""}</div>`, labelRow = (c.state.lineStates || []).length ? labelsPendingHtml2(project, c) : "", noDb = !c.snap.api, lack = noDb ? [] : problems2.filter((p) => /^缺少表「/.test(p)), lackRow = lack.length ? `<div class="pi-row is-todo"><p class="pi-hint is-warn">当前聊天还没有线索表（${esc(lack.map((p) => p.replace(/^缺少表/, "")).join("、"))}）。</p><button type="button" class="pi-btn is-sm is-primary" data-act="clue-gen-template">创建模板</button></div>` : "", rowBtn = (text3, act, label, tip = "", remake = !1) => `<div class="pi-row is-todo"><p class="pi-hint is-warn"${tip ? ` title="${esc(tip)}"` : ""}>${esc(text3)}</p><button type="button" class="pi-btn is-sm" data-act="${act}">${label}</button>${remake ? '<button type="button" class="pi-btn is-sm is-ghost" data-act="clue-gen-template" title="表格出了问题时用：按模组重新生成线索模板写入当前聊天，先预览，确认后才写入">重新创建模板</button>' : ""}</div>`, gapHit = !1, problemRows = problems2.filter((p) => !lack.includes(p)).map((p) => {
+        ${clueLogCard2(runtime, st72)}` : ""}</div>`, labelRow = (c.state.lineStates || []).length ? labelsPendingHtml2(project, c) : "", noDb = !c.snap.api, lack = noDb ? [] : problems2.filter((p) => /^缺少表「/.test(p)), lackRow = lack.length ? `<div class="pi-row is-todo"><p class="pi-hint is-warn">当前聊天还没有线索表（${esc(lack.map((p) => p.replace(/^缺少表/, "")).join("、"))}）。</p><button type="button" class="pi-btn is-sm is-primary" data-act="clue-gen-template">创建模板</button></div>` : "", rowBtn = (text6, act, label, tip = "", remake = !1) => `<div class="pi-row is-todo"><p class="pi-hint is-warn"${tip ? ` title="${esc(tip)}"` : ""}>${esc(text6)}</p><button type="button" class="pi-btn is-sm" data-act="${act}">${label}</button>${remake ? '<button type="button" class="pi-btn is-sm is-ghost" data-act="clue-gen-template" title="表格出了问题时用：按模组重新生成线索模板写入当前聊天，先预览，确认后才写入">重新创建模板</button>' : ""}</div>`, gapHit = !1, problemRows = problems2.filter((p) => !lack.includes(p)).map((p) => {
       let gap = /^事实表里没有这些编号的行：(.+?)（/.exec(p);
       return gap ? (gapHit = !0, rowBtn(`关键事实表里还没有这些线索的行：${factNamesText2(gap[1].split("、").filter(Boolean))}。`, "clue-prebuild", "补全表格", gap[1], !0)) : /^表「.*缺少.*列|已核实值|方式列/.test(p) ? rowBtn(p, "run-set-open", "打开表格绑定", "", !0) : `<p class="pi-hint is-warn">${esc(noDb && p === c.snap.problems[0] ? "没有检测到数据库插件（shujuku），当前无法注入。剧情线的进度不受影响，装好并开启数据库插件后接着用。" : p)}</p>`;
     }), newRow = "";
@@ -20931,23 +21173,23 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
   function mountFactRows2(view, root, facts, prefix, volumes, { gate = "", keep = !1 } = {}) {
     let box = root.querySelector(`[data-fr="${prefix}"]`);
     if (!box) return;
-    let project = view.project(), ids = project && Array.isArray(project.imports) ? project.imports : [], secrets = [], secretsNote = "", ctx2 = new Map(
+    let project = view.project(), ids2 = project && Array.isArray(project.imports) ? project.imports : [], secrets = [], secretsNote = "", ctx2 = new Map(
       factLabelContext(
         volumes,
         facts.map((f) => f.code)
       ).map((x) => [x.code, x])
     ), unsure = /* @__PURE__ */ new Map(), field3 = (i, k) => box.querySelector(`[data-${prefix}-${k}="${i}"]`), status = box.querySelector("[data-fr-status]"), secretsReady = Promise.all(
-      ids.map(
+      ids2.map(
         (id) => view.data.imports.get(id) ? Promise.resolve(view.data.imports.get(id)) : view.data.imports.load(id).catch(() => null)
       )
     ).then((jobs) => {
       let missing = jobs.filter((j) => !j).length;
       secrets = [.../* @__PURE__ */ new Set([...jobs.filter(Boolean).flatMap((j) => importSecretNames2(j.index) || []), ...projectSecretNames(project) || []])], secretsNote = missing ? `有${missing}份导入记录读不到，这次没有核对其中的保密名字。` : "", secretsNote && (status.textContent = `${status.textContent} ${secretsNote}`), facts.forEach((_, i) => (field3(i, "label").value.trim() || field3(i, "crit").value.trim()) && check(i));
     }), reviewed = /* @__PURE__ */ new Map(), check = (i) => {
-      let f = facts[i], value = { label: field3(i, "label").value.trim(), criterion: field3(i, "crit").value.trim() }, r = factLabelCheck({ ...value, unsure: unsure.get(f.code) || "" }, ctx2.get(f.code) || {}, { secrets }), out = box.querySelector(`[data-fr-warn="${i}"]`), rv = reviewed.get(f.code), same2 = rv && rv.label === value.label && rv.criterion === value.criterion, warns = [...r.warns], notes = [...r.notes];
-      if (same2 && rv.leak) warns.push(`会透露答案：${rv.what || "标签或口径里写出了查到的内容"}`);
-      else if (!same2) for (let s of r.suspects) warns.push(`${s.where}里有答案的片段「${s.piece}」`);
-      return same2 && rv.fixed && notes.push(`已自动改写，原来的写法会透露答案（${rv.what || "写出了查到的内容"}）`), out.innerHTML = [
+      let f = facts[i], value = { label: field3(i, "label").value.trim(), criterion: field3(i, "crit").value.trim() }, r = factLabelCheck({ ...value, unsure: unsure.get(f.code) || "" }, ctx2.get(f.code) || {}, { secrets }), out = box.querySelector(`[data-fr-warn="${i}"]`), rv = reviewed.get(f.code), same3 = rv && rv.label === value.label && rv.criterion === value.criterion, warns = [...r.warns], notes = [...r.notes];
+      if (same3 && rv.leak) warns.push(`会透露答案：${rv.what || "标签或口径里写出了查到的内容"}`);
+      else if (!same3) for (let s of r.suspects) warns.push(`${s.where}里有答案的片段「${s.piece}」`);
+      return same3 && rv.fixed && notes.push(`已自动改写，原来的写法会透露答案（${rv.what || "写出了查到的内容"}）`), out.innerHTML = [
         ...warns.map((x) => `<p class="pi-warn-line">${esc(x)}</p>`),
         ...notes.map((x) => `<p class="pi-note-line">${esc(x)}</p>`)
       ].join(""), box.querySelector(`[data-fr-row="${i}"]`).classList.toggle("is-warn", warns.length > 0), rowState(i, warns.length > 0), warns.length;
@@ -21122,7 +21364,7 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
   function clueOnChange2(view, target) {
     return target.dataset.clueSidelimit !== void 0 ? (view.data.updateProject(view.projectId, (p) => ({ ...p, clue: normalizeClue2({ ...p.clue, sideLimit: Number(target.value) }) })), view.runtime.clue.invalidate("line-limit"), view.runtime.clue.scheduleSync(), view.renderBody(), !0) : target.dataset.clueLinetoast !== void 0 ? (view.data.updateProject(view.projectId, (p) => ({ ...p, clue: normalizeClue2({ ...p.clue, lineToast: target.checked }) })), view.renderBody(), !0) : !1;
   }
-  function readableReason2(text3, c, labels) {
+  function readableReason2(text6, c, labels) {
     let names2 = /* @__PURE__ */ new Map();
     for (let n of c.compiled.nodes) {
       n.uid && names2.set(n.uid, `「${n.name}」`);
@@ -21134,7 +21376,7 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
     }
     for (let l of c.compiled.lines || []) names2.set(l.id, `「${l.name}」`);
     for (let [code, v] of Object.entries(labels)) names2.has(code) || names2.set(code, `「${v.label}」`);
-    return String(text3).replace(/尚无记录/g, "还没发生").replace(/\b(?:线 |节点 )?([A-Za-z][\w-]*)\b/g, (all, id) => names2.has(id) ? names2.get(id) : all);
+    return String(text6).replace(/尚无记录/g, "还没发生").replace(/\b(?:线 |节点 )?([A-Za-z][\w-]*)\b/g, (all, id) => names2.has(id) ? names2.get(id) : all);
   }
   function lineWaitText2(s, c, labels = {}) {
     let l = s.line, plan = c.plan;
@@ -21148,9 +21390,9 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
     return away && c.state.focus.uid && c.state.nodeStates.some((n) => n.node.uid === c.state.focus.uid && n.node.unit.line && n.node.unit.line.id === l.id) && (away = null), away ? `已离开${away.rounds}轮${away.place ? `，上次在${away.place}` : ""}` : s.why;
   }
   function lineCard2(c, project) {
-    let list2 = c.state.lineStates || [];
-    if (!list2.length) return "";
-    let sides = list2.filter((s) => s.line.kind === "side"), mains = list2.filter((s) => s.line.kind === "main"), limit = c.plan ? c.plan.slots.limit : 1, used = c.plan ? c.plan.slots.used.length : 0, row3 = (s) => {
+    let list3 = c.state.lineStates || [];
+    if (!list3.length) return "";
+    let sides = list3.filter((s) => s.line.kind === "side"), mains = list3.filter((s) => s.line.kind === "main"), limit = c.plan ? c.plan.slots.limit : 1, used = c.plan ? c.plan.slots.used.length : 0, row3 = (s) => {
       let l = s.line, wait = lineWaitText2(s, c, isPlainObject(project.clue.labels) ? project.clue.labels : {}), btn = (v, label, cls = "", tip = "") => `<button type="button" class="pi-btn is-sm${cls}" data-act="clue-line" data-id="${esc(l.id)}" data-value="${v}"${tip ? ` title="${esc(tip)}"` : ""}>${label}</button>`, canEnter = !s.started && !s.manual.state && s.eligible && (l.kind === "main" ? !c.prog.mainPaused : !s.waitMain), inQueue = l.kind === "side" && l.mode !== "manual" && s.state === "可开启" && s.entries.length && c.plan && !c.plan.slots.full && !c.prog.sidePaused, undo = s.manual.evidence && s.manual.evidence !== "manual" && !s.manual.evidence.startsWith("auto@") && s.state === "进行中" ? btn("deny", "取消开启", " is-ghost", "插件认错了：这条线回到可开启，同一次依据不再自动开启") : s.manual.started || s.manual.state ? btn("", "还原", " is-ghost", "把你在这条线上点过的进入 / 暂停 / 完成 / 放弃还原，回到按条件自动判断") : "", checks = !s.started && !s.manual.state && l.mode !== "manual" ? tableCondChecks(l.open, c.snap.tables || {}) : [], stuck = checks.filter((x) => x.stuck), fix = stuck.length ? `<p class="pi-hint is-warn">开启条件读不出来：${esc(stuck.flatMap((x) => x.notes).join("；"))}。这样它会一直开不了。 <button type="button" class="pi-btn is-sm" data-act="clue-line-manual" data-id="${esc(l.id)}" title="开启条件挪到「原开启条件」里留着看，不再自动判断；执行页出现「进入」按钮，玩家想玩时点它">改成手动开始</button></p>` : "", orig = l.origCond ? `<p class="pi-hint">原来的开启要求（自己判断什么时候点「进入」）：${esc(l.origCond)}</p>` : "", tierBtns = checks.filter((x) => x.tierPending).map(
         (x) => `<p class="pi-hint is-warn">档位顺序是AI推断的：${esc(x.tierPending.join(" < "))}。确认前这个条件一直是未知。 <button type="button" class="pi-btn is-sm" data-act="clue-tiers" data-tiers="${esc(JSON.stringify(x.tierPending))}" title="模组里用同样档位的条件都算确认">从低到高没错</button> <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-line-manual" data-id="${esc(l.id)}">改成手动开始</button></p>`
       ).join(""), group = l.kind === "side" ? sides : mains, k = group.indexOf(s), arrows = group.length > 1 ? `<button type="button" class="pi-btn is-sm is-ghost" data-act="clue-line-move" data-id="${esc(l.id)}" data-dir="-1"${k <= 0 ? " disabled" : ""}>往前排</button><button type="button" class="pi-btn is-sm is-ghost" data-act="clue-line-move" data-id="${esc(l.id)}" data-dir="1"${k >= group.length - 1 ? " disabled" : ""}>往后排</button>` : "", title2 = String(l.name || "").replace(/·/g, " ").replace(/^卷[^\s]*\s+/, "").replace(l.id ? new RegExp(`^${l.id}\\s*`) : /^$/, "") || lineDisplayName2(l), main0 = canEnter ? btn("enter", "进入", " is-primary", l.mode === "manual" ? "想玩这条线了：现在开始" : "主角已经开始做这件事了（填表没认出来时用），或者你现在就想开始") : s.state === "暂停" ? btn("resume", "继续", " is-primary") : "", g1 = [...canEnter || s.state === "进行中" ? [btn("pause", "暂停", " is-ghost")] : []].join("") + arrows, g2 = [
@@ -21161,7 +21403,7 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
       return `<div class="pi-line-row"><div class="pi-line-head"><b class="pi-line-name" title="${esc(l.id)}">${esc(title2)}</b><span class="pi-kind pi-rl-kind">${l.kind === "main" ? "主线" : "支线"}</span><span class="pi-badge ${s.missed ? "" : LINE_BADGE2[s.state] || ""}">${esc(s.missed ? "已错过" : s.state)}</span>${l.kind === "side" && c.prog.sidePaused && s.state === "进行中" ? '<span class="pi-meta">全部支线已暂停</span>' : ""}<div class="pi-line-acts">${main0}${more}</div></div>
           ${l.brief ? `<p class="pi-hint">${esc(l.brief)}</p>` : ""}${wait && /^已离开/.test(wait) ? `<p class="pi-hint">${esc(wait)}</p>` : ""}${orig}${fix}${tierBtns}</div>`;
     };
-    return `<div class="pi-rl-lines">${list2.map(row3).join("")}</div>`;
+    return `<div class="pi-rl-lines">${list3.map(row3).join("")}</div>`;
   }
   function hereText2(c) {
     let g = findGlobalTable2(Object.values(c.snap.tables || {})), cell = g && g.place ? readCell(c.snap.tables || {}, `${g.name}/${g.row}/${g.place}`) : { state: "unknown" }, here = cell.state === "ok" ? cellText(cell.value) : "", focus = c.state.nodeStates.find((s) => s.node.uid && s.node.uid === c.state.focus.uid), place = focus ? clueText(isPlainObject(focus.node.item) ? focus.node.item.地点 : "") : "";
@@ -21198,8 +21440,8 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
     let pid = project.id, todo = labelsToPrepare(project.outline.volumes, project.clue.labels);
     return todo.length ? (labelJob2 = (async () => {
       try {
-        let ids = Array.isArray(project.imports) ? project.imports : [], jobs = await Promise.all(
-          ids.map(
+        let ids2 = Array.isArray(project.imports) ? project.imports : [], jobs = await Promise.all(
+          ids2.map(
             (id) => view.data.imports.get(id) ? Promise.resolve(view.data.imports.get(id)) : view.data.imports.load(id).catch(() => null)
           )
         ), secrets = [...new Set(jobs.filter(Boolean).flatMap((j) => importSecretNames2(j.index) || []))], items = todo.map((x) => x.ctx), r = parseFactLabels(
@@ -21259,8 +21501,8 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
   }
   function unofferedHtml2(c, project) {
     return (c.unoffered || []).map((x) => {
-      let labels = project && isPlainObject(project.clue.labels) ? project.clue.labels : {}, text3 = labels[x.id] && labels[x.id].label || clueText(x.text) || factName2(x.id) || "一条线索", short2 = text3.length > 40 ? `${text3.slice(0, 40)}…` : text3;
-      return x.revoked ? `<p class="pi-hint pi-unoffered">已作废（按没拿到算）：<span title="${esc(`${x.id} ${text3}`)}">${esc(short2)}</span> <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-restore" data-id="${esc(x.id)}" title="解除作废，重新按表格判断；不会还原被清掉的记录">解除作废</button></p>` : `<p class="pi-hint is-warn pi-unoffered">⚠ 正文可能自己编了：<span title="${esc(`${x.id} ${text3}`)}">${esc(short2)}</span> <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-keep" data-id="${esc(x.id)}" title="保留：就当发生了，剧情照常走">保留</button><button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-void" data-id="${esc(x.id)}" title="作废：当作没发生，之后可以重新查">作废</button></p>`;
+      let labels = project && isPlainObject(project.clue.labels) ? project.clue.labels : {}, text6 = labels[x.id] && labels[x.id].label || clueText(x.text) || factName2(x.id) || "一条线索", short2 = text6.length > 40 ? `${text6.slice(0, 40)}…` : text6;
+      return x.revoked ? `<p class="pi-hint pi-unoffered">已作废（按没拿到算）：<span title="${esc(`${x.id} ${text6}`)}">${esc(short2)}</span> <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-restore" data-id="${esc(x.id)}" title="解除作废，重新按表格判断；不会还原被清掉的记录">解除作废</button></p>` : `<p class="pi-hint is-warn pi-unoffered">⚠ 正文可能自己编了：<span title="${esc(`${x.id} ${text6}`)}">${esc(short2)}</span> <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-keep" data-id="${esc(x.id)}" title="保留：就当发生了，剧情照常走">保留</button><button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-void" data-id="${esc(x.id)}" title="作废：当作没发生，之后可以重新查">作废</button></p>`;
     }).join("");
   }
   var CLUE_STATUS_BADGE2, FOCUS_SOURCE2, BINDING_EXAMPLE2, FACT_NAMES2, startFace2, clueActions2, LINE_BADGE2, labelDrafts2, draftKey2, labelJob2, voidAsked2, init_trpg_clue_run = __esm({
@@ -21275,6 +21517,8 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
       init_yaml();
       init_trpg_clue_runtime();
       init_trpg();
+      init_module();
+      init_run_card();
       init_trpg_kp_card();
       init_trpg_steer();
       init_trpg_rows();
@@ -21306,7 +21550,7 @@ knowledge:
 scene: {路径: 线索控制表/主线/当前场景, 离场值: 无}
 time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主线/当前时间]}
 `, FACT_NAMES2 = /* @__PURE__ */ new Map();
-      startFace2 = (text3) => text3 ? `${ICONS.spark}<span>${text3}</span>` : `${ICONS.check}<span>已全部填好</span>`;
+      startFace2 = (text6) => text6 ? `${ICONS.spark}<span>${text6}</span>` : `${ICONS.check}<span>已全部填好</span>`;
       clueActions2 = {
         async "clue-mode"(view, target) {
           let mode2 = target.dataset.mode, project = view.project();
@@ -21725,15 +21969,15 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
           }
         },
         async "clue-catalog"(view) {
-          let plan = prebuildPlan(view.project().outline.volumes), text3 = plan.scenes.length ? [
+          let plan = prebuildPlan(view.project().outline.volumes), text6 = plan.scenes.length ? [
             "【场景编号对照】（只用于对号；不表示已经开放或已经发生）",
             ...plan.scenes.map((s) => `- ${s.uid}：${[s.entry, s.place && `地点：${s.place}`].filter(Boolean).join("；")}`)
           ].join(`
 `) : "";
-          if (!text3) return toast("info", "模组里没有带入口的节点。");
+          if (!text6) return toast("info", "模组里没有带入口的节点。");
           await openDialog({
             title: "场景编号对照",
-            html: `<p class="pi-hint">复制下面的文字，粘贴到数据库「线索控制表」说明（note）的末尾。只包含入口和地点，不含发现。长主线建议只放当前几个阶段的节点。</p><textarea class="pi-ta is-mono is-tall" readonly>${esc(text3)}</textarea>`,
+            html: `<p class="pi-hint">复制下面的文字，粘贴到数据库「线索控制表」说明（note）的末尾。只包含入口和地点，不含发现。长主线建议只放当前几个阶段的节点。</p><textarea class="pi-ta is-mono is-tall" readonly>${esc(text6)}</textarea>`,
             actions: [{ label: "关闭", value: !0, primary: !0 }]
           });
         },
@@ -21858,16 +22102,16 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     });
   }
   function matchStages(oldStages, newStages, idOf2 = () => makeId("s")) {
-    let ids = (s) => new Set(stageNodes(s.data).map((n) => nodeUid(n.item)).filter(Boolean)), used = /* @__PURE__ */ new Set(), out = newStages.map(() => null);
+    let ids2 = (s) => new Set(stageNodes(s.data).map((n) => nodeUid(n.item)).filter(Boolean)), used = /* @__PURE__ */ new Set(), out = newStages.map(() => null);
     return newStages.forEach((ns, i) => {
       let hit = oldStages.find((os) => !used.has(os.id) && os.key === ns.key);
       hit && (used.add(hit.id), out[i] = hit.id);
     }), newStages.forEach((ns, i) => {
       if (out[i]) return;
-      let mine = ids(ns), best = null, score = 0;
+      let mine = ids2(ns), best = null, score = 0;
       for (let os of oldStages) {
         if (used.has(os.id)) continue;
-        let n = [...ids(os)].filter((x) => mine.has(x)).length;
+        let n = [...ids2(os)].filter((x) => mine.has(x)).length;
         n > score && (score = n, best = os);
       }
       best && (used.add(best.id), out[i] = best.id);
@@ -21905,7 +22149,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
       let named = /* @__PURE__ */ new Set(["id", "名称", "必需", "发现", "入口", "场景", "地点", ...NODE_COND_KEYS]), rest = [.../* @__PURE__ */ new Set([...Object.keys(oi), ...Object.keys(ni)])].filter((k) => !named.has(k) && !same(oi[k], ni[k]));
       rest.length && out.push(`「${n.name}」的${rest.join("、")}改了`), !isPlainObject(o.item) && !isPlainObject(n.item) && o.name === n.name && !same(o.item, n.item) && out.push(`「${n.name}」改了`);
     }
-    let order = (list2) => list2.map((n) => nodeUid(n.item) || n.name), oa = order(nodeList(before)).filter((id) => nb.has(id)), ob = order(nodeList(after)).filter((id) => na.has(id));
+    let order = (list3) => list3.map((n) => nodeUid(n.item) || n.name), oa = order(nodeList(before)).filter((id) => nb.has(id)), ob = order(nodeList(after)).filter((id) => na.has(id));
     !same(oa, ob) && out.push("节点顺序改了");
     let skip = /* @__PURE__ */ new Set(["AI指令", ...STAGE_COND_KEYS, "主线节点", "支线事件"]);
     for (let k of [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])]) !skip.has(k) && !same(a[k], b[k]) && out.push(`${k}改了`);
@@ -21943,14 +22187,14 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
       return !b || draftDiffers([b], [v]);
     });
   }
-  function targetStamp(project, ids) {
+  function targetStamp(project, ids2) {
     let vols = project && project.outline && project.outline.volumes || [];
-    return stableText(ids.map((id) => vols.find((v) => v.id === id) || null));
+    return stableText(ids2.map((id) => vols.find((v) => v.id === id) || null));
   }
   function draftDiffers(base, draft) {
     [base, draft] = [stripReviewMarks(base), stripReviewMarks(draft)];
-    let strip = (v) => v ? { key: v.key, line: v.line, stages: v.stages } : null;
-    return draft.some((v) => !same(strip(base.find((x) => x.id === v.id)), strip(v))) || base.some((o) => !draft.some((v) => v.id === o.id));
+    let strip2 = (v) => v ? { key: v.key, line: v.line, stages: v.stages } : null;
+    return draft.some((v) => !same(strip2(base.find((x) => x.id === v.id)), strip2(v))) || base.some((o) => !draft.some((v) => v.id === o.id));
   }
   function lineFactSources(line) {
     if (!isPlainObject(line)) return [];
@@ -22297,7 +22541,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     return `<div class="pi-rv-issue${x.level === "error" ? "" : " is-ask"}"><p>${esc(x.text)}</p>${btn ? `<div class="pi-row">${btn}</div>` : ""}</div>`;
   }
   function tableForm(vol, locked = !1) {
-    let l = vol.line || {}, t = (isPlainObject(l.表格条件草稿) ? { op: ">=", ...l.表格条件草稿 } : null) || simpleTableCond(l.开启条件) || { table: "", row: "", col: "", op: ">=", value: "" }, tables = currentTables(), sheets = tables ? sheetList2(tables) : [], attr = (k) => `data-rv-vol="${esc(vol.id)}" data-rv-tbl="${k}"${locked ? " disabled" : ""}`, opt = (list2, val) => list2.map((o) => `<option value="${esc(o.v)}"${o.v === val ? " selected" : ""}>${esc(o.label)}</option>`).join(""), pickOf = (list2, val, ph) => opt([{ v: "", label: ph }, ...val && !list2.includes(val) ? [val] : [], ...list2].map((x) => typeof x == "string" ? { v: x, label: x } : x), val), sheet = sheets.find((x) => x.name === t.table), sr = sheet ? sheetRows2(sheet) : null, cols = sr ? sr.head.slice(1).map((c) => String(c ?? "").trim()).filter(Boolean) : [], rows2 = sr ? sr.rows.map((r) => String(r[1] ?? "").trim()).filter(Boolean) : [], field3 = (k, list2, ph) => tables ? `<select class="pi-sel is-sm" ${attr(k)}>${pickOf(list2, t[k], ph)}</select>` : `<input class="pi-inp is-sm" ${attr(k)} value="${esc(t[k])}" placeholder="${ph}">`, status = "", badge2 = "", tierFix = null;
+    let l = vol.line || {}, t = (isPlainObject(l.表格条件草稿) ? { op: ">=", ...l.表格条件草稿 } : null) || simpleTableCond(l.开启条件) || { table: "", row: "", col: "", op: ">=", value: "" }, tables = currentTables(), sheets = tables ? sheetList2(tables) : [], attr = (k) => `data-rv-vol="${esc(vol.id)}" data-rv-tbl="${k}"${locked ? " disabled" : ""}`, opt = (list3, val) => list3.map((o) => `<option value="${esc(o.v)}"${o.v === val ? " selected" : ""}>${esc(o.label)}</option>`).join(""), pickOf = (list3, val, ph) => opt([{ v: "", label: ph }, ...val && !list3.includes(val) ? [val] : [], ...list3].map((x) => typeof x == "string" ? { v: x, label: x } : x), val), sheet = sheets.find((x) => x.name === t.table), sr = sheet ? sheetRows2(sheet) : null, cols = sr ? sr.head.slice(1).map((c) => String(c ?? "").trim()).filter(Boolean) : [], rows2 = sr ? sr.rows.map((r) => String(r[1] ?? "").trim()).filter(Boolean) : [], field3 = (k, list3, ph) => tables ? `<select class="pi-sel is-sm" ${attr(k)}>${pickOf(list3, t[k], ph)}</select>` : `<input class="pi-inp is-sm" ${attr(k)} value="${esc(t[k])}" placeholder="${ph}">`, status = "", badge2 = "", tierFix = null;
     if (t.table && t.row && t.col)
       if (!tables) status = "无法读取当前表格（数据库未开启或这张卡未绑定表格），保存后到执行页核对。";
       else {
@@ -22314,13 +22558,13 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
   function windowField(project, vol, locked = !1) {
     let l = vol.line || {}, mains = compileClue2(project.outline.volumes).lines.filter((m) => m.kind === "main");
     if (!mains.length) return "";
-    let win = isPlainObject(l.开启时段) ? l.开启时段 : {}, cur = mains.find((m) => m.id === String(win.主线 || "").trim()), opt = (list2, val) => list2.map((o) => `<option value="${esc(o.value)}"${o.value === val ? " selected" : ""}>${esc(o.label)}</option>`).join(""), stages = (m) => [{ value: "", label: "不限" }, ...m.units.map((u) => ({ value: splitStageKey(u.stage.key).short || stageLabel(u.stage.key), label: stageLabel(u.stage.key) }))];
+    let win = isPlainObject(l.开启时段) ? l.开启时段 : {}, cur = mains.find((m) => m.id === String(win.主线 || "").trim()), opt = (list3, val) => list3.map((o) => `<option value="${esc(o.value)}"${o.value === val ? " selected" : ""}>${esc(o.label)}</option>`).join(""), stages = (m) => [{ value: "", label: "不限" }, ...m.units.map((u) => ({ value: splitStageKey(u.stage.key).short || stageLabel(u.stage.key), label: stageLabel(u.stage.key) }))];
     return `<div class="pi-field"><span>时段</span><div class="pi-row pi-rv-win${locked ? " is-locked" : ""}"><select class="pi-sel is-sm" data-rv-vol="${esc(vol.id)}" data-rv-win="主线"${locked ? " disabled" : ""}>${opt([{ value: "", label: "不限" }, ...mains.map((m) => ({ value: m.id, label: lineTitle(m.volume) }))], cur ? cur.id : "")}</select>
       ${cur ? `从 <select class="pi-sel is-sm" data-rv-vol="${esc(vol.id)}" data-rv-win="从">${opt(stages(cur), String(win.从 || ""))}</select> 到 <select class="pi-sel is-sm" data-rv-vol="${esc(vol.id)}" data-rv-win="到">${opt(stages(cur), String(win.到 || ""))}</select>` : ""}</div></div>`;
   }
   function lineLevelIssues(view, job, review) {
     if (!review.lines) return {};
-    let ids = review.lineIds || {}, drop = new Set(review.dropped || []), project = view.project(), adoptedSet = new Set(Object.keys(review.adoptedLines || {})), items = review.draft.map((v) => ({ id: ids[v.id] || String((v.line || {}).编号 || ""), vol: v, dropped: drop.has(v.id) })), checks = reviewCheck(view, items, { src: "import", jobId: job.id }), out = {};
+    let ids2 = review.lineIds || {}, drop = new Set(review.dropped || []), project = view.project(), adoptedSet = new Set(Object.keys(review.adoptedLines || {})), items = review.draft.map((v) => ({ id: ids2[v.id] || String((v.line || {}).编号 || ""), vol: v, dropped: drop.has(v.id) })), checks = reviewCheck(view, items, { src: "import", jobId: job.id }), out = {};
     for (let x of items)
       x.dropped || adoptedSet.has(x.vol.id) || !checks[x.id] || (out[x.vol.id] = checks[x.id].issues.filter((i) => !/编号「[^」]+」和别的线重复/.test(i.text)));
     return out;
@@ -22389,8 +22633,8 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
   async function saveReview(view, jobId, fn) {
     await view.data.imports.update(jobId, (j) => ({ ...j, review: fn(j.review) }));
   }
-  function unitYamlParse(key, text3, want = "") {
-    return parseUnitReply(key, text3, want);
+  function unitYamlParse(key, text6, want = "") {
+    return parseUnitReply(key, text6, want);
   }
   function putUnit(volumes, key, parsed) {
     let [vid, sid] = key.split("/");
@@ -22484,7 +22728,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
         let all = reviewIssues(view, c.review, indexOf(c.job));
         await saveReview(view, c.jobId, (r) => {
           let comments = { ...r.comments };
-          for (let [key, list2] of Object.entries(all)) for (let x of list2) x.level === "error" && !lineLocked(r, key.split("/")[0], view.project()) && (comments[key] = appendComment(comments[key], issueCommentLine(x)));
+          for (let [key, list3] of Object.entries(all)) for (let x of list3) x.level === "error" && !lineLocked(r, key.split("/")[0], view.project()) && (comments[key] = appendComment(comments[key], issueCommentLine(x)));
           return { ...r, comments };
         }), view.renderBody(), toast("info", "各页的问题已加入意见。待确认的问题需要在意见里填写回答。");
       },
@@ -22571,16 +22815,16 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
         box0 && await reviewOnInput(view, box0, jobOf, { blur: !0 });
         let c = current(view);
         if (!c) return;
-        let review = c.review, units = reviewUnits(view.project(), review), labelOf2 = (key) => unitTitle(review, key), sendKeys = new Set(sendableNotes(view.project(), review)), list2 = units.filter((u) => sendKeys.has(u.key)), curVol = review.draft.find((v) => v.id === (units[Math.max(0, Math.min(units.length - 1, review.at || 0))] || units[0]).volumeId), curLocked = !curVol || lineLocked(review, curVol.id, view.project()), chat = await view.data.loadChat(view.projectId).catch(() => null), hasTalk = !!(chat && (chat.summary || (chat.messages || []).length)), overallBox = !curLocked, stages = curVol ? curVol.stages.length : 0, curName = curVol ? review.draft.length > 1 ? lineTitle(curVol) : reviewIsClue(view.project(), review) ? "这条线" : "这一卷" : "", html = `${list2.length ? `<div class="pi-rv-sec">各页意见（${list2.length}）</div><p class="pi-hint">可在此修改；点标题返回对应页。改完先进草稿。</p>
-                ${list2.map((u) => `<div class="pi-rv-q"><button type="button" class="pi-rv-q-go" data-dlg-value="go:${esc(u.key)}">${esc(labelOf2(u.key))} ›</button><textarea class="pi-ta" rows="2" data-rv-q="${esc(u.key)}">${esc(review.comments[u.key])}</textarea></div>`).join("")}` : ""}
+        let review = c.review, units = reviewUnits(view.project(), review), labelOf2 = (key) => unitTitle(review, key), sendKeys = new Set(sendableNotes(view.project(), review)), list3 = units.filter((u) => sendKeys.has(u.key)), curVol = review.draft.find((v) => v.id === (units[Math.max(0, Math.min(units.length - 1, review.at || 0))] || units[0]).volumeId), curLocked = !curVol || lineLocked(review, curVol.id, view.project()), chat = await view.data.loadChat(view.projectId).catch(() => null), hasTalk = !!(chat && (chat.summary || (chat.messages || []).length)), overallBox = !curLocked, stages = curVol ? curVol.stages.length : 0, curName = curVol ? review.draft.length > 1 ? lineTitle(curVol) : reviewIsClue(view.project(), review) ? "这条线" : "这一卷" : "", html = `${list3.length ? `<div class="pi-rv-sec">各页意见（${list3.length}）</div><p class="pi-hint">可在此修改；点标题返回对应页。改完先进草稿。</p>
+                ${list3.map((u) => `<div class="pi-rv-q"><button type="button" class="pi-rv-q-go" data-dlg-value="go:${esc(u.key)}">${esc(labelOf2(u.key))} ›</button><textarea class="pi-ta" rows="2" data-rv-q="${esc(u.key)}">${esc(review.comments[u.key])}</textarea></div>`).join("")}` : ""}
                 ${curLocked ? "" : `<label class="pi-field"><span>对${esc(curName)}的整体意见（可选）</span><textarea class="pi-ta" rows="2" data-rv-overall placeholder="例：人名统一；入口语气更轻松">${esc(review.overall || "")}</textarea></label>
                 <p class="pi-hint">整体意见只修改${esc(curName)}，并发送它的全部内容（${stages}个阶段），请求较长。其他线请在对应页写意见。</p>`}
                 ${hasTalk ? `<label class="pi-check"><input type="checkbox" data-rv-talk${review.noTalk ? "" : " checked"}><span>附带讨论记录</span></label>` : ""}`, read = (root) => ({
           comments: Object.fromEntries([...root.querySelectorAll("[data-rv-q]")].map((b) => [b.dataset.rvQ, b.value])),
           overall: root.querySelector("[data-rv-overall]") ? root.querySelector("[data-rv-overall]").value : "",
           talk: hasTalk ? root.querySelector("[data-rv-talk]").checked : !1
-        }), typed = null, pick = !list2.length && !overallBox ? (toast("info", "各页还没有意见。在页下面的「意见」框里写，写完点「发送意见」一次发给AI。"), null) : await openDialog({
-          title: list2.length ? "发送意见" : "整体意见",
+        }), typed = null, pick = !list3.length && !overallBox ? (toast("info", "各页还没有意见。在页下面的「意见」框里写，写完点「发送意见」一次发给AI。"), null) : await openDialog({
+          title: list3.length ? "发送意见" : "整体意见",
           html,
           // 点标题回到该页之前，先记下框里改过的内容。
           onMount: (root) => root.addEventListener("click", (e) => e.target.closest("[data-dlg-value]") && (typed = read(root)), !0),
@@ -22685,11 +22929,11 @@ ${yamlOf(k)}`).join(`
       }
       outside.push(...breaks), okKeys.push(...g);
     }
-    let same2 = [], newer = [], changedKeys = [];
+    let same3 = [], newer = [], changedKeys = [];
     okKeys.length && await saveReview(view, jobId, (r) => {
       let before = r.draft, next = editDraft(r, overall ? "按意见修改（含整体意见）" : `按意见修改：${okKeys.map(labelOf2).join("、")}`, (d) => okKeys.reduce((acc, k) => putUnit(acc, k, parsed[k]), d)), ch = Object.fromEntries(draftChanges(before, next.draft).map((x) => [x.key, x.changes])), differs = (k) => JSON.stringify(unitValue(before, k)) !== JSON.stringify(unitValue(next.draft, k)), comments = { ...next.comments };
       for (let k of okKeys)
-        differs(k) ? (changedKeys.push(k), String(comments[k] || "") === (sentComments[k] || "") ? comments[k] = "" : newer.push(k)) : commented.includes(k) && same2.push(k);
+        differs(k) ? (changedKeys.push(k), String(comments[k] || "") === (sentComments[k] || "") ? comments[k] = "" : newer.push(k)) : commented.includes(k) && same3.push(k);
       return {
         ...next,
         comments,
@@ -22701,7 +22945,7 @@ ${yamlOf(k)}`).join(`
           )
         }
       };
-    }), same2.length && failed.push({ g: same2, why: same2.map((k) => reasons[k] ? `「${labelOf2(k)}」保持原样：${reasons[k]}` : `「${labelOf2(k)}」原样返回`).join("；") }), overall && !failed.length && await saveReview(view, jobId, (r) => ({ ...r, overall: "" }));
+    }), same3.length && failed.push({ g: same3, why: same3.map((k) => reasons[k] ? `「${labelOf2(k)}」保持原样：${reasons[k]}` : `「${labelOf2(k)}」原样返回`).join("；") }), overall && !failed.length && await saveReview(view, jobId, (r) => ({ ...r, overall: "" }));
     let tail = [
       failed.length ? `${failed.map((f) => f.why).join("；")}，相关意见保留。可写得更具体后重试` : "",
       newer.length ? `「${newer.map(labelOf2).join("、")}」有新写的意见，还没发送` : "",
@@ -22739,21 +22983,21 @@ ${yamlOf(k)}`).join(`
     if (vid0 && lineLocked(job.review, vid0, view.project()) && (target.dataset.rvComment !== void 0 || target.dataset.rvLine !== void 0 || target.dataset.rvTbl !== void 0 || target.dataset.rvWin !== void 0 || target.dataset.rvWhen !== void 0)) return !0;
     if (target.dataset.rvComment !== void 0) {
       if (!blur) return !0;
-      let key = target.dataset.rvComment, text3 = target.value;
-      if ((job.review.comments || {})[key] === text3) return !0;
-      await saveReview(view, jobId, (r) => ({ ...r, comments: { ...r.comments, [key]: text3 } }));
+      let key = target.dataset.rvComment, text6 = target.value;
+      if ((job.review.comments || {})[key] === text6) return !0;
+      await saveReview(view, jobId, (r) => ({ ...r, comments: { ...r.comments, [key]: text6 } }));
       let n = Object.values(view.data.imports.get(jobId).review.comments).filter((c) => String(c || "").trim()).length, card = target.closest(".pi-rv"), b = card && card.querySelector('[data-act="rv-send"]'), dot = card && card.querySelector(".pi-rv-dot.is-cur");
-      return b && !view.busy[`review:${view.projectId}`] && (b.textContent = sendLabel(n), b.classList.toggle("is-primary", n > 0)), dot && dot.classList.toggle("is-note", !!String(text3).trim()), !0;
+      return b && !view.busy[`review:${view.projectId}`] && (b.textContent = sendLabel(n), b.classList.toggle("is-primary", n > 0)), dot && dot.classList.toggle("is-note", !!String(text6).trim()), !0;
     }
     if (target.dataset.rvLine !== void 0) {
       if (!blur) return !0;
       let k = target.dataset.rvLine, val = target.value.trim(), vid = target.dataset.rvVol || job.review.draft[0].id, vol = job.review.draft.find((v) => v.id === vid);
       if (!vol || clueText2(vol.line && vol.line[k]) === val) return !0;
       await saveReview(view, jobId, (r) => editDraft(r, `改${k}`, (d) => putLine(d, vid, { [k]: val }, [k])));
-      let card = target.closest(".pi-rv"), r1 = view.data.imports.get(jobId).review, ids = changedLines(view.project(), r1), edit = r1.source && r1.source !== "import", stEl = card && card.querySelector(".pi-rv-state"), save4 = card && card.querySelector('[data-act="import-adopt"]');
-      if (stEl && edit && (stEl.classList.toggle("is-draft", ids.length > 0), stEl.textContent = stateLine(r1, ids, ids.length > 0)), save4 && edit) {
+      let card = target.closest(".pi-rv"), r1 = view.data.imports.get(jobId).review, ids2 = changedLines(view.project(), r1), edit = r1.source && r1.source !== "import", stEl = card && card.querySelector(".pi-rv-state"), save5 = card && card.querySelector('[data-act="import-adopt"]');
+      if (stEl && edit && (stEl.classList.toggle("is-draft", ids2.length > 0), stEl.textContent = stateLine(r1, ids2, ids2.length > 0)), save5 && edit) {
         let hasNotes = !!card.querySelector('[data-act="rv-send"].is-primary');
-        save4.disabled = !ids.length, save4.textContent = ids.length ? saveLabel(r1, ids) : "已与大纲一致", save4.classList.toggle("is-primary", ids.length > 0 && !hasNotes);
+        save5.disabled = !ids2.length, save5.textContent = ids2.length ? saveLabel(r1, ids2) : "已与大纲一致", save5.classList.toggle("is-primary", ids2.length > 0 && !hasNotes);
       }
       return !0;
     }
@@ -22875,8 +23119,8 @@ ${yamlOf(k)}`).join(`
     return m && m.size ? `正在生成：${[...m.values()].map((x) => `${x.label}${x.chars ? `${x.chars}字` : ""}`).join("，")}` : "";
   }
   function paintLive(jobId) {
-    let text3 = importLiveText(jobId);
-    hostDocument().querySelectorAll("[data-imp-live]").forEach((el2) => el2.dataset.impLive === jobId && (el2.textContent = text3));
+    let text6 = importLiveText(jobId);
+    hostDocument().querySelectorAll("[data-imp-live]").forEach((el2) => el2.dataset.impLive === jobId && (el2.textContent = text6));
   }
   function stopImport(jobId) {
     let ctl = importStops.get(jobId);
@@ -22925,12 +23169,12 @@ ${yamlOf(k)}`).join(`
     }
   }
   async function runImportJobInner(view, jobId, signal) {
-    let store = view.data.imports, job = await store.load(jobId), text3 = await store.source(jobId), task = { projectId: view.projectId };
+    let store = view.data.imports, job = await store.load(jobId), text6 = await store.source(jobId), task = { projectId: view.projectId };
     if (!job) throw new Error("找不到这个导入任务");
     if (job.projectId !== task.projectId) throw new Error("这个导入任务不属于当前项目");
-    let still = () => !signal.aborted && view.projectId === task.projectId && store.get(jobId), parts = job.parts && job.parts.length ? job.parts : splitLongText(text3, { target: IMPORT_PART_CHARS }).map(({ text: _t, ...p }) => p);
+    let still = () => !signal.aborted && view.projectId === task.projectId && store.get(jobId), parts = job.parts && job.parts.length ? job.parts : splitLongText(text6, { target: IMPORT_PART_CHARS }).map(({ text: _t, ...p }) => p);
     job.parts && job.parts.length || await store.update(jobId, (j) => ({ ...j, parts, step: "index" }));
-    let partText = (p) => text3.slice(Math.max(0, p.start - p.lead), p.end), ok = (x) => isPlainObject(x) && !x.error, local = [...store.get(jobId).localIndex || []], lines3 = job.mode === "lines", okList = () => local.map((x) => ok(x) ? x : {}), read = (t) => {
+    let partText = (p) => text6.slice(Math.max(0, p.start - p.lead), p.end), ok = (x) => isPlainObject(x) && !x.error, local = [...store.get(jobId).localIndex || []], lines3 = job.mode === "lines", okList = () => local.map((x) => ok(x) ? x : {}), read = (t) => {
       let v = parseYaml(extractYaml(t));
       if (!isPlainObject(v)) throw new Error("没有读到索引内容");
       return v;
@@ -23013,8 +23257,8 @@ ${yamlOf(k)}`).join(`
     await store.update(jobId, (j) => ({ ...j, step: failed.length ? "draft" : "review" })), view.renderBody();
   }
   function lineBatchState(job, p) {
-    let ident = job.lineIdent && Array.isArray(job.lineIdent.lines) ? job.lineIdent.lines : null, list2 = job.drafts && job.drafts[p.i] && job.drafts[p.i].list || [], want = ident ? importLineBatches(ident, p.i).length : list2.length, ok = Array.from({ length: want }, (_, g) => list2[g] && !list2[g].error).filter(Boolean).length;
-    return { want, ok, left: want - ok, bad: list2.find((x) => x && x.error) || null };
+    let ident = job.lineIdent && Array.isArray(job.lineIdent.lines) ? job.lineIdent.lines : null, list3 = job.drafts && job.drafts[p.i] && job.drafts[p.i].list || [], want = ident ? importLineBatches(ident, p.i).length : list3.length, ok = Array.from({ length: want }, (_, g) => list3[g] && !list3[g].error).filter(Boolean).length;
+    return { want, ok, left: want - ok, bad: list3.find((x) => x && x.error) || null };
   }
   function importFailedParts(job) {
     let parts = job.parts || [], local = job.localIndex || [], drafts = job.drafts || {}, lines3 = job.mode === "lines";
@@ -23032,7 +23276,7 @@ ${yamlOf(k)}`).join(`
     if (issues.push(...checkImportDraft(added, { index, mode: clue ? "clue" : "outline" }).filter((x) => !/按大纲推演|替代途径/.test(x.text))), !clue) return { issues, basis };
     let c = view.runtime.activeId() === view.projectId ? view.runtime.clue.compute() : null, { known, claimed } = chatFactSets2(c);
     return basis = c ? `按当前聊天的进度判断（已确认${known.length}个事实${claimed.length ? `，另有${claimed.length}个已出现的说法` : ""}）。` : "这个项目没有在当前聊天启用，按大纲本身判断（不计任何聊天的进度）。", issues.push(...importReachIssues(applied, { only: names2, knownFacts: known, claimedFacts: claimed })), issues.push(
-      ...checkClueDraft2(added, project.outline.volumes, { isObtained: (id) => known.includes(id) }).filter((x) => /^事实编号 /.test(x)).map((text3) => ({ level: "warn", text: text3 }))
+      ...checkClueDraft2(added, project.outline.volumes, { isObtained: (id) => known.includes(id) }).filter((x) => /^事实编号 /.test(x)).map((text6) => ({ level: "warn", text: text6 }))
     ), { issues, basis };
   }
   function unsavedImports(view, project) {
@@ -23043,8 +23287,8 @@ ${yamlOf(k)}`).join(`
     return j.review.draft.filter((v) => !saved[v.id] && !drop.has(v.id)).length;
   }
   function pendingImportNote(view, project) {
-    let list2 = unsavedImports(view, project);
-    return list2.length ? `<div class="pi-rv-pending">${list2.map((j) => {
+    let list3 = unsavedImports(view, project);
+    return list3.length ? `<div class="pi-rv-pending">${list3.map((j) => {
       let n = j.mode === "lines" && j.review && j.review.lines ? linesLeft(project, j) : 0;
       return `<p class="pi-hint">还有${n ? `${n}条支线` : `一条${KIND_WORD[importJobKind(j)].replace(/^一条/, "")}`}未保存到大纲。<button type="button" class="pi-rv-fillall pi-rv-pending-btn" data-act="import-open" data-id="${esc(j.id)}">打开审阅</button></p>`;
     }).join("")}</div>` : "";
@@ -23060,14 +23304,14 @@ ${yamlOf(k)}`).join(`
     ].slice(0, Math.max(at + 1, 2)).map((x, i) => i === at || !x.act ? `<b>${x.label}</b>` : `<button type="button" class="pi-imp-crumb-a" data-act="${x.act}">${x.label}</button>`).join("<span>›</span>")}</div>`;
   }
   function renderImport(view) {
-    let s = sti(view), project = view.project(), ids = importJobIds(project), busy = view.busy[`import:${view.projectId}`];
+    let s = sti(view), project = view.project(), ids2 = importJobIds(project), busy = view.busy[`import:${view.projectId}`];
     if (s.jobId && !importJobOf(view, s.jobId) && view.data.imports.get(s.jobId) && (s.jobId = ""), !s.jobId) {
-      let missing = ids.filter((id) => !view.data.imports.get(id) && !(s.unreadable || []).includes(id));
+      let missing = ids2.filter((id) => !view.data.imports.get(id) && !(s.unreadable || []).includes(id));
       if (missing.length && !s.loadingList)
         return s.loadingList = !0, Promise.all(missing.map((id) => view.data.imports.load(id).catch(() => null))).then((got2) => {
           s.unreadable = [.../* @__PURE__ */ new Set([...s.unreadable || [], ...missing.filter((_, k) => !got2[k])])];
         }).finally(() => (s.loadingList = !1, view.renderBody())), '<div class="pi-empty"><span class="pi-spin"></span> 正在读取导入记录…</div>';
-      let list2 = ids.map((id) => view.data.imports.get(id)).filter(Boolean), lost = (s.unreadable || []).filter((id) => ids.includes(id)), clue0 = s.mode ? s.mode === "clue" : isClueMode(project), kind0 = clue0 ? s.kind || "main" : "outline";
+      let list3 = ids2.map((id) => view.data.imports.get(id)).filter(Boolean), lost = (s.unreadable || []).filter((id) => ids2.includes(id)), clue0 = s.mode ? s.mode === "clue" : isClueMode(project), kind0 = clue0 ? s.kind || "main" : "outline";
       return `${crumbs(0)}<div class="pi-card"><h3>导入长文<span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost" data-act="import-close">回到大纲</button></h3>
         <label class="pi-field"><span>原文</span><textarea class="pi-ta pi-imp-text" data-imp-text placeholder="粘贴剧情方案，或选择txt / md文件">${esc(s.text || "")}</textarea></label>
         <div class="pi-row pi-imp-file"><button type="button" class="pi-btn is-sm" data-act="import-pick-file">选择文件…</button></div>
@@ -23084,7 +23328,7 @@ ${yamlOf(k)}`).join(`
         <label class="pi-field"><span>要求（可空）</span><textarea class="pi-ta" rows="3" data-imp-needs placeholder="${esc(kind0 === "side" ? IMPORT_NEEDS_SIDE : kind0 === "lines" ? IMPORT_NEEDS_LINES : IMPORT_NEEDS_EXAMPLE)}">${esc(s.needs || "")}</textarea></label>
         <input type="hidden" data-imp-mode value="${clue0 ? kind0 === "lines" ? "lines" : "clue" : "outline"}"><input type="hidden" data-imp-kind value="${kind0}">
         <div class="pi-tools is-end is-c1"><button type="button" class="pi-btn is-primary" data-act="import-start">开始整理</button></div></div>
-        ${list2.length || lost.length ? `<div class="pi-card"><h3>之前的导入</h3>${list2.map((j) => `<div class="pi-set-row"><span>${esc(new Date(j.createdAt).toLocaleString("zh-CN", { hour12: !1 }))}，${j.chars}字，${KIND_WORD[importJobKind(j)]}，${jobState(j)}</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm" data-act="import-open" data-id="${esc(j.id)}">打开</button><button type="button" class="pi-btn is-sm is-ghost is-danger" data-act="import-drop" data-id="${esc(j.id)}">删除</button></div>`).join("")}${lost.map((id) => `<div class="pi-set-row"><span class="is-warn">读不到这条导入记录的文件</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost is-danger" data-act="import-drop" data-id="${esc(id)}">移除</button></div>`).join("")}</div>` : ""}`;
+        ${list3.length || lost.length ? `<div class="pi-card"><h3>之前的导入</h3>${list3.map((j) => `<div class="pi-set-row"><span>${esc(new Date(j.createdAt).toLocaleString("zh-CN", { hour12: !1 }))}，${j.chars}字，${KIND_WORD[importJobKind(j)]}，${jobState(j)}</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm" data-act="import-open" data-id="${esc(j.id)}">打开</button><button type="button" class="pi-btn is-sm is-ghost is-danger" data-act="import-drop" data-id="${esc(j.id)}">删除</button></div>`).join("")}${lost.map((id) => `<div class="pi-set-row"><span class="is-warn">读不到这条导入记录的文件</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost is-danger" data-act="import-drop" data-id="${esc(id)}">移除</button></div>`).join("")}</div>` : ""}`;
     }
     let job = importJobOf(view, s.jobId);
     if (!job)
@@ -23131,10 +23375,10 @@ ${yamlOf(k)}`).join(`
     card && (s.text = card.querySelector("[data-imp-text]").value, s.needs = card.querySelector("[data-imp-needs]").value);
   }
   function adoptedLinesOf(project, job, review) {
-    let out = { ...review && review.adoptedLines || {} }, ids = review && review.lineIds || {}, adopted = projectAdopted(project);
+    let out = { ...review && review.adoptedLines || {} }, ids2 = review && review.lineIds || {}, adopted = projectAdopted(project);
     for (let v of review && review.draft || []) {
       if (out[v.id]) continue;
-      let id = ids[v.id] || String((v.line || {}).编号 || "").trim(), hit = id && adoptedLineOf(project, job.id, id);
+      let id = ids2[v.id] || String((v.line || {}).编号 || "").trim(), hit = id && adoptedLineOf(project, job.id, id);
       hit ? out[v.id] = hit.id || id : id && adopted.has(adoptKey(job.id, "line", id)) && (out[v.id] = id);
     }
     return out;
@@ -23163,12 +23407,12 @@ ${yamlOf(k)}`).join(`
       if (pick !== "save") return;
       if (view.projectId !== projectId || !importJobOf(view, jobId)) return toast("warning", "确认期间已切换项目，未保存。");
     }
-    let project = view.project(), ids = review.lineIds || {}, idOf2 = (v) => ids[v.id] || String((v.line || {}).编号 || "").trim(), adopted = projectAdopted(project), done = new Set(review.draft.filter((v) => adopted.has(adoptKey(jobId, "line", idOf2(v))) || adoptedLineOf(project, jobId, idOf2(v))).map(idOf2)), take = linesToAdopt(review, done);
+    let project = view.project(), ids2 = review.lineIds || {}, idOf2 = (v) => ids2[v.id] || String((v.line || {}).编号 || "").trim(), adopted = projectAdopted(project), done = new Set(review.draft.filter((v) => adopted.has(adoptKey(jobId, "line", idOf2(v))) || adoptedLineOf(project, jobId, idOf2(v))).map(idOf2)), take = linesToAdopt(review, done);
     if (!take.length) return toast("info", "没有要保存的线（不导入的、已经保存过的不会再写）。");
     if (await blockHalfTable(view, jobId, review, take)) return;
     let localOk = (job.localIndex || []).filter((x) => isPlainObject(x) && !x.error), index = localOk.length ? mergeImportIndex(localOk) : job.index || null, lineIssues = lineLevelIssues(view, job, review), pageIssues = reviewIssues(view, review, index), errs = take.flatMap((v) => [
       ...(lineIssues[v.id] || []).filter((x) => x.level === "error").map((x) => `${idOf2(v)}：${x.text}`),
-      ...Object.entries(pageIssues).filter(([k]) => k.split("/")[0] === v.id).flatMap(([, list2]) => list2.filter((x) => x.level === "error").map((x) => `${idOf2(v)}：${x.plain || x.text}`))
+      ...Object.entries(pageIssues).filter(([k]) => k.split("/")[0] === v.id).flatMap(([, list3]) => list3.filter((x) => x.level === "error").map((x) => `${idOf2(v)}：${x.plain || x.text}`))
     ]);
     if (errs.length && !await confirmDialog({
       title: `保存${take.length}条支线到大纲`,
@@ -23220,11 +23464,11 @@ ${yamlOf(k)}`).join(`
     })).catch(() => {
     }), view.runtime.refresh && view.runtime.refresh(), toast("success", `已保存${take.length}条支线到大纲。`), view.renderBody(), afterAdopt(view);
   }
-  function withShortAnswers(sec, ids, review) {
+  function withShortAnswers(sec, ids2, review) {
     let sure = review && review.shortsSure || [], not = review && review.shortsNot || [];
     if (!sure.length && !not.length) return sec;
     let out = { ...sec || {} };
-    for (let id of ids) {
+    for (let id of ids2) {
       let cur = out[id] || { names: [], confirmed: [], denied: [] };
       out[id] = {
         ...cur,
@@ -23420,7 +23664,7 @@ ${yamlOf(k)}`).join(`
         mergeImportByLine(
           Object.values(cur.drafts).flatMap((d) => (d.list || []).filter((x) => x && !x.error).flatMap((x) => x.volumes || []))
         )
-      ), draft = (ids) => askLive(
+      ), draft = (ids2) => askLive(
         view,
         jobId,
         `第${p.i + 1}段第${g + 1}批`,
@@ -23428,7 +23672,7 @@ ${yamlOf(k)}`).join(`
           part: { ...p, text: partText(p) },
           index: stringifyYaml(importIndexForPart(index, p.i)),
           lines: ident.lines,
-          only: ids,
+          only: ids2,
           mainLines: mains,
           tableCatalog: catalog,
           needs: cur.needs,
@@ -23449,8 +23693,8 @@ ${r2.yaml}`,
       }
       let entry = r.ok && r.volumes.length && !lost.length ? { only, yaml: r.yaml, volumes: r.volumes, notes: splitImportAuthorFields(r.volumes, p).notes } : { only, error: lost.length ? `AI没写${lost.join("、")}` : r.error || "没有读到任何剧情线", yaml: r.yaml };
       await store.update(jobId, (j) => {
-        let list2 = [...j.drafts[p.i] && j.drafts[p.i].list || []];
-        return list2[g] = entry, { ...j, drafts: { ...j.drafts, [p.i]: { list: list2 } } };
+        let list3 = [...j.drafts[p.i] && j.drafts[p.i].list || []];
+        return list3[g] = entry, { ...j, drafts: { ...j.drafts, [p.i]: { list: list3 } } };
       }), view.renderBody();
     }
     let fin = store.get(jobId);
@@ -23461,7 +23705,7 @@ ${r2.yaml}`,
   async function redraftLine(view, jobId, lineId) {
     let store = view.data.imports, job = importJobOf(view, jobId), r0 = job && job.review && job.review.lines ? job.review : null, vid0 = r0 ? Object.keys(r0.lineIds || {}).find((k) => r0.lineIds[k] === lineId) : "";
     if (!vid0) return { ok: !1, why: "找不到这条线" };
-    let text3 = await store.source(jobId), ident = job.lineIdent || mergeLineIdentity((job.localIndex || []).filter((x) => isPlainObject(x) && !x.error)), me = (ident.lines || []).find((l) => l.编号 === lineId), parts = (job.parts || []).filter((p) => !me || !Array.isArray(me.parts) || me.parts.includes(p.i)), partText = (p) => text3.slice(Math.max(0, p.start - p.lead), p.end), others = r0.draft.filter((v) => v.id !== vid0), tables = currentTables(), got2 = [], snapVol = JSON.stringify(r0.draft.find((v) => v.id === vid0) || null);
+    let text6 = await store.source(jobId), ident = job.lineIdent || mergeLineIdentity((job.localIndex || []).filter((x) => isPlainObject(x) && !x.error)), me = (ident.lines || []).find((l) => l.编号 === lineId), parts = (job.parts || []).filter((p) => !me || !Array.isArray(me.parts) || me.parts.includes(p.i)), partText = (p) => text6.slice(Math.max(0, p.start - p.lead), p.end), others = r0.draft.filter((v) => v.id !== vid0), tables = currentTables(), got2 = [], snapVol = JSON.stringify(r0.draft.find((v) => v.id === vid0) || null);
     for (let p of parts) {
       let r = parseOutlineReply(
         await ask(
@@ -23560,13 +23804,13 @@ ${r2.yaml}`,
         async "import-pick-file"(view, target) {
           let files = await pickFiles({ accept: ".txt,.md,.markdown,text/plain", multiple: !1 });
           if (!files || !files.length) return;
-          let box = target.closest(".pi-card").querySelector("[data-imp-text]"), text3 = await files[0].text();
-          box && (box.value = text3), keepStartInputs(view, target), sti(view).file = { name: files[0].name, chars: text3.replace(/\s/g, "").length }, view.renderBody();
+          let box = target.closest(".pi-card").querySelector("[data-imp-text]"), text6 = await files[0].text();
+          box && (box.value = text6), keepStartInputs(view, target), sti(view).file = { name: files[0].name, chars: text6.replace(/\s/g, "").length }, view.renderBody();
         },
         async "import-start"(view, target) {
-          let card = target.closest(".pi-card"), text3 = card.querySelector("[data-imp-text]").value, needs = card.querySelector("[data-imp-needs]").value.trim(), mode2 = card.querySelector("[data-imp-mode]").value, kindBox = card.querySelector("[data-imp-kind]"), kind = mode2 === "outline" ? "outline" : mode2 === "lines" ? "lines" : kindBox && ["main", "side"].includes(kindBox.value) ? kindBox.value : "main", projectId = view.projectId;
-          if (!text3.trim()) return toast("warning", "请先粘贴原文或选择文件。");
-          let job = await view.data.imports.create({ projectId, text: text3, mode: mode2, needs, kind });
+          let card = target.closest(".pi-card"), text6 = card.querySelector("[data-imp-text]").value, needs = card.querySelector("[data-imp-needs]").value.trim(), mode2 = card.querySelector("[data-imp-mode]").value, kindBox = card.querySelector("[data-imp-kind]"), kind = mode2 === "outline" ? "outline" : mode2 === "lines" ? "lines" : kindBox && ["main", "side"].includes(kindBox.value) ? kindBox.value : "main", projectId = view.projectId;
+          if (!text6.trim()) return toast("warning", "请先粘贴原文或选择文件。");
+          let job = await view.data.imports.create({ projectId, text: text6, mode: mode2, needs, kind });
           if (sti(view).text = "", sti(view).needs = "", sti(view).file = null, view.data.updateProject(projectId, (p) => ({ ...p, imports: [...importJobIds(p), job.id] })), view.projectId !== projectId)
             return toast("info", "导入任务已创建，归属原项目。");
           sti(view).jobId = job.id, view.renderBody(), importActions["import-run"](view);
@@ -23610,7 +23854,7 @@ ${r2.yaml}`,
           if (!job) return toast("warning", "这个导入任务不属于当前项目。");
           if (job.mode === "lines") return adoptLinesReview(view, jobId);
           if (importJobKind(job) !== "outline") return adoptReview(view, jobId);
-          let same2 = () => view.projectId === projectId && importJobOf(view, jobId), picked = new Set(
+          let same3 = () => view.projectId === projectId && importJobOf(view, jobId), picked = new Set(
             [...target.closest(".pi-card").querySelectorAll("[data-imp-pick]")].filter((x) => x.checked).map((x) => x.dataset.impPick)
           ), adopted = projectAdopted(view.project()), cand = importCandidate(job), vol = cand.volumes[0], take = vol ? vol.stages.filter((st22) => picked.has(st22.key) && !adopted.has(adoptKey(job.id, 0, st22.key))) : [];
           if (!take.length) return toast("info", "没有新勾选的阶段（已采用的不会重复写入）。");
@@ -23623,7 +23867,7 @@ ${r2.yaml}`,
             danger: !!errs.length
           }))
             return;
-          if (!same2()) return toast("warning", "确认期间已切换项目，未追加。");
+          if (!same3()) return toast("warning", "确认期间已切换项目，未追加。");
           let keys = take.map((st22) => adoptKey(job.id, 0, st22.key)), project = view.project();
           if (keys.some((k) => projectAdopted(project).has(k))) return toast("info", "这些阶段已追加过。"), view.renderBody();
           let incoming = [{ ...vol, id: makeId("v"), stages: take.map((st22) => ({ ...st22, id: makeId("s") })) }], fresh;
@@ -23664,16 +23908,16 @@ ${r2.yaml}`,
         if (!view.busy[key]) {
           view.busy[key] = !0, view.renderBody();
           try {
-            let project = view.project(), review = c.review, notes = review.notes || {}, units = reviewUnits3(project, review).filter((u) => u.kind !== "line" && !lineLocked3(review, u.volumeId, project)), src = String(await view.data.imports.source(c.jobId).catch(() => "") || ""), whole = src.length <= WHOLE_MAX ? src : "", list2 = units.map((u) => {
+            let project = view.project(), review = c.review, notes = review.notes || {}, units = reviewUnits3(project, review).filter((u) => u.kind !== "line" && !lineLocked3(review, u.volumeId, project)), src = String(await view.data.imports.source(c.jobId).catch(() => "") || ""), whole = src.length <= WHOLE_MAX ? src : "", list3 = units.map((u) => {
               let v = unitValue(review.draft, u.key), n = v && v.data ? stageNodes(v.data).map((x) => notes[nodeUid2(x.item)]).find((x) => x && x.起 != null) : null;
               return { key: u.key, label: v ? stageLabel(v.key) : u.key, yaml: v ? stringifyYaml({ [v.key]: v.data }) : "", source: !whole && n && src ? sourceExcerpt2(src, n.起, n.止) : "" };
             });
-            if (!list2.length) return toast("info", "没有可以检查的阶段。");
-            let found = parseReviewReply(await ask(view, "outline", trpgReviewMessages({ units: list2, whole })), list2.length), pages = Object.keys(found).length, lines3 = Object.values(found).flat().length;
+            if (!list3.length) return toast("info", "没有可以检查的阶段。");
+            let found = parseReviewReply(await ask(view, "outline", trpgReviewMessages({ units: list3, whole })), list3.length), pages = Object.keys(found).length, lines3 = Object.values(found).flat().length;
             if (!lines3) return toast("success", "AI检查没有发现问题。");
             await saveReview3(view, c.jobId, (r) => {
               let comments = { ...r.comments };
-              for (let [i, items] of Object.entries(found)) for (let x of items) comments[list2[i].key] = appendComment2(comments[list2[i].key], `${AI_CHECK_TAG}${x}`);
+              for (let [i, items] of Object.entries(found)) for (let x of items) comments[list3[i].key] = appendComment2(comments[list3[i].key], `${AI_CHECK_TAG}${x}`);
               return { ...r, comments };
             }), toast("info", `AI检查找到${lines3}个问题（${pages}页），已加入各页意见。看过、删掉不同意的，再点「按意见修改」。`);
           } catch (error) {
@@ -23915,7 +24159,7 @@ ${r2.yaml}`,
     return `<div class="pi-rv-issue${x.level === "error" ? "" : " is-ask"}"><p>${esc(x.text)}</p>${btn ? `<div class="pi-row">${btn}</div>` : ""}</div>`;
   }
   function tableForm2(vol, locked = !1) {
-    let l = vol.line || {}, t = (isPlainObject(l.表格条件草稿) ? { op: ">=", ...l.表格条件草稿 } : null) || simpleTableCond2(l.开启条件) || { table: "", row: "", col: "", op: ">=", value: "" }, tables = currentTables(), sheets = tables ? sheetList(tables) : [], attr = (k) => `data-rv-vol="${esc(vol.id)}" data-rv-tbl="${k}"${locked ? " disabled" : ""}`, opt = (list2, val) => list2.map((o) => `<option value="${esc(o.v)}"${o.v === val ? " selected" : ""}>${esc(o.label)}</option>`).join(""), pickOf = (list2, val, ph) => opt([{ v: "", label: ph }, ...val && !list2.includes(val) ? [val] : [], ...list2].map((x) => typeof x == "string" ? { v: x, label: x } : x), val), sheet = sheets.find((x) => x.name === t.table), sr = sheet ? sheetRows(sheet) : null, cols = sr ? sr.head.slice(1).map((c) => String(c ?? "").trim()).filter(Boolean) : [], rows2 = sr ? sr.rows.map((r) => String(r[1] ?? "").trim()).filter(Boolean) : [], field3 = (k, list2, ph) => tables ? `<select class="pi-sel is-sm" ${attr(k)}>${pickOf(list2, t[k], ph)}</select>` : `<input class="pi-inp is-sm" ${attr(k)} value="${esc(t[k])}" placeholder="${ph}">`, status = "", badge2 = "", tierFix = null;
+    let l = vol.line || {}, t = (isPlainObject(l.表格条件草稿) ? { op: ">=", ...l.表格条件草稿 } : null) || simpleTableCond2(l.开启条件) || { table: "", row: "", col: "", op: ">=", value: "" }, tables = currentTables(), sheets = tables ? sheetList(tables) : [], attr = (k) => `data-rv-vol="${esc(vol.id)}" data-rv-tbl="${k}"${locked ? " disabled" : ""}`, opt = (list3, val) => list3.map((o) => `<option value="${esc(o.v)}"${o.v === val ? " selected" : ""}>${esc(o.label)}</option>`).join(""), pickOf = (list3, val, ph) => opt([{ v: "", label: ph }, ...val && !list3.includes(val) ? [val] : [], ...list3].map((x) => typeof x == "string" ? { v: x, label: x } : x), val), sheet = sheets.find((x) => x.name === t.table), sr = sheet ? sheetRows(sheet) : null, cols = sr ? sr.head.slice(1).map((c) => String(c ?? "").trim()).filter(Boolean) : [], rows2 = sr ? sr.rows.map((r) => String(r[1] ?? "").trim()).filter(Boolean) : [], field3 = (k, list3, ph) => tables ? `<select class="pi-sel is-sm" ${attr(k)}>${pickOf(list3, t[k], ph)}</select>` : `<input class="pi-inp is-sm" ${attr(k)} value="${esc(t[k])}" placeholder="${ph}">`, status = "", badge2 = "", tierFix = null;
     if (t.table && t.row && t.col)
       if (!tables) status = "读不到当前的表格（数据库没打开或这张卡没绑表格），保存后到执行页核对。";
       else {
@@ -23932,13 +24176,13 @@ ${r2.yaml}`,
   function windowField2(project, vol, locked = !1) {
     let l = vol.line || {}, mains = compileClue(project.outline.volumes).lines.filter((m) => m.kind === "main");
     if (!mains.length) return "";
-    let win = isPlainObject(l.开启时段) ? l.开启时段 : {}, cur = mains.find((m) => m.id === String(win.主线 || "").trim()), opt = (list2, val) => list2.map((o) => `<option value="${esc(o.value)}"${o.value === val ? " selected" : ""}>${esc(o.label)}</option>`).join(""), stages = (m) => [{ value: "", label: "不限" }, ...m.units.map((u) => ({ value: splitStageKey(u.stage.key).short || stageLabel(u.stage.key), label: stageLabel(u.stage.key) }))];
+    let win = isPlainObject(l.开启时段) ? l.开启时段 : {}, cur = mains.find((m) => m.id === String(win.主线 || "").trim()), opt = (list3, val) => list3.map((o) => `<option value="${esc(o.value)}"${o.value === val ? " selected" : ""}>${esc(o.label)}</option>`).join(""), stages = (m) => [{ value: "", label: "不限" }, ...m.units.map((u) => ({ value: splitStageKey(u.stage.key).short || stageLabel(u.stage.key), label: stageLabel(u.stage.key) }))];
     return `<div class="pi-field"><span>时段</span><div class="pi-row pi-rv-win${locked ? " is-locked" : ""}"><select class="pi-sel is-sm" data-rv-vol="${esc(vol.id)}" data-rv-win="主线"${locked ? " disabled" : ""}>${opt([{ value: "", label: "不限" }, ...mains.map((m) => ({ value: m.id, label: lineTitle2(m.volume) }))], cur ? cur.id : "")}</select>
       ${cur ? `从 <select class="pi-sel is-sm" data-rv-vol="${esc(vol.id)}" data-rv-win="从">${opt(stages(cur), String(win.从 || ""))}</select> 到 <select class="pi-sel is-sm" data-rv-vol="${esc(vol.id)}" data-rv-win="到">${opt(stages(cur), String(win.到 || ""))}</select>` : ""}</div></div>`;
   }
   function lineLevelIssues2(view, job, review) {
     if (!review.lines) return {};
-    let ids = review.lineIds || {}, drop = new Set(review.dropped || []), project = view.project(), adoptedSet = new Set(Object.keys(review.adoptedLines || {})), items = review.draft.map((v) => ({ id: ids[v.id] || String((v.line || {}).编号 || ""), vol: v, dropped: drop.has(v.id) })), checks = reviewCheck2(view, items, { src: "import", jobId: job.id }), out = {};
+    let ids2 = review.lineIds || {}, drop = new Set(review.dropped || []), project = view.project(), adoptedSet = new Set(Object.keys(review.adoptedLines || {})), items = review.draft.map((v) => ({ id: ids2[v.id] || String((v.line || {}).编号 || ""), vol: v, dropped: drop.has(v.id) })), checks = reviewCheck2(view, items, { src: "import", jobId: job.id }), out = {};
     for (let x of items)
       x.dropped || adoptedSet.has(x.vol.id) || !checks[x.id] || (out[x.vol.id] = checks[x.id].issues.filter((i) => !/编号「[^」]+」和别的线重复/.test(i.text)));
     return out;
@@ -24017,8 +24261,8 @@ ${r2.yaml}`,
   async function saveReview2(view, jobId, fn) {
     await view.data.imports.update(jobId, (j) => ({ ...j, review: fn(j.review) }));
   }
-  function unitYamlParse2(key, text3, want = "") {
-    return parseUnitReply2(key, text3, want);
+  function unitYamlParse2(key, text6, want = "") {
+    return parseUnitReply2(key, text6, want);
   }
   function putUnit2(volumes, key, parsed) {
     let [vid, sid] = key.split("/");
@@ -24129,7 +24373,7 @@ ${r2.yaml}`,
       async "rv-first-ask"(view) {
         let c = current(view);
         if (!c) return;
-        let units = reviewUnits2(view.project(), c.review), issues = reviewIssues2(view, c.review, indexOf(c.job)), at = c.review.at || 0, list2 = units.map((u, i) => (issues[u.key] || []).some((x) => x.level !== "error") ? i : -1).filter((i) => i >= 0), next = list2.find((i) => i > at) ?? list2[0];
+        let units = reviewUnits2(view.project(), c.review), issues = reviewIssues2(view, c.review, indexOf(c.job)), at = c.review.at || 0, list3 = units.map((u, i) => (issues[u.key] || []).some((x) => x.level !== "error") ? i : -1).filter((i) => i >= 0), next = list3.find((i) => i > at) ?? list3[0];
         next != null && (await saveReview2(view, c.jobId, (r) => ({ ...r, at: next })), view.renderBody());
       },
       async "rv-fill-all"(view) {
@@ -24138,7 +24382,7 @@ ${r2.yaml}`,
         let all = reviewIssues2(view, c.review, indexOf(c.job));
         await saveReview2(view, c.jobId, (r) => {
           let comments = { ...r.comments };
-          for (let [key, list2] of Object.entries(all)) for (let x of list2) x.level === "error" && !lineLocked2(r, key.split("/")[0], view.project()) && (comments[key] = appendComment2(comments[key], issueCommentLine2(x)));
+          for (let [key, list3] of Object.entries(all)) for (let x of list3) x.level === "error" && !lineLocked2(r, key.split("/")[0], view.project()) && (comments[key] = appendComment2(comments[key], issueCommentLine2(x)));
           return { ...r, comments };
         }), view.renderBody(), toast("info", "各页的问题已加入意见。待确认的问题需要在意见里填写回答。");
       },
@@ -24225,16 +24469,16 @@ ${r2.yaml}`,
         box0 && await reviewOnInput2(view, box0, jobOf, { blur: !0 });
         let c = current(view);
         if (!c) return;
-        let review = c.review, units = reviewUnits2(view.project(), review), labelOf2 = (key) => unitTitle2(review, key), sendKeys = new Set(sendableNotes2(view.project(), review)), list2 = units.filter((u) => sendKeys.has(u.key)), curVol = review.draft.find((v) => v.id === (units[Math.max(0, Math.min(units.length - 1, review.at || 0))] || units[0]).volumeId), curLocked = !curVol || lineLocked2(review, curVol.id, view.project()), chat = await view.data.loadChat(view.projectId).catch(() => null), hasTalk = !!(chat && (chat.summary || (chat.messages || []).length)), overallBox = !curLocked, stages = curVol ? curVol.stages.length : 0, curName = curVol ? review.draft.length > 1 ? lineTitle2(curVol) : reviewIsClue2(view.project(), review) ? "这条线" : "这一卷" : "", html = `${list2.length ? `<div class="pi-rv-sec">各页意见（${list2.length}）</div><p class="pi-hint">可在此修改；点标题返回对应页。改完先进草稿。</p>
-                ${list2.map((u) => `<div class="pi-rv-q"><button type="button" class="pi-rv-q-go" data-dlg-value="go:${esc(u.key)}">${esc(labelOf2(u.key))} ›</button><textarea class="pi-ta" rows="2" data-rv-q="${esc(u.key)}">${esc(review.comments[u.key])}</textarea></div>`).join("")}` : ""}
+        let review = c.review, units = reviewUnits2(view.project(), review), labelOf2 = (key) => unitTitle2(review, key), sendKeys = new Set(sendableNotes2(view.project(), review)), list3 = units.filter((u) => sendKeys.has(u.key)), curVol = review.draft.find((v) => v.id === (units[Math.max(0, Math.min(units.length - 1, review.at || 0))] || units[0]).volumeId), curLocked = !curVol || lineLocked2(review, curVol.id, view.project()), chat = await view.data.loadChat(view.projectId).catch(() => null), hasTalk = !!(chat && (chat.summary || (chat.messages || []).length)), overallBox = !curLocked, stages = curVol ? curVol.stages.length : 0, curName = curVol ? review.draft.length > 1 ? lineTitle2(curVol) : reviewIsClue2(view.project(), review) ? "这条线" : "这一卷" : "", html = `${list3.length ? `<div class="pi-rv-sec">各页意见（${list3.length}）</div><p class="pi-hint">可在此修改；点标题返回对应页。改完先进草稿。</p>
+                ${list3.map((u) => `<div class="pi-rv-q"><button type="button" class="pi-rv-q-go" data-dlg-value="go:${esc(u.key)}">${esc(labelOf2(u.key))} ›</button><textarea class="pi-ta" rows="2" data-rv-q="${esc(u.key)}">${esc(review.comments[u.key])}</textarea></div>`).join("")}` : ""}
                 ${curLocked ? "" : `<label class="pi-field"><span>对${esc(curName)}的整体意见（可选）</span><textarea class="pi-ta" rows="2" data-rv-overall placeholder="例：人名统一；入口语气更轻松">${esc(review.overall || "")}</textarea></label>
                 <p class="pi-hint">整体意见只改${esc(curName)}，会发送它的全部内容（${stages}个阶段），请求较长。别的线请在对应页写意见。</p>`}
                 ${hasTalk ? `<label class="pi-check"><input type="checkbox" data-rv-talk${review.noTalk ? "" : " checked"}><span>附带讨论记录</span></label>` : ""}`, read = (root) => ({
           comments: Object.fromEntries([...root.querySelectorAll("[data-rv-q]")].map((b) => [b.dataset.rvQ, b.value])),
           overall: root.querySelector("[data-rv-overall]") ? root.querySelector("[data-rv-overall]").value : "",
           talk: hasTalk ? root.querySelector("[data-rv-talk]").checked : !1
-        }), typed = null, pick = !list2.length && !overallBox ? (toast("info", "各页还没有意见。在页下面的「意见」框里写，写完点「发送意见」一次发给AI。"), null) : await openDialog({
-          title: list2.length ? "发送意见" : "整体意见",
+        }), typed = null, pick = !list3.length && !overallBox ? (toast("info", "各页还没有意见。在页下面的「意见」框里写，写完点「发送意见」一次发给AI。"), null) : await openDialog({
+          title: list3.length ? "发送意见" : "整体意见",
           html,
           // 点标题回到那一页之前，先记下框里改过的内容（GPT 第二轮 N6）
           onMount: (root) => root.addEventListener("click", (e) => e.target.closest("[data-dlg-value]") && (typed = read(root)), !0),
@@ -24338,11 +24582,11 @@ ${yamlOf(k)}`).join(`
       }
       outside.push(...breaks), okKeys.push(...g);
     }
-    let same2 = [], newer = [], changedKeys = [];
+    let same3 = [], newer = [], changedKeys = [];
     okKeys.length && await saveReview2(view, jobId, (r) => {
       let before = r.draft, next = editDraft(r, overall ? "按意见修改（含整体意见）" : `按意见修改：${okKeys.map(labelOf2).join("、")}`, (d) => okKeys.reduce((acc, k) => putUnit2(acc, k, parsed[k]), d)), ch = Object.fromEntries(draftChanges(before, next.draft).map((x) => [x.key, x.changes])), differs = (k) => JSON.stringify(unitValue(before, k)) !== JSON.stringify(unitValue(next.draft, k)), comments = { ...next.comments };
       for (let k of okKeys)
-        differs(k) ? (changedKeys.push(k), String(comments[k] || "") === (sentComments[k] || "") ? comments[k] = "" : newer.push(k)) : commented.includes(k) && same2.push(k);
+        differs(k) ? (changedKeys.push(k), String(comments[k] || "") === (sentComments[k] || "") ? comments[k] = "" : newer.push(k)) : commented.includes(k) && same3.push(k);
       return {
         ...next,
         comments,
@@ -24354,7 +24598,7 @@ ${yamlOf(k)}`).join(`
           )
         }
       };
-    }), same2.length && failed.push({ g: same2, why: same2.map((k) => reasons[k] ? `「${labelOf2(k)}」保持原样：${reasons[k]}` : `「${labelOf2(k)}」原样返回`).join("；") }), overall && !failed.length && await saveReview2(view, jobId, (r) => ({ ...r, overall: "" }));
+    }), same3.length && failed.push({ g: same3, why: same3.map((k) => reasons[k] ? `「${labelOf2(k)}」保持原样：${reasons[k]}` : `「${labelOf2(k)}」原样返回`).join("；") }), overall && !failed.length && await saveReview2(view, jobId, (r) => ({ ...r, overall: "" }));
     let tail = [
       failed.length ? `${failed.map((f) => f.why).join("；")}，相关意见保留。可写得更具体后重试` : "",
       newer.length ? `「${newer.map(labelOf2).join("、")}」有新写的意见，还没发送` : "",
@@ -24392,21 +24636,21 @@ ${yamlOf(k)}`).join(`
     if (vid0 && lineLocked2(job.review, vid0, view.project()) && (target.dataset.rvComment !== void 0 || target.dataset.rvLine !== void 0 || target.dataset.rvTbl !== void 0 || target.dataset.rvWin !== void 0 || target.dataset.rvWhen !== void 0)) return !0;
     if (target.dataset.rvComment !== void 0) {
       if (!blur) return !0;
-      let key = target.dataset.rvComment, text3 = target.value;
-      if ((job.review.comments || {})[key] === text3) return !0;
-      await saveReview2(view, jobId, (r) => ({ ...r, comments: { ...r.comments, [key]: text3 } }));
+      let key = target.dataset.rvComment, text6 = target.value;
+      if ((job.review.comments || {})[key] === text6) return !0;
+      await saveReview2(view, jobId, (r) => ({ ...r, comments: { ...r.comments, [key]: text6 } }));
       let n = Object.values(view.data.imports.get(jobId).review.comments).filter((c) => String(c || "").trim()).length, card = target.closest(".pi-rv"), b = card && card.querySelector('[data-act="rv-send"]'), dot = card && card.querySelector(".pi-rv-dot.is-cur");
-      return b && !view.busy[`review:${view.projectId}`] && (b.textContent = sendLabel2(n), b.classList.toggle("is-primary", n > 0)), dot && dot.classList.toggle("is-note", !!String(text3).trim()), !0;
+      return b && !view.busy[`review:${view.projectId}`] && (b.textContent = sendLabel2(n), b.classList.toggle("is-primary", n > 0)), dot && dot.classList.toggle("is-note", !!String(text6).trim()), !0;
     }
     if (target.dataset.rvLine !== void 0) {
       if (!blur) return !0;
       let k = target.dataset.rvLine, val = target.value.trim(), vid = target.dataset.rvVol || job.review.draft[0].id, vol = job.review.draft.find((v) => v.id === vid);
       if (!vol || clueText(vol.line && vol.line[k]) === val) return !0;
       await saveReview2(view, jobId, (r) => editDraft(r, `改${k}`, (d) => putLine(d, vid, { [k]: val }, [k])));
-      let card = target.closest(".pi-rv"), r1 = view.data.imports.get(jobId).review, ids = changedLines2(view.project(), r1), edit = r1.source && r1.source !== "import", stEl = card && card.querySelector(".pi-rv-state"), save4 = card && card.querySelector('[data-act="import-adopt"]');
-      if (stEl && edit && (stEl.classList.toggle("is-draft", ids.length > 0), stEl.textContent = stateLine2(r1, ids, ids.length > 0)), save4 && edit) {
+      let card = target.closest(".pi-rv"), r1 = view.data.imports.get(jobId).review, ids2 = changedLines2(view.project(), r1), edit = r1.source && r1.source !== "import", stEl = card && card.querySelector(".pi-rv-state"), save5 = card && card.querySelector('[data-act="import-adopt"]');
+      if (stEl && edit && (stEl.classList.toggle("is-draft", ids2.length > 0), stEl.textContent = stateLine2(r1, ids2, ids2.length > 0)), save5 && edit) {
         let hasNotes = !!card.querySelector('[data-act="rv-send"].is-primary');
-        save4.disabled = !ids.length, save4.textContent = ids.length ? saveLabel2(r1, ids) : "已与模组一致", save4.classList.toggle("is-primary", ids.length > 0 && !hasNotes);
+        save5.disabled = !ids2.length, save5.textContent = ids2.length ? saveLabel2(r1, ids2) : "已与模组一致", save5.classList.toggle("is-primary", ids2.length > 0 && !hasNotes);
       }
       return !0;
     }
@@ -24517,11 +24761,11 @@ ${yamlOf(k)}`).join(`
     return !!ch && new RegExp(`[${CJK}]`).test(ch);
   }
   function makeLine(items) {
-    let solid = items.filter((it) => it.h > 0 && it.str.trim()), text3 = "";
-    for (let it of items) text3 += it.str;
-    if (text3 = text3.replace(/\s+/g, " ").trim(), !text3 || !solid.length) return null;
+    let solid = items.filter((it) => it.h > 0 && it.str.trim()), text6 = "";
+    for (let it of items) text6 += it.str;
+    if (text6 = text6.replace(/\s+/g, " ").trim(), !text6 || !solid.length) return null;
     let x = Math.min(...solid.map((it) => it.x)), right = Math.max(...solid.map((it) => it.x + it.w)), h = Math.max(...solid.map((it) => it.h)), font = solid.reduce((a, b) => b.str.length > a.str.length ? b : a).font;
-    return { text: text3, x, right, y: solid[0].y, h, font, items: solid };
+    return { text: text6, x, right, y: solid[0].y, h, font, items: solid };
   }
   function streamLines(items) {
     let lines3 = [], cur = [], curY = null, flush = () => {
@@ -24562,8 +24806,8 @@ ${yamlOf(k)}`).join(`
     for (let p of pieces) p.col === "full" ? (flushBand(), out.push(p)) : band.push(p);
     return flushBand(), out.map((p) => makeLine(p.items)).filter(Boolean);
   }
-  function norm(text3) {
-    return text3.replace(/\d+/g, "#").replace(/\s+/g, "");
+  function norm(text6) {
+    return text6.replace(/\d+/g, "#").replace(/\s+/g, "");
   }
   function marginKeys(pages) {
     let count = /* @__PURE__ */ new Map();
@@ -24582,8 +24826,8 @@ ${yamlOf(k)}`).join(`
     for (let [v, n] of c) n > bn && (best = v, bn = n);
     return best;
   }
-  function leadWidth(text3, h) {
-    let m = /^[（(“"《【「『][^）)”"》】」』]{0,20}[）)”"》】」』]/.exec(text3) || /^[A-Za-z0-9/.%+\-]+/.exec(text3), chunk = m ? m[0] : text3.slice(0, 1), w = 0;
+  function leadWidth(text6, h) {
+    let m = /^[（(“"《【「『][^）)”"》】」』]{0,20}[）)”"》】」』]/.exec(text6) || /^[A-Za-z0-9/.%+\-]+/.exec(text6), chunk = m ? m[0] : text6.slice(0, 1), w = 0;
     for (let ch of chunk) w += isCjk(ch) ? h : h * 0.55;
     return w;
   }
@@ -24592,8 +24836,8 @@ ${yamlOf(k)}`).join(`
     let last = a[a.length - 1], first = b[0];
     return /[A-Za-z]-$/.test(a) && /^[a-z]/.test(b) ? a.slice(0, -1) + b : isCjk(last) || isCjk(first) ? a + b : `${a} ${b}`;
   }
-  function cleanText2(text3) {
-    return text3.replace(CJK_SPACE, "$1").replace(CJK_SPACE, "$1").replace(/([a-z])([.?!])(?=[A-Z])/g, "$1$2 ").replace(/[ \t]+/g, " ").trim();
+  function cleanText2(text6) {
+    return text6.replace(CJK_SPACE, "$1").replace(CJK_SPACE, "$1").replace(/([a-z])([.?!])(?=[A-Z])/g, "$1$2 ").replace(/[ \t]+/g, " ").trim();
   }
   function pdfPagesToText(input2, { keepToc = !1 } = {}) {
     let warnings = [], pages = (input2 || []).map((p, i) => {
@@ -24616,8 +24860,8 @@ ${yamlOf(k)}`).join(`
     ) || body * 1.6, kindOf = (l) => {
       let t = l.text;
       return Math.round(l.h) >= body * 1.3 && t.length <= 30 ? "h1" : BULLET.test(t) ? "bullet" : /^\d{1,2}$/.test(t) ? "index" : l.font !== bodyFont && Math.round(l.h) >= body * 0.95 && t.length <= 24 && !HEAD_END.test(t) ? "h2" : "text";
-    }, blocks = [], cur = null, pendingIndex = "", prev = null, open = (kind, text4, line) => {
-      cur = { kind, x: line.x, text: pendingIndex && kind !== "h1" ? `${pendingIndex}. ${text4}` : text4 }, pendingIndex = "", blocks.push(cur);
+    }, blocks = [], cur = null, pendingIndex = "", prev = null, open = (kind, text7, line) => {
+      cur = { kind, x: line.x, text: pendingIndex && kind !== "h1" ? `${pendingIndex}. ${text7}` : text7 }, pendingIndex = "", blocks.push(cur);
     };
     for (let l of all) {
       let kind = kindOf(l);
@@ -24632,13 +24876,13 @@ ${yamlOf(k)}`).join(`
       }
       !breakHere && cur.kind === "bullet" && prev && prev.page === l.page && !(l.x > cur.x + l.h * 0.5) && (breakHere = !0), breakHere ? open(kind, kind === "bullet" ? l.text.replace(BULLET, "") : l.text, l) : cur.text = joinText(cur.text, l.text), prev = l;
     }
-    let text3 = blocks.map((b) => {
+    let text6 = blocks.map((b) => {
       let t = cleanText2(b.text);
       return b.kind === "h1" ? `# ${t}` : b.kind === "h2" ? `## ${t}` : b.kind === "bullet" ? `- ${t}` : t;
     }).filter((t) => t.replace(/^[#-]+\s*/, "")).join(`
 
 `);
-    return toc.length && !keepToc && warnings.push(`第${toc.map((p) => p.no).join("、")}页像是目录，已略过。`), { text: text3, warnings, pages: pages.length, chars: text3.replace(/\s/g, "").length };
+    return toc.length && !keepToc && warnings.push(`第${toc.map((p) => p.no).join("、")}页像是目录，已略过。`), { text: text6, warnings, pages: pages.length, chars: text6.replace(/\s/g, "").length };
   }
   var CJK, CJK_SPACE, BULLET, SENT_END, DOT_LEADER, HEAD_END, LIST_HEAD, init_doc_pdf = __esm({
     "src/core/doc-pdf.js"() {
@@ -24695,17 +24939,17 @@ ${yamlOf(k)}`).join(`
   });
 
   // src/trpg/trpg-kp-rules.js
-  async function runKpRules(view, projectId, text3) {
+  async function runKpRules(view, projectId, text6, sections = KP_SECTIONS) {
     if (running.has(projectId)) return toast("info", "KP规则还在整理中。");
     running.add(projectId);
     try {
-      let parts = splitLongText2(text3, { target: 12e3, overlap: 200 }), pieces = [];
+      let parts = splitLongText2(text6, { target: 12e3, overlap: 200 }), pieces = [];
       for (let part of parts) {
-        let reply2 = String(await ask(view, "setting", kpRulesMessages({ part, total: parts.length })) || "").trim();
+        let reply2 = String(await ask(view, "setting", kpRulesMessages({ part, total: parts.length, sections })) || "").trim();
         reply2 && pieces.push(reply2);
       }
       if (!pieces.length) return toast("warning", "KP规则没有整理出内容，可以到设定页手动补。");
-      let merged = pieces.length > 1 ? String(await ask(view, "setting", kpMergeMessages(pieces)) || "").trim() || pieces.join(`
+      let merged = pieces.length > 1 ? String(await ask(view, "setting", kpMergeMessages(pieces, sections)) || "").trim() || pieces.join(`
 
 `) : pieces[0], block = kpBlockText(merged);
       if (!block) return toast("warning", "KP规则没有整理出内容，可以到设定页手动补。");
@@ -24727,6 +24971,620 @@ ${yamlOf(k)}`).join(`
       init_ai();
       init_st();
       running = /* @__PURE__ */ new Set();
+    }
+  });
+
+  // src/trpg/mod/import-prompts.js
+  function structureInput(text6, { head = 300, maxHeads = 160 } = {}) {
+    let src = String(text6 || "").replace(/\r\n?/g, `
+`), lines3 = src.split(`
+`), heads = [];
+    for (let i = 0, pos = 0; i < lines3.length; pos += lines3[i].length + 1, i++) CHAPTER_HEAD2.test(lines3[i].trim()) && heads.push({ pos, title: lines3[i].trim().replace(/^#+\s*/, "") });
+    if (heads.length < 2) {
+      let n = Math.max(1, Math.ceil(src.length / 4e3));
+      return {
+        byHeads: !1,
+        text: Array.from({ length: n }, (_, k) => `【第${k + 1}块，原文第${k * 4e3}字起】
+${src.slice(k * 4e3, k * 4e3 + head).trim()}`).join(`
+---
+`)
+      };
+    }
+    let step = Math.ceil(heads.length / maxHeads);
+    return { byHeads: !0, text: heads.filter((_, k) => k % step === 0).map((h) => `【${h.title}】
+${src.slice(h.pos + h.title.length, h.pos + h.title.length + head + 20).trim().slice(0, head)}`).join(`
+---
+`) };
+  }
+  function structureMessages({ input: input2, byHeads, needs = "" }) {
+    return [
+      sys([
+        "你在帮作者把一份跑团模组（CoC 7 版）整理成「地点池 + 日程」的格式。先做结构识别：只读目录、章节标题和每章开头的一小段，只出骨架，不展开细节。",
+        "判断：",
+        "- 结构：线性（有固定先后）、沙盒（玩家自由去各个地点调查）、混合。",
+        "- 章节：原文的章节顺序，程序要按它切分原文。起必须一字不差地抄原文里的标题或句子。每章写所属的「幕」：这一章写的是日程里哪一幕发生的事；地点介绍、背景、规则等不属于某一幕的写「通用」。",
+        "- 地点：玩家可以前往调查或经历的地方，宁可多分不要合并；规则说明、KP 须知、角色卡、附录不是地点。id 用 S_ 加英文或拼音，全模组唯一。同一个地点在不同的天可能有不同的样子，仍然只列一个地点。",
+        "- 日程：模组按「第几天、哪个时段」推进时才写，只写骨架（幕 id、天、时段、类型、回合）。固定幕写它发生的地点；自由幕按回合数调查若干地点。幕 id 用 D 加天数和时段，如 D1_morning。",
+        "- 结局数只写数量。NPC、结局内容、真相不在这一步写。",
+        byHeads ? "" : "材料没有章节标题，是按位置取样的开头，起请尽量抄取样里能看到的句子。",
+        "只输出一个 yaml 代码块，格式如下：",
+        STRUCTURE_FORMAT,
+        needs ? `作者的要求：${needs}` : ""
+      ]),
+      user(input2)
+    ];
+  }
+  function parseStructure(reply2) {
+    let v = parseYaml(extractYaml(reply2));
+    if (!isPlainObject(v)) throw new Error("没有读到结构内容");
+    let seen = /* @__PURE__ */ new Set(), places = arr(v.地点).filter(isPlainObject).map((s, i) => {
+      let base = text4(s.id) || `S_${i + 1}`, id = base;
+      for (let k = 2; seen.has(id); k++) id = `${base}_${k}`;
+      return seen.add(id), { id, name: text4(s.名称) || id };
+    }), beats = arr(v.日程).filter(isPlainObject).map((b, i) => ({
+      id: text4(b.id) || `D${i + 1}`,
+      天: Number(b.天) || 0,
+      时段: text4(b.时段),
+      类型: text4(b.类型) === "自由" ? "自由" : "固定",
+      ...Number(b.回合) ? { 回合: Number(b.回合) } : {},
+      ...text4(b.场景) ? { 场景: text4(b.场景) } : {}
+    })), beatIds = new Set(beats.map((b) => b.id)), chapters = arr(v.章节).filter(isPlainObject).map((c, i) => ({ id: `H${i + 1}`, name: text4(c.标题) || `第${i + 1}章`, from: text4(c.起) || text4(c.标题), to: "", beat: beatIds.has(text4(c.幕)) ? text4(c.幕) : "" }));
+    if (!chapters.length) throw new Error("没有识别出任何章节");
+    if (!places.length) throw new Error("没有识别出任何地点");
+    return { structure: text4(v.结构), endings: Number(v.结局数) || 0, chapters, places, beats };
+  }
+  function compactOf(src) {
+    let chars = [], map = [];
+    for (let i = 0; i < src.length; i++) SKIP.test(src[i]) || (chars.push(src[i]), map.push(i));
+    return { s: chars.join(""), map };
+  }
+  function findAll(c, needle) {
+    let n = String(needle || "").replace(/[\s#*_>\-]/g, ""), out = [];
+    if (n.length < 2) return out;
+    for (let at = c.s.indexOf(n); at >= 0; at = c.s.indexOf(n, at + 1)) out.push({ pos: c.map[at], end: c.map[at + n.length - 1] + 1 });
+    return out;
+  }
+  function looksLikeToc(src, pos) {
+    let lines3 = src.slice(pos, pos + 400).split(`
+`).filter((l) => l.trim()).slice(0, 6);
+    return lines3.length >= 5 && lines3.filter((l) => l.trim().length <= 24).length >= 5;
+  }
+  function splitLong(src, start, end, max) {
+    let out = [];
+    for (let at = start; at < end; ) {
+      let cut3 = Math.min(end, at + max);
+      if (cut3 < end) {
+        let para = src.lastIndexOf(`
+
+`, cut3), line = src.lastIndexOf(`
+`, cut3);
+        cut3 = para > at + max * 0.5 ? para + 2 : line > at + max * 0.5 ? line + 1 : cut3;
+      }
+      out.push({ start: at, end: cut3, text: src.slice(at, cut3) }), at = cut3;
+    }
+    return out;
+  }
+  function splitByScenes(src, scenes, { max = SCENE_MAX } = {}) {
+    src = String(src || "");
+    let c = compactOf(src), found = [], missing = [], prev = 0;
+    for (let sc of scenes) {
+      let cands = findAll(c, sc.from);
+      !cands.length && sc.name && (cands = findAll(c, sc.name).filter((x) => x.end - x.pos < 40 && (x.pos === 0 || src[x.pos - 1] === `
+` || /[#\s]/.test(src[x.pos - 1]))));
+      let ahead = cands.filter((x) => x.pos >= prev), list3 = ahead.length ? ahead : cands, hit = list3.find((x, i) => !looksLikeToc(src, x.pos) && !(list3[i + 1] && list3[i + 1].pos - x.pos < 200)) || list3.find((x) => !looksLikeToc(src, x.pos)) || list3[list3.length - 1];
+      if (!hit) {
+        missing.push(sc.id);
+        continue;
+      }
+      let lineStart = src.lastIndexOf(`
+`, hit.pos) + 1;
+      found.push({ ...sc, start: lineStart, _to: sc.to }), prev = hit.pos;
+    }
+    return found.sort((a, b) => a.start - b.start), { scenes: found.map((f, k) => {
+      let end = k + 1 < found.length ? found[k + 1].start : src.length;
+      if (k + 1 === found.length && f._to) {
+        let hit = findAll(c, f._to).find((x) => x.pos >= f.start);
+        if (hit) {
+          let para = src.indexOf(`
+
+`, hit.end);
+          end = para < 0 ? src.length : para;
+        }
+      }
+      let { _to, ...rest } = f;
+      return { ...rest, end, chunks: splitLong(src, f.start, end, max) };
+    }), missing };
+  }
+  function chapterMessages({ chapter, chunk, k = 0, n = 1, places, beats, needs = "", short: short2 = !1, have = [] }) {
+    let beat = chapter.beat && beats.find((b) => b.id === chapter.beat);
+    return [
+      sys([
+        "你在帮作者把跑团模组（CoC 7 版）的一个章节整理成固定格式。下面给的是这个章节的完整原文。",
+        beat ? `这一章写的是日程里的「${beat.id}」（第${beat.天 || "?"}天 ${beat.时段}）。输出里要写「变化」。` : "这一章不属于某一幕（通用内容），不要写「变化」，地点的内容都写进「地点」。",
+        n > 1 ? `原文太长，分成 ${n} 段，现在是第 ${k + 1} 段；只整理这一段里的内容。${have.length ? `前面已经写过的线索 id：${have.join("、")}，不要重复。` : ""}` : "",
+        CHAPTER_RULES,
+        "全部地点清单：",
+        placeListText(places),
+        beats.length ? `日程骨架：
+${beatListText(beats)}` : "",
+        short2 ? "上一次的输出太长被截断了。这一次描写和线索内容尽量精简，每条线索一两句话，但线索一条都不能少。" : "",
+        needs ? `作者的要求：${needs}` : "",
+        "只输出一个 yaml 代码块，格式如下（没有的部分整段省略）：",
+        CHAPTER_FORMAT
+      ]),
+      user(`【章节：${chapter.name}${n > 1 ? `（第 ${k + 1}/${n} 段）` : ""}】
+${chunk}`)
+    ];
+  }
+  function parseChapterReply(reply2) {
+    if (isTruncated(reply2)) return { ok: !1, truncated: !0, obj: null, error: "输出被截断" };
+    try {
+      let v = parseYaml(extractYaml(reply2));
+      return !isPlainObject(v) || v.地点 == null && v.变化 == null && v.切片 == null ? { ok: !1, truncated: !1, obj: null, error: "没有读到章节内容" } : { ok: !0, truncated: !1, obj: { 地点: arr(v.地点).filter(isPlainObject), 变化: arr(v.变化).filter(isPlainObject), 切片: arr(v.切片).filter(isPlainObject) }, error: "" };
+    } catch (error) {
+      return { ok: !1, truncated: !1, obj: null, error: `格式读不出来：${error && error.message || error}` };
+    }
+  }
+  function mergeChapters(places, beats, entries) {
+    let blank = (id, name) => ({ id, 名称: name || id, 入口: "", 描写: "", 门槛: "", 揭示: [], 线索: [] }), map = new Map(places.map((p) => [p.id, blank(p.id, p.name)])), seen = /* @__PURE__ */ new Set(), beatIds = new Set(beats.map((b) => b.id)), changes = new Map(beats.map((b) => [b.id, /* @__PURE__ */ new Map()])), place = (id, name) => map.get(id) || (map.set(id, blank(id, name)), map.get(id)), clues = (target, list3, sceneId) => {
+      for (let c of list3) {
+        let id = text4(c.id) || `C_${sceneId.replace(/^S_/, "")}_${seen.size + 1}`;
+        seen.has(id) || (seen.add(id), target.push({ ...c, id }));
+      }
+    };
+    for (let { beat, obj } of entries) {
+      for (let p of obj.地点) {
+        let id = text4(p.id);
+        if (!id) continue;
+        let s = place(id, text4(p.名称));
+        s.入口 ||= text4(p.入口), s.门槛 ||= text4(p.门槛), s.描写 = addText(s.描写, p.描写), addList(s.揭示, arr(p.揭示)), clues(s.线索, arr(p.线索).filter(isPlainObject), id);
+      }
+      for (let ch of obj.变化) {
+        let id = text4(ch.场景);
+        if (id)
+          if (beat && beatIds.has(beat)) {
+            let m = changes.get(beat), c = m.get(id) || (m.set(id, { 场景: id, 持续: !1, 描写: "", 揭示: [], 线索: [] }), m.get(id));
+            place(id), c.持续 = c.持续 || isKeep(ch.持续), c.描写 = addText(c.描写, ch.描写), addList(c.揭示, arr(ch.揭示)), clues(c.线索, arr(ch.线索).filter(isPlainObject), id);
+          } else {
+            let s = place(id);
+            s.描写 = addText(s.描写, ch.描写), addList(s.揭示, arr(ch.揭示)), clues(s.线索, arr(ch.线索).filter(isPlainObject), id);
+          }
+      }
+    }
+    let tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => !(v === "" || Array.isArray(v) && !v.length)));
+    return {
+      scenes: [...map.values()],
+      schedule: beats.map((b) => {
+        let list3 = [...changes.get(b.id).values()].filter((c) => c.描写 || c.揭示.length || c.线索.length).map((c) => ({ ...tidy(c), 持续: c.持续 }));
+        return { ...b, ...list3.length ? { 变化: list3 } : {} };
+      })
+    };
+  }
+  function sliceItems(list3, places) {
+    let kinds = { line: "line", scene: "scene", seed: "seed", taboo: "taboo", 台词: "line", 场景描写: "scene", 伏笔: "seed", 暂不说破: "taboo" }, name = new Map(places.map((p) => [p.id, p.name]));
+    return arr(list3).filter(isPlainObject).map((x) => ({ kind: kinds[text4(x.类型)] || text4(x.类型), who: text4(x.说话人), where: name.get(text4(x.地点)) || "", quote: text4(x.原文), hint: text4(x.提示), node: name.has(text4(x.地点)) ? text4(x.地点) : "" }));
+  }
+  function suspectChecks(srcText, scene) {
+    let skills = /* @__PURE__ */ new Set(), generic = !1, sample = /* @__PURE__ */ new Map(), checks = (scene.clues || []).flatMap((c) => c.check ? c.check.skills : []);
+    for (let s of String(srcText || "").split(/[。！？!?\n]+/)) {
+      let hit = [...STRONG.filter((k) => s.includes(k)), ...CUE.test(s) ? WEAK.filter((k) => s.includes(k)) : []].filter((k) => !(k === "射击" || k === "闪避" || k === "斗殴") || !/战斗|攻击|伤害/.test(s));
+      for (let k of hit) {
+        let key = norm2(k);
+        skills.add(key), sample.has(key) || sample.set(key, s.trim().slice(0, 40));
+      }
+      !hit.length && /检定/.test(s) && !/理智|SAN|san|战斗|伤害/.test(s) && (generic = !0, sample.has("") || sample.set("", s.trim().slice(0, 40)));
+    }
+    let out = [];
+    for (let k of skills) checks.some((c) => same2(c, k)) || out.push({ kind: "suspect-check", where: scene.id, text: `原文提到「${k}」，但没有对应这个技能检定的线索（${sample.get(k)}…）` });
+    return generic && !checks.length && out.push({ kind: "suspect-check", where: scene.id, text: `原文有检定的描述，但这个场景没有任何带检定的线索（${sample.get("")}…）` }), out;
+  }
+  function selfCheckMessages({ chapter, source, yaml, problems: problems2 }) {
+    return [
+      sys([
+        "你在帮作者核对一个已经整理好的跑团章节。下面是原文和当前整理结果（地点常驻部分、幕的变化、切片），以及程序检查出的问题清单。请对照原文逐条处理：补上漏掉的线索和检定，改正格式问题，其余内容保持不变。",
+        CHAPTER_RULES,
+        "只输出一个 yaml 代码块，内容是修正后的完整整理结果（格式与当前整理结果一致）。如果某个问题核对原文后确实不成立，就不用改。"
+      ]),
+      user(`【章节：${chapter.name}】
+${source}
+
+【当前整理结果】
+${yaml}
+
+【问题清单】
+${problems2.map((p, i) => `${i + 1}. ${p.text}`).join(`
+`)}`)
+    ];
+  }
+  function sceneSummary(scenes, schedule = []) {
+    let line = (c) => `${c.id}（${text4(c.获取) || "直接"}，${text4(c.性质) || "辅助"}）${text4(c.内容).slice(0, 36)}`, places = scenes.map((s) => `${s.id} ${s.名称}：${arr(s.线索).filter(isPlainObject).map(line).join("；") || "暂无常驻线索"}`).join(`
+`), beats = schedule.filter((b) => arr(b.变化).length).map((b) => `${b.id}：${arr(b.变化).map((c) => `${c.场景}${c.持续 ? "（持续）" : ""}${arr(c.线索).length ? `线索 ${arr(c.线索).map(line).join("；")}` : ""}`).join("；")}`).join(`
+`);
+    return beats ? `${places}
+各幕的变化：
+${beats}` : places;
+  }
+  function organizeMessages1({ structure, scenes, schedule, head, tail, needs = "" }) {
+    return [
+      sys([
+        "你在帮作者整理跑团模组的背景部分。给你模组的结构识别结果、各地点线索摘要，以及原文开头和结尾的章节。请整理：",
+        "- 开场前提：主角本来就知道的事（身份、处境、为什么在这里）。写的时候就当作已知背景，不要写成正在发生的新闻。",
+        "- 世界百科：公开的名词、地名、传说、历史，玩家可以随时查阅。不含真相。",
+        "- 真相：只给 KP 的幕后真相、因果、凶手、结局走向，写完整。",
+        "- NPC：每人写名字、别名（可空）、公开印象（玩家见到时看到的）、外貌、性格、口吻、对玩家的态度、底线、台词（原文原句，可空）——这几项只写玩家在游戏里能观察到的；秘密（只给 KP）；知道的线索（线索 id）。名字本身是秘密的人，加一行「名字保密: true」。没写的项省略。",
+        ORGANIZE_SHARED,
+        `\`\`\`yaml
+开场前提: |
+  ……
+世界百科: |
+  ……
+真相: |
+  ……
+NPC:
+  - 名字: ……
+    别名: []
+    公开印象: ……
+    外貌: ……
+    性格: ……
+    口吻: ……
+    对玩家的态度: ……
+    底线: ……
+    台词: ……
+    秘密: ……
+    知道: [C_xxx]
+\`\`\``,
+        needs ? `作者的要求：${needs}` : ""
+      ]),
+      user(`【结构识别结果】
+${structure}
+
+【各地点线索摘要】
+${sceneSummary(scenes, schedule)}
+
+【原文开头】
+${head}
+
+【原文结尾】
+${tail}`)
+    ];
+  }
+  function organizeMessages2({ structure, scenes, schedule, head, tail, skeleton, needs = "" }) {
+    return [
+      sys([
+        "你在帮作者整理跑团模组的时间线、结局和日程。给你模组的结构识别结果、各地点线索摘要，以及原文开头和结尾的章节。请整理：",
+        "- 时间线：世界上到点会发生的事（和主角在哪无关）。写「时点」（如「第2天 夜晚」），没有明确时点的写「情况」（一句话），再写事件和影响。没有就省略。",
+        "- 结局：每种结局写名称、条件（一句话，由 KP 判断）、关联线索（线索 id）。",
+        "- 日程：按时间顺序排好，补全或修正下面给的骨架。固定幕写场景 id 和「这一幕」（这一幕发生什么，不剧透后面）；自由幕写回合数和可去的场景 id。场景 id 只能用摘要里有的。各幕的「变化」由程序合并，你不用写，保留幕 id 即可。模组没有日程就整段省略。",
+        ORGANIZE_SHARED,
+        `\`\`\`yaml
+时间线:
+  - 时点: 第2天 夜晚
+    事件: ……
+    影响: ……
+结局:
+  - 名称: ……
+    条件: ……
+    关联: [C_xxx]
+日程:
+  - id: D1_morning
+    天: 1
+    时段: 清晨
+    类型: 固定
+    场景: S_home
+    这一幕: ……
+  - id: D1_free
+    天: 1
+    时段: 课后
+    类型: 自由
+    回合: 4
+    可去: [S_village]
+\`\`\``,
+        needs ? `作者的要求：${needs}` : ""
+      ]),
+      user(`【结构识别结果】
+${structure}
+
+【日程骨架】
+${skeleton || "（没有）"}
+
+【各地点线索摘要】
+${sceneSummary(scenes, schedule)}
+
+【原文开头】
+${head}
+
+【原文结尾】
+${tail}`)
+    ];
+  }
+  function parseOrganizeReply(reply2) {
+    if (isTruncated(reply2)) return null;
+    try {
+      let v = parseYaml(extractYaml(reply2));
+      return isPlainObject(v) ? v : null;
+    } catch {
+      return null;
+    }
+  }
+  function finalSchedule(organized, merged) {
+    let by = new Map(merged.map((b) => [b.id, b]));
+    return [...arr(organized).filter(isPlainObject).map((b) => {
+      let m = by.get(text4(b.id)), { 变化: _drop, ...rest } = b;
+      return by.delete(text4(b.id)), m && m.变化 ? { ...rest, 变化: m.变化 } : rest;
+    }), ...by.values()];
+  }
+  var SCENE_MAX, sys, user, STRUCTURE_FORMAT, text4, arr, SKIP, splitByChapters, CHAPTER_FORMAT, CHAPTER_RULES, placeListText, beatListText, isTruncated, chapterClues, addText, addList, isKeep, STRONG, WEAK, COC_SKILLS, CUE, norm2, same2, ORGANIZE_SHARED, init_import_prompts = __esm({
+    "src/trpg/mod/import-prompts.js"() {
+      init_trpg_long_import();
+      init_yaml();
+      init_prompts();
+      init_outline();
+      SCENE_MAX = 12e3, sys = (lines3) => ({ role: "system", content: lines3.filter(Boolean).join(`
+`) }), user = (content) => ({ role: "user", content });
+      STRUCTURE_FORMAT = [
+        "```yaml",
+        "结构: 沙盒          # 线性 | 沙盒 | 混合",
+        "结局数: 2",
+        "章节:               # 按原文顺序列出所有有剧情内容的章节",
+        "  - {标题: 原文里的章节标题, 起: 章节开头的标题或句子（一字不差地抄原文，10 到 30 字）, 幕: D1_morning}",
+        "  - {标题: 村子介绍, 起: 原文开头, 幕: 通用}    # 地点介绍、背景、通用资料写「通用」",
+        "地点:               # 玩家可以前往的地点，一个地点一条",
+        "  - {id: S_school, 名称: 学校}",
+        "日程:               # 模组按天、按时段推进时才写；没有就整段省略",
+        "  - {id: D1_morning, 天: 1, 时段: 清晨, 类型: 固定, 场景: S_home}",
+        "  - {id: D1_free, 天: 1, 时段: 课后, 类型: 自由, 回合: 4}",
+        "```"
+      ].join(`
+`);
+      text4 = (v) => v == null ? "" : typeof v == "string" ? v.trim() : typeof v == "number" ? String(v) : "", arr = (v) => Array.isArray(v) ? v : v == null || v === "" ? [] : [v];
+      SKIP = /[\s#*_>\-]/;
+      splitByChapters = splitByScenes, CHAPTER_FORMAT = [
+        "```yaml",
+        "地点:                  # 本段涉及的地点的「常驻部分」：不随时间变的样子和常驻线索；没有就省略",
+        "  - id: S_school",
+        "    名称: 学校",
+        "    入口: 一句话，玩家在入口处能看到什么（不剧透）",
+        "    描写: 读给玩家听的描写，只写不随时间变化的部分",
+        '    门槛: ""            # 只写原文明写的进入条件，没有就留空',
+        "    线索:",
+        "      - id: C_poster",
+        "        内容: 这条线索告诉玩家什么（写具体）",
+        "        获取: 直接       # 直接 | 检定，必填",
+        "        性质: 关键       # 关键 | 辅助 | 氛围",
+        "        指向: [S_library]  # 指向别的地点 id 或线索 id，可空",
+        "      - id: C_old_book",
+        "        内容: ……",
+        "        获取: 检定",
+        "        检定: {技能: 图书馆使用, 难度: 普通, 暗骰: false, 失败: 失败时发生什么}",
+        "        性质: 辅助",
+        "变化:                  # 只有本章属于某一幕才写；这一幕里某个地点不同于常驻的样子",
+        "  - 场景: S_school",
+        "    持续: false          # true = 从这一幕起一直有效（比如已经发生、不会再变回去的事）",
+        "    描写: 这一幕里这个地点的样子",
+        "    揭示: [这一幕该让玩家得知的公开信息]",
+        "    线索: []             # 只在这一幕出现的线索，格式同上",
+        "切片:                  # 本段原文里值得原样保留的片段",
+        '  - {类型: line, 说话人: 老周, 地点: S_school, 原文: 一字不差的原文, 提示: ""}',
+        "```"
+      ].join(`
+`), CHAPTER_RULES = [
+        "规则：",
+        "1. 线索不限条数：原文里玩家能发现、查到、问到的信息，每一条都单独写成线索，不要合并，不要因为多就省略。",
+        "2. 每条线索必须写「获取」：直接拿到写「直接」；要过检定才拿到写「检定」，并写上检定的技能、难度（普通 / 困难 / 极难）、是否暗骰、失败后果。",
+        "3. 原文出现技能名（侦查、聆听、图书馆使用、心理学、说服、话术、魅惑、恐吓、神秘学、幸运等）或「检定」「判定」「鉴定」「掷」的地方，必须对应一条带检定的线索，不能漏。",
+        "4. 理智检定、战斗不写成线索，由 KP 规则处理。",
+        "5. 「指向」只写原文明确引出的去向，id 必须来自下面的地点清单或线索。线索 id 以 C_ 开头，全模组唯一。只写原文有的内容，不补充、不发挥。",
+        "6. 地点的 id 必须来自地点清单。「地点」里只写不随时间变的部分；这一幕里才有的描写、揭示、线索写在「变化」里。",
+        "7. 切片：类型 line（NPC 台词）、scene（读给玩家听的场景描写）、seed（伏笔）、taboo（此时玩家还不该知道的内容）；原文必须一字不差地抄，不超过 400 字，最多 8 条；seed 和 taboo 要写提示，只写玩家能看到、不揭晓真相的样子；说话人只在 line 里写；没有值得挑的就省略整段。"
+      ].join(`
+`), placeListText = (places) => places.map((s) => `${s.id}：${s.name}`).join(`
+`), beatListText = (beats) => beats.map((b) => `${b.id}：第${b.天 || "?"}天 ${b.时段}，${b.类型}${b.场景 ? `，${b.场景}` : ""}${b.回合 ? `，${b.回合}回合` : ""}`).join(`
+`);
+      isTruncated = (reply2) => (String(reply2 || "").match(/```/g) || []).length % 2 === 1;
+      chapterClues = (obj) => [...arr(obj && obj.地点).flatMap((p) => arr(p.线索)), ...arr(obj && obj.变化).flatMap((c) => arr(c.线索))].filter(isPlainObject), addText = (old, add) => {
+        let a = text4(old), b = text4(add);
+        return !b || a.includes(b) ? a : b.includes(a) ? b : `${a}
+${b}`.trim();
+      }, addList = (list3, items) => items.map(text4).filter((x) => x && !list3.includes(x)).forEach((x) => list3.push(x)), isKeep = (v) => v === !0 || /^(true|是)$/.test(text4(v));
+      STRONG = ["侦查", "侦察", "聆听", "图书馆使用", "心理学", "说服", "话术", "魅惑", "恐吓", "潜行", "灵感", "幸运", "神秘学", "克苏鲁神话", "急救", "锁匠", "追踪", "读唇", "妙手", "乔装"], WEAK = ["历史", "医学", "母语", "外语", "人类学", "考古学", "博物学", "导航", "驾驶", "攀爬", "跳跃", "游泳", "闪避", "斗殴", "射击", "估价", "会计", "法律", "电子学", "机械维修", "电气维修", "操作重型机械", "生存", "艺术与手艺", "科学"], COC_SKILLS = [...STRONG, ...WEAK], CUE = /检定|判定|鉴定|掷|骰|成功|失败|\d+\s*%|[【\[（(]/, norm2 = (s) => String(s || "").replace(/侦察/g, "侦查").replace(/[\s（）()]/g, ""), same2 = (a, b) => {
+        let x = norm2(a), y = norm2(b);
+        return !!x && !!y && (x.includes(y) || y.includes(x));
+      };
+      ORGANIZE_SHARED = "只输出一个 yaml 代码块，不要写别的。写 YAML 里的长文字用「|」块写法。只写原文有的内容，不发挥。";
+    }
+  });
+
+  // src/trpg/mod/import-run.js
+  function chunkProblems(obj, srcText, key) {
+    let problems2 = [], clues = chapterClues(obj).map((c) => {
+      let { check, problem } = readCheck(c.检定 ?? c.判定);
+      return problem && problems2.push({ kind: "check-format", where: key, text: `${text5(c.id) || "线索"}：${problem}` }), text5(c.获取) === "检定" && !check && problems2.push({ kind: "check-missing", where: key, text: `${text5(c.id) || "线索"}：获取写了检定，但没写技能` }), { id: text5(c.id), check };
+    });
+    return [...problems2, ...suspectChecks(srcText, { id: key, clues })];
+  }
+  function revalidate(raw, srcText, mod) {
+    let { module, problems: problems2 } = normalizeModule(raw), index = moduleClueIndex(module), out = [...problems2];
+    for (let ck of mod && mod.chunks || []) {
+      let e = ((mod.chapters || {})[ck.key] || {}).obj;
+      if (!e) continue;
+      let clues = chapterClues(e).map((c) => index.get(text5(c.id))).filter(Boolean);
+      out.push(...suspectChecks(srcText.slice(ck.start, ck.end), { id: ck.key, clues }));
+    }
+    return { module, problems: out };
+  }
+  function composeRaw({ structure, premise, lore, truth, schedule, scenes, npcs, timeline: timeline2, endings }) {
+    let out = { 结构: structure || "混合" };
+    return premise && (out.开场前提 = premise), lore && (out.世界百科 = lore), truth && (out.真相 = truth), schedule && schedule.length && (out.日程 = schedule), out.场景 = scenes, npcs && npcs.length && (out.NPC = npcs), timeline2 && timeline2.length && (out.时间线 = timeline2), endings && endings.length && (out.结局 = endings), out;
+  }
+  function saveModule(view, projectId, module, yaml) {
+    view.data.updateProject(projectId, (p) => ({
+      ...p,
+      clue: normalizeClue2({ ...p.clue, mode: "clue" }),
+      trpg: { ...p.trpg || { on: !0, rule: "coc7" }, on: !0, module, moduleYaml: yaml }
+    }));
+  }
+  function writePeople(view, projectId, npcs) {
+    let people = arr2(npcs).filter(isPlainObject).map((n) => ({
+      名称: text5(n.名字),
+      别名: arr2(n.别名).map(text5).filter(Boolean),
+      外貌: n.外貌,
+      性格: n.性格,
+      口吻: n.口吻,
+      对玩家的态度: n.对玩家的态度,
+      底线: n.底线,
+      台词: n.台词,
+      名字保密: n.名字保密
+    }));
+    people.length && (view.data.updateProject(projectId, (p) => {
+      let seen = p.trpg && p.trpg.peopleSeen || [], lines3 = p.personas && p.personas.lines || [], r = peopleLines({ 人物: people }, lines3, seen);
+      return r.lines.length ? { ...p, personas: normalizePersonas({ ...p.personas, lines: [...lines3, ...r.lines] }), trpg: { ...p.trpg, peopleSeen: [.../* @__PURE__ */ new Set([...seen, ...r.names])] } } : p;
+    }), view.runtime.refresh && view.runtime.refresh());
+  }
+  async function runModImport({ view, jobId, text: rawText, still, ask: ask2, runPool: runPool3, concurrency = 3 }) {
+    let store = view.data.imports, projectId = view.projectId, src = normalizeText(rawText), mod = () => store.get(jobId).mod || {}, patch = (o) => store.update(jobId, (j) => ({ ...j, mod: { ...j.mod || {}, ...o } })), patchChunk = (key, entry) => store.update(jobId, (j) => ({ ...j, mod: { ...j.mod || {}, chapters: { ...(j.mod || {}).chapters || {}, [key]: entry } } })), redraw = () => view.renderBody(), needs = store.get(jobId).needs || "";
+    if (!mod().structure) {
+      let { text: input2, byHeads } = structureInput(src), parsed = null, error = "";
+      for (let k = 0; k < 2 && !parsed; k++) {
+        try {
+          parsed = parseStructure(await ask2(k ? "结构识别（重试）" : "结构识别", structureMessages({ input: input2, byHeads, needs })));
+        } catch (e) {
+          if (e && e.name === "AbortError") throw e;
+          error = e && e.message || String(e);
+        }
+        if (!still()) return;
+      }
+      if (!parsed) throw new Error(`结构识别失败：${error}`);
+      await patch({ structure: parsed, step: "scenes" }), redraw();
+    }
+    let structure = mod().structure, split = splitByChapters(src, structure.chapters), chunks = split.scenes.flatMap((c) => c.chunks.map((x, k) => ({ key: `${c.id}#${k}`, chapterId: c.id, name: c.name, beat: c.beat, k, n: c.chunks.length, start: x.start, end: x.end }))), chunkText = (ck) => src.slice(ck.start, ck.end);
+    await patch({ chunks, missing: split.missing });
+    let todo = chunks.filter((ck) => !((mod().chapters || {})[ck.key] || {}).obj);
+    if (await runPool3(
+      todo.map((ck) => async () => {
+        if (!still()) return;
+        let r = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          let msgs = chapterMessages({ chapter: ck, chunk: chunkText(ck), k: ck.k, n: ck.n, places: structure.places, beats: structure.beats, needs, short: attempt > 0 });
+          if (r = parseChapterReply(await ask2(`章节「${ck.name}」${ck.n > 1 ? `第${ck.k + 1}/${ck.n}段` : ""}${attempt ? "（精简重做）" : ""}`, msgs)), !still()) return;
+          if (r.ok) break;
+        }
+        await patchChunk(ck.key, r.ok ? { obj: r.obj, yaml: stringifyYaml(r.obj) } : { error: r.error }), redraw();
+      }),
+      concurrency,
+      still
+    ), !still()) return;
+    let entryOf3 = (ck) => (mod().chapters || {})[ck.key] || {}, problemsOf = (ck) => entryOf3(ck).obj ? chunkProblems(entryOf3(ck).obj, chunkText(ck), ck.key) : [];
+    if (await patch({ step: "check" }), redraw(), await runPool3(
+      chunks.filter((ck) => entryOf3(ck).obj && !entryOf3(ck).checked && problemsOf(ck).length).map((ck) => async () => {
+        if (!still()) return;
+        let e = entryOf3(ck), r = parseChapterReply(await ask2(`自查「${ck.name}」`, selfCheckMessages({ chapter: ck, source: chunkText(ck).slice(0, 4e4), yaml: e.yaml, problems: problemsOf(ck) })));
+        still() && (await patchChunk(ck.key, r.ok ? { obj: r.obj, yaml: stringifyYaml(r.obj), checked: !0 } : { ...e, checked: !0 }), redraw());
+      }),
+      concurrency,
+      still
+    ), !still()) return;
+    let merged = mergeChapters(
+      structure.places,
+      structure.beats,
+      chunks.filter((ck) => entryOf3(ck).obj).map((ck) => ({ beat: ck.beat, obj: entryOf3(ck).obj }))
+    ), structureYaml = stringifyYaml({ 结构: structure.structure, 结局数: structure.endings }), head = src.slice(0, 8e3), tail = src.length > 16e3 ? src.slice(-8e3) : "", run = async (label, msgs) => parseOrganizeReply(await ask2(label, msgs)) || (still() ? parseOrganizeReply(await ask2(`${label}（重做）`, msgs)) : null), shared = { structure: structureYaml, scenes: merged.scenes, schedule: merged.schedule, head, tail, needs };
+    if (!(mod().organize || {}).a) {
+      let a2 = await run("整理背景与人物", organizeMessages1(shared));
+      if (!still()) return;
+      a2 && await patch({ organize: { ...mod().organize, a: a2 } });
+    }
+    if (!(mod().organize || {}).b) {
+      let b2 = await run("整理时间线、结局与日程", organizeMessages2({ ...shared, skeleton: structure.beats.length ? stringifyYaml(structure.beats) : "" }));
+      if (!still()) return;
+      b2 && await patch({ organize: { ...mod().organize, b: b2 } });
+    }
+    let a = (mod().organize || {}).a || {}, b = (mod().organize || {}).b || {}, raw = composeRaw({
+      structure: structure.structure,
+      premise: a.开场前提,
+      lore: a.世界百科,
+      truth: a.真相,
+      schedule: finalSchedule(b.日程, merged.schedule),
+      scenes: merged.scenes,
+      npcs: arr2(a.NPC).filter(isPlainObject),
+      timeline: b.时间线,
+      endings: b.结局
+    }), yaml = stringifyYaml(raw), { module, problems: problems2 } = revalidate(raw, src, mod());
+    for (let id of split.missing) problems2.push({ kind: "chapter-missing", where: id, text: `章节「${(structure.chapters.find((c) => c.id === id) || {}).name || id}」没有在原文里定位到` });
+    for (let ck of chunks) entryOf3(ck).error && problems2.push({ kind: "chunk-failed", where: ck.key, text: `章节「${ck.name}」提取失败：${entryOf3(ck).error}` });
+    saveModule(view, projectId, module, yaml), await patch({ problems: problems2, problemsLeft: problems2.length, yaml }), writePeople(view, projectId, a.NPC);
+    let incoming = chunks.flatMap(
+      (ck, i) => sliceItems(((entryOf3(ck).obj || {}).切片 || []).slice(0, 8), structure.places).flatMap((it) => verifySlices([it], chunkText(ck), i).map((s) => ({ ...s, node: it.node, stage: "" })))
+    );
+    incoming.length && view.data.updateProject(projectId, (p) => p.trpg ? { ...p, trpg: { ...p.trpg, slices: mergeSlices(p.trpg.slices || [], incoming) } } : p), await store.update(jobId, (j) => ({ ...j, step: "review" })), redraw();
+  }
+  var normalizeText, text5, arr2, init_import_run = __esm({
+    "src/trpg/mod/import-run.js"() {
+      init_yaml();
+      init_outline();
+      init_personas();
+      init_trpg_slices();
+      init_trpg_people();
+      init_trpg_clue_model();
+      init_module();
+      init_import_prompts();
+      normalizeText = (s) => String(s || "").replace(/\r\n?/g, `
+`), text5 = (v) => v == null ? "" : typeof v == "string" ? v.trim() : typeof v == "number" ? String(v) : "", arr2 = (v) => Array.isArray(v) ? v : v == null || v === "" ? [] : [v];
+    }
+  });
+
+  // src/trpg/mod/import-ui.js
+  function progressCard(view, job, { crumbs: crumbs3, busy, liveText }) {
+    let m = job.mod || {}, chunks = m.chunks || [], got2 = Object.values(m.chapters || {}).filter((e) => e && e.obj).length, failed = Object.values(m.chapters || {}).filter((e) => e && e.error).length, lines3 = [
+      m.structure ? `结构识别完成，共${m.structure.places.length}个地点、${m.structure.chapters.length}个章节。` : "正在识别模组结构。",
+      m.structure && chunks.length ? `已逐段整理${got2}/${chunks.length}段${failed ? `，${failed}段失败，点「继续」会重做` : ""}。` : "",
+      m.step === "check" ? "正在核对并整理背景、时间线与结局。" : ""
+    ].filter(Boolean);
+    return `${crumbs3}<div class="pi-card"><h3>导入跑团模组<span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost" data-act="import-close">回到模组</button></h3>
+        ${lines3.map((x) => `<p class="pi-hint">${esc(x)}</p>`).join("")}${busy ? `<p class="pi-hint" data-imp-live="${esc(job.id)}">${esc(liveText)}</p>` : ""}
+        <div class="pi-tools is-end">${busy ? '<button type="button" class="pi-btn is-sm is-danger" data-act="import-stop">停止</button>' : ""}<button type="button" class="pi-btn is-primary is-sm" data-act="import-run"${busy ? " disabled" : ""}>${busy ? '<span class="pi-spin"></span>整理中' : m.structure ? "继续" : "开始"}</button></div></div>`;
+  }
+  function renderModImport(view, job, opts) {
+    if (job.step !== "review") return progressCard(view, job, opts);
+    let s = modState2(view), m = job.mod || {}, project = view.project(), mod = project && project.trpg && project.trpg.module || null, scenes = mod ? mod.scenes.length : (m.structure && m.structure.places || []).length, endings = mod && mod.endings.length ? mod.endings.length : m.structure && m.structure.endings || 0, days = mod ? new Set(mod.schedule.map((b) => b.day).filter((d) => d > 0)).size : 0, left = m.problemsLeft || 0, word = STRUCTURE_WORD[mod && mod.structure || m.structure && m.structure.structure] || "混合式", summary = `识别为${word}：${scenes}个地点${endings ? `、${endings}种结局` : ""}${days ? `、${days}天日程` : ""}`, open = !!s.modOpen, beats = mod ? mod.schedule : [], beatLine = (b, i) => `${b.day ? `第${b.day}天` : `第${i + 1}幕`}${b.slot ? ` ${b.slot}` : ""}：${b.changes.length}处变化`;
+    return `${opts.crumbs}<div class="pi-card"><h3>导入结果<span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost" data-act="import-back">返回</button></h3>
+        <p class="pi-hint"><b>${esc(summary)}</b></p>
+        <p class="pi-hint">${left ? `程序核对后还有${left}处疑点没能自动解决，内容涉及剧情，默认不显示。` : "程序核对没有发现需要处理的问题。"}已保存到模组，可以直接开始游戏。</p>
+        ${open ? `${beats.length ? `<p class="pi-hint"><b>各幕的变化</b></p>${beats.map((b, i) => `<p class="pi-hint">${esc(beatLine(b, i))}</p>`).join("")}` : ""}${(m.problems || []).length ? `<p class="pi-hint"><b>疑点（含剧透）</b></p>${m.problems.map((p) => `<p class="pi-hint is-warn">${esc(p.text)}</p>`).join("")}` : ""}
+        <label class="pi-field"><span>完整内容（YAML，可编辑）</span><textarea class="pi-ta" rows="28" data-mod-yaml>${esc(project.trpg && project.trpg.moduleYaml || m.yaml || "")}</textarea></label>
+        <div class="pi-tools is-end"><button type="button" class="pi-btn is-sm is-ghost" data-act="mod-collapse">收起</button><button type="button" class="pi-btn is-primary is-sm" data-act="mod-save">保存修改</button></div>` : '<div class="pi-tools is-end"><button type="button" class="pi-btn is-sm" data-act="mod-expand">我是KP，展开完整内容</button></div>'}</div>`;
+  }
+  var modState2, STRUCTURE_WORD, modImportActions, init_import_ui = __esm({
+    "src/trpg/mod/import-ui.js"() {
+      init_dom();
+      init_st();
+      init_yaml();
+      init_outline();
+      init_import_run();
+      modState2 = (view) => {
+        let all = view.tabState("import"), id = view.projectId || "";
+        return all[id] || (all[id] = {});
+      }, STRUCTURE_WORD = { 线性: "线性推进", 沙盒: "沙盒式", 混合: "混合式" };
+      modImportActions = {
+        "mod-expand"(view) {
+          modState2(view).modOpen = !0, view.renderBody();
+        },
+        "mod-collapse"(view) {
+          modState2(view).modOpen = !1, view.renderBody();
+        },
+        // 保存编辑后的 YAML：重新规范化、重算疑点，写回项目
+        async "mod-save"(view, target) {
+          let jobId = modState2(view).jobId, store = view.data.imports, projectId = view.projectId, yaml = target.closest(".pi-card").querySelector("[data-mod-yaml]").value, raw;
+          try {
+            raw = parseYaml(yaml);
+          } catch (error) {
+            return toast("error", `YAML格式有误，没有保存：${error && error.message || error}`);
+          }
+          if (!isPlainObject(raw)) return toast("error", "内容不是有效的模组格式，没有保存。");
+          let job = jobId && store.get(jobId), src = job ? normalizeText(await store.source(jobId)) : "", { module, problems: problems2 } = revalidate(raw, src, job && job.mod);
+          if (view.projectId !== projectId) return toast("warning", "保存期间切换了项目，没有保存。");
+          saveModule(view, projectId, module, yaml), job && await store.update(jobId, (j) => ({ ...j, mod: { ...j.mod || {}, yaml, problems: problems2, problemsLeft: problems2.length } })), toast("success", "已保存。"), view.renderBody();
+        }
+      };
     }
   });
 
@@ -24762,8 +25620,8 @@ ${yamlOf(k)}`).join(`
     return m && m.size ? `正在生成：${[...m.values()].map((x) => `${x.label}${x.chars ? `${x.chars}字` : ""}`).join("，")}` : "";
   }
   function paintLive2(jobId) {
-    let text3 = importLiveText2(jobId);
-    hostDocument().querySelectorAll("[data-imp-live]").forEach((el2) => el2.dataset.impLive === jobId && (el2.textContent = text3));
+    let text6 = importLiveText2(jobId);
+    hostDocument().querySelectorAll("[data-imp-live]").forEach((el2) => el2.dataset.impLive === jobId && (el2.textContent = text6));
   }
   function stopImport2(jobId) {
     let ctl = importStops2.get(jobId);
@@ -24818,7 +25676,7 @@ ${yamlOf(k)}`).join(`
   }
   function syncSlices(view) {
     let project = view.project(), jobs = importJobIds2(project).map((id) => view.data.imports.get(id)).filter((j) => j && j.trpg && j.slicesByPart), incoming = jobs.flatMap((j) => Object.keys(j.slicesByPart).sort((a, b) => a - b).flatMap((k) => j.slicesByPart[k] || []));
-    if (!project || !project.trpg || !project.outline) return;
+    if (!project || !project.trpg || !project.outline || isModuleProject(project)) return;
     let cur = project.trpg.slices || [], merged = attachSlices(mergeSlices(cur, incoming), project.outline.volumes);
     JSON.stringify(merged) !== JSON.stringify(cur) && view.data.updateProject(view.projectId, (p) => p.trpg ? { ...p, trpg: { ...p.trpg, slices: merged } } : p);
   }
@@ -24844,13 +25702,13 @@ ${yamlOf(k)}`).join(`
     for (let id of importJobIds2(view.project())) {
       let job = await store.load(id);
       if (!job || !job.trpg || !job.parts || !job.parts.length) continue;
-      let text3 = await store.source(id);
-      text3 ? todo.push({ id, job, text: text3 }) : gone += 1;
+      let text6 = await store.source(id);
+      text6 ? todo.push({ id, job, text: text6 }) : gone += 1;
     }
     let total = todo.reduce((n, x) => n + x.job.parts.length, 0), done = 0, failed = 0, error = "";
     onProgress({ done, total });
-    for (let { id, job, text: text3 } of todo) {
-      let r = await runSlices(view, id, job.parts, (p) => text3.slice(Math.max(0, p.start - p.lead), p.end), still, () => onProgress({ done: ++done, total }));
+    for (let { id, job, text: text6 } of todo) {
+      let r = await runSlices(view, id, job.parts, (p) => text6.slice(Math.max(0, p.start - p.lead), p.end), still, () => onProgress({ done: ++done, total }));
       failed += r.failed, error ||= r.error;
     }
     still() && syncSlices(view);
@@ -24870,12 +25728,23 @@ ${yamlOf(k)}`).join(`
     }
   }
   async function runImportJobInner2(view, jobId, signal) {
-    let store = view.data.imports, job = await store.load(jobId), text3 = await store.source(jobId), task = { projectId: view.projectId };
+    let store = view.data.imports, job = await store.load(jobId), text6 = await store.source(jobId), task = { projectId: view.projectId };
     if (!job) throw new Error("找不到这个导入任务");
     if (job.projectId !== task.projectId) throw new Error("这个导入任务不属于当前项目");
-    let still = () => !signal.aborted && view.projectId === task.projectId && store.get(jobId), parts = job.parts && job.parts.length ? job.parts : splitLongText2(text3, { target: IMPORT_PART_CHARS2 }).map(({ text: _t, ...p }) => p);
+    let still = () => !signal.aborted && view.projectId === task.projectId && store.get(jobId);
+    if (job.mod)
+      return runModImport({
+        view,
+        jobId,
+        text: text6,
+        still,
+        ask: (label, messages) => askLive2(view, jobId, label, messages),
+        runPool: runPool2,
+        concurrency: IMPORT_CONCURRENCY2
+      });
+    let parts = job.parts && job.parts.length ? job.parts : splitLongText2(text6, { target: IMPORT_PART_CHARS2 }).map(({ text: _t, ...p }) => p);
     job.parts && job.parts.length || await store.update(jobId, (j) => ({ ...j, parts, step: "index" }));
-    let partText = (p) => text3.slice(Math.max(0, p.start - p.lead), p.end), ok = (x) => isPlainObject(x) && !x.error, local = [...store.get(jobId).localIndex || []], lines3 = job.mode === "lines", okList = () => local.map((x) => ok(x) ? x : {}), read = (t) => {
+    let partText = (p) => text6.slice(Math.max(0, p.start - p.lead), p.end), ok = (x) => isPlainObject(x) && !x.error, local = [...store.get(jobId).localIndex || []], lines3 = job.mode === "lines", okList = () => local.map((x) => ok(x) ? x : {}), read = (t) => {
       let v = parseYaml(extractYaml(t));
       if (!isPlainObject(v)) throw new Error("没有读到索引内容");
       return v;
@@ -24960,8 +25829,8 @@ ${yamlOf(k)}`).join(`
     await store.update(jobId, (j) => ({ ...j, step: failed.length ? "draft" : "review" })), view.renderBody();
   }
   function lineBatchState2(job, p) {
-    let ident = job.lineIdent && Array.isArray(job.lineIdent.lines) ? job.lineIdent.lines : null, list2 = job.drafts && job.drafts[p.i] && job.drafts[p.i].list || [], want = ident ? importLineBatches2(ident, p.i).length : list2.length, ok = Array.from({ length: want }, (_, g) => list2[g] && !list2[g].error).filter(Boolean).length;
-    return { want, ok, left: want - ok, bad: list2.find((x) => x && x.error) || null };
+    let ident = job.lineIdent && Array.isArray(job.lineIdent.lines) ? job.lineIdent.lines : null, list3 = job.drafts && job.drafts[p.i] && job.drafts[p.i].list || [], want = ident ? importLineBatches2(ident, p.i).length : list3.length, ok = Array.from({ length: want }, (_, g) => list3[g] && !list3[g].error).filter(Boolean).length;
+    return { want, ok, left: want - ok, bad: list3.find((x) => x && x.error) || null };
   }
   function importFailedParts2(job) {
     let parts = job.parts || [], local = job.localIndex || [], drafts = job.drafts || {}, lines3 = job.mode === "lines";
@@ -24979,7 +25848,7 @@ ${yamlOf(k)}`).join(`
     if (issues.push(...checkImportDraft2(added, { index, mode: clue ? "clue" : "outline" }).filter((x) => !/按模组推演|替代途径/.test(x.text))), !clue) return { issues, basis };
     let c = view.runtime.activeId() === view.projectId ? view.runtime.clue.compute() : null, { known, claimed } = chatFactSets(c);
     return basis = c ? `按当前聊天的进度判断（已确认${known.length}个事实${claimed.length ? `，另有${claimed.length}个已出现的说法` : ""}）。` : "这个项目没有在当前聊天启用，按模组本身判断（不计任何聊天的进度）。", issues.push(...importReachIssues2(applied, { only: names2, knownFacts: known, claimedFacts: claimed })), issues.push(
-      ...checkClueDraft(added, project.outline.volumes, { isObtained: (id) => known.includes(id) }).filter((x) => /^事实编号 /.test(x)).map((text3) => ({ level: "warn", text: text3 }))
+      ...checkClueDraft(added, project.outline.volumes, { isObtained: (id) => known.includes(id) }).filter((x) => /^事实编号 /.test(x)).map((text6) => ({ level: "warn", text: text6 }))
     ), { issues, basis };
   }
   function unsavedImports2(view, project) {
@@ -24990,14 +25859,14 @@ ${yamlOf(k)}`).join(`
     return j.review.draft.filter((v) => !saved[v.id] && !drop.has(v.id)).length;
   }
   function pendingImportNote2(view, project) {
-    let list2 = unsavedImports2(view, project);
-    return list2.length ? `<div class="pi-rv-pending">${list2.map((j) => {
+    let list3 = unsavedImports2(view, project);
+    return list3.length ? `<div class="pi-rv-pending">${list3.map((j) => {
       let n = j.mode === "lines" && j.review && j.review.lines ? linesLeft2(project, j) : 0;
       return `<p class="pi-hint">还有${n ? `${n}条支线` : `一条${KIND_WORD2[importJobKind2(j)].replace(/^一条/, "")}`}未保存到模组。<button type="button" class="pi-rv-fillall pi-rv-pending-btn" data-act="import-open" data-id="${esc(j.id)}">打开审阅</button></p>`;
     }).join("")}</div>` : "";
   }
   function jobState2(j) {
-    return importJobKind2(j) === "edit" ? j.review && j.review.savedAt ? "保存过" : "待审阅" : j.step !== "review" ? "整理中" : j.review && j.review.adoptedId && !j.review.reopened ? "已采用" : "待审阅";
+    return j.mod ? j.step === "review" ? "已导入" : "整理中" : importJobKind2(j) === "edit" ? j.review && j.review.savedAt ? "保存过" : "待审阅" : j.step !== "review" ? "整理中" : j.review && j.review.adoptedId && !j.review.reopened ? "已采用" : "待审阅";
   }
   function crumbs2(at) {
     return `<div class="pi-imp-crumb">${[
@@ -25007,14 +25876,14 @@ ${yamlOf(k)}`).join(`
     ].slice(0, Math.max(at + 1, 2)).map((x, i) => i === at || !x.act ? `<b>${x.label}</b>` : `<button type="button" class="pi-imp-crumb-a" data-act="${x.act}">${x.label}</button>`).join("<span>›</span>")}</div>`;
   }
   function renderImport2(view) {
-    let s = sti2(view), project = view.project(), ids = importJobIds2(project), busy = view.busy[`import:${view.projectId}`];
+    let s = sti2(view), project = view.project(), ids2 = importJobIds2(project), busy = view.busy[`import:${view.projectId}`];
     if (s.jobId && !importJobOf2(view, s.jobId) && view.data.imports.get(s.jobId) && (s.jobId = ""), !s.jobId) {
-      let missing = ids.filter((id) => !view.data.imports.get(id) && !(s.unreadable || []).includes(id));
+      let missing = ids2.filter((id) => !view.data.imports.get(id) && !(s.unreadable || []).includes(id));
       if (missing.length && !s.loadingList)
         return s.loadingList = !0, Promise.all(missing.map((id) => view.data.imports.load(id).catch(() => null))).then((got2) => {
           s.unreadable = [.../* @__PURE__ */ new Set([...s.unreadable || [], ...missing.filter((_, k) => !got2[k])])];
         }).finally(() => (s.loadingList = !1, view.renderBody())), '<div class="pi-empty"><span class="pi-spin"></span> 正在读取导入记录…</div>';
-      let list2 = ids.map((id) => view.data.imports.get(id)).filter(Boolean), lost = (s.unreadable || []).filter((id) => ids.includes(id)), clue0 = s.mode ? s.mode === "clue" : isClueMode2(project), kind0 = clue0 ? s.kind || "main" : "outline";
+      let list3 = ids2.map((id) => view.data.imports.get(id)).filter(Boolean), lost = (s.unreadable || []).filter((id) => ids2.includes(id)), clue0 = s.mode ? s.mode === "clue" : isClueMode2(project), kind0 = clue0 ? s.kind || "main" : "outline";
       return `${crumbs2(0)}<div class="pi-card"><h3>导入长文<span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost" data-act="import-close">回到模组</button></h3>
         <label class="pi-field"><span>原文</span><textarea class="pi-ta pi-imp-text" data-imp-text placeholder="粘贴剧情方案，或选择txt / md${isTrpg(project) ? " / pdf" : ""}文件">${esc(s.text || "")}</textarea></label>
         <div class="pi-row pi-imp-file"><button type="button" class="pi-btn is-sm" data-act="import-pick-file">选择文件…</button></div>
@@ -25032,13 +25901,14 @@ ${yamlOf(k)}`).join(`
         <label class="pi-field"><span>要求（可空）</span><textarea class="pi-ta" rows="3" data-imp-needs placeholder="${esc(kind0 === "side" ? IMPORT_NEEDS_SIDE2 : kind0 === "lines" ? IMPORT_NEEDS_LINES2 : IMPORT_NEEDS_EXAMPLE2)}">${esc(s.needs || "")}</textarea></label>
         <input type="hidden" data-imp-mode value="${clue0 ? kind0 === "lines" ? "lines" : "clue" : "outline"}"><input type="hidden" data-imp-kind value="${kind0}">
         <div class="pi-tools is-end is-c1"><button type="button" class="pi-btn is-primary" data-act="import-start">开始整理</button></div></div>
-        ${list2.length || lost.length ? `<div class="pi-card"><h3>之前的导入</h3>${list2.map((j) => `<div class="pi-set-row"><span>${esc(new Date(j.createdAt).toLocaleString("zh-CN", { hour12: !1 }))}，${j.chars}字，${KIND_WORD2[importJobKind2(j)]}，${jobState2(j)}</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm" data-act="import-open" data-id="${esc(j.id)}">打开</button><button type="button" class="pi-btn is-sm is-ghost is-danger" data-act="import-drop" data-id="${esc(j.id)}">删除</button></div>`).join("")}${lost.map((id) => `<div class="pi-set-row"><span class="is-warn">读不到这条导入记录的文件</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost is-danger" data-act="import-drop" data-id="${esc(id)}">移除</button></div>`).join("")}</div>` : ""}`;
+        ${list3.length || lost.length ? `<div class="pi-card"><h3>之前的导入</h3>${list3.map((j) => `<div class="pi-set-row"><span>${esc(new Date(j.createdAt).toLocaleString("zh-CN", { hour12: !1 }))}，${j.chars}字，${j.mod ? "场景池" : KIND_WORD2[importJobKind2(j)]}，${jobState2(j)}</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm" data-act="import-open" data-id="${esc(j.id)}">打开</button><button type="button" class="pi-btn is-sm is-ghost is-danger" data-act="import-drop" data-id="${esc(j.id)}">删除</button></div>`).join("")}${lost.map((id) => `<div class="pi-set-row"><span class="is-warn">读不到这条导入记录的文件</span><span class="pi-spacer"></span><button type="button" class="pi-btn is-sm is-ghost is-danger" data-act="import-drop" data-id="${esc(id)}">移除</button></div>`).join("")}</div>` : ""}`;
     }
     let job = importJobOf2(view, s.jobId);
     if (!job)
       return s.loadingJob || (s.loadingJob = !0, view.data.imports.load(s.jobId).catch(() => null).then((j) => {
         j && j.projectId === view.projectId || (s.jobId = "", toast("warning", "读不到这个导入任务。"));
       }).finally(() => (s.loadingJob = !1, view.renderBody()))), '<div class="pi-empty"><span class="pi-spin"></span> 正在读取导入任务…</div>';
+    if (job.mod) return renderModImport(view, job, { crumbs: job.step === "review" ? crumbs2(2) : crumbs2(1), busy, liveText: importLiveText2(job.id) });
     if (importJobKind2(job) === "edit")
       return job.review ? renderReview2(view, job, job.review, null, '<div class="pi-imp-crumb"><button type="button" class="pi-imp-crumb-a" data-act="import-close">模组</button><span>›</span><b>审阅修改</b><button type="button" class="pi-imp-crumb-a pi-imp-crumb-end" data-act="edit-back-discuss">返回讨论</button></div>' + pendingImportNote2(view, project)) : '<div class="pi-empty">这次修改的内容读不出来。</div>';
     let parts = job.parts || [], indexed = (job.localIndex || []).filter((x) => isPlainObject(x) && !x.error).length, lines3 = job.mode === "lines", whole = (p) => job.drafts && job.drafts[p.i] && !job.drafts[p.i].error && (!lines3 || !lineBatchState2(job, p).left), drafted = parts.filter(whole).length, total = parts.length, failed = importFailedParts2(job).filter((f) => !/还没整理/.test(f.why) && !(busy && /批未完成/.test(f.why))), doing = busy && lines3 && parts.find((p) => !whole(p) && job.drafts && job.drafts[p.i]), bs = doing ? lineBatchState2(job, doing) : null, progress = `<p class="pi-hint">共${total || "?"}段，已读${indexed}段，已整理${drafted}段${job.step === "review" ? "，已完成" : ""}</p>${bs ? `<p class="pi-hint">正在整理第${doing.i + 1}段，已完成${bs.ok} / ${bs.want}批。</p>` : ""}${busy ? `<p class="pi-hint" data-imp-live="${esc(job.id)}">${esc(importLiveText2(job.id))}</p>` : ""}${failed.map((f) => `<p class="pi-hint is-warn">${esc(f.why)}</p>`).join("")}`;
@@ -25081,10 +25951,10 @@ ${yamlOf(k)}`).join(`
     trpgBox && (s.trpg = trpgBox.checked);
   }
   function adoptedLinesOf2(project, job, review) {
-    let out = { ...review && review.adoptedLines || {} }, ids = review && review.lineIds || {}, adopted = projectAdopted2(project);
+    let out = { ...review && review.adoptedLines || {} }, ids2 = review && review.lineIds || {}, adopted = projectAdopted2(project);
     for (let v of review && review.draft || []) {
       if (out[v.id]) continue;
-      let id = ids[v.id] || String((v.line || {}).编号 || "").trim(), hit = id && adoptedLineOf2(project, job.id, id);
+      let id = ids2[v.id] || String((v.line || {}).编号 || "").trim(), hit = id && adoptedLineOf2(project, job.id, id);
       hit ? out[v.id] = hit.id || id : id && adopted.has(adoptKey2(job.id, "line", id)) && (out[v.id] = id);
     }
     return out;
@@ -25113,12 +25983,12 @@ ${yamlOf(k)}`).join(`
       if (pick !== "save") return;
       if (view.projectId !== projectId || !importJobOf2(view, jobId)) return toast("warning", "确认期间切换了项目，没有保存。");
     }
-    let project = view.project(), ids = review.lineIds || {}, idOf2 = (v) => ids[v.id] || String((v.line || {}).编号 || "").trim(), adopted = projectAdopted2(project), done = new Set(review.draft.filter((v) => adopted.has(adoptKey2(jobId, "line", idOf2(v))) || adoptedLineOf2(project, jobId, idOf2(v))).map(idOf2)), take = linesToAdopt(review, done);
+    let project = view.project(), ids2 = review.lineIds || {}, idOf2 = (v) => ids2[v.id] || String((v.line || {}).编号 || "").trim(), adopted = projectAdopted2(project), done = new Set(review.draft.filter((v) => adopted.has(adoptKey2(jobId, "line", idOf2(v))) || adoptedLineOf2(project, jobId, idOf2(v))).map(idOf2)), take = linesToAdopt(review, done);
     if (!take.length) return toast("info", "没有要保存的线（不导入的、已经保存过的不会再写）。");
     if (await blockHalfTable2(view, jobId, review, take)) return;
     let localOk = (job.localIndex || []).filter((x) => isPlainObject(x) && !x.error), index = localOk.length ? mergeImportIndex2(localOk) : job.index || null, lineIssues = lineLevelIssues2(view, job, review), pageIssues = reviewIssues2(view, review, index), errs = take.flatMap((v) => [
       ...(lineIssues[v.id] || []).filter((x) => x.level === "error").map((x) => `${idOf2(v)}：${x.text}`),
-      ...Object.entries(pageIssues).filter(([k]) => k.split("/")[0] === v.id).flatMap(([, list2]) => list2.filter((x) => x.level === "error").map((x) => `${idOf2(v)}：${x.plain || x.text}`))
+      ...Object.entries(pageIssues).filter(([k]) => k.split("/")[0] === v.id).flatMap(([, list3]) => list3.filter((x) => x.level === "error").map((x) => `${idOf2(v)}：${x.plain || x.text}`))
     ]);
     if (errs.length && !await confirmDialog({
       title: `保存${take.length}条支线到模组`,
@@ -25170,11 +26040,11 @@ ${yamlOf(k)}`).join(`
     })).catch(() => {
     }), view.runtime.refresh && view.runtime.refresh(), toast("success", `已保存${take.length}条支线到模组。`), view.renderBody(), afterAdopt2(view);
   }
-  function withShortAnswers2(sec, ids, review) {
+  function withShortAnswers2(sec, ids2, review) {
     let sure = review && review.shortsSure || [], not = review && review.shortsNot || [];
     if (!sure.length && !not.length) return sec;
     let out = { ...sec || {} };
-    for (let id of ids) {
+    for (let id of ids2) {
       let cur = out[id] || { names: [], confirmed: [], denied: [] };
       out[id] = {
         ...cur,
@@ -25370,7 +26240,7 @@ ${yamlOf(k)}`).join(`
         mergeImportByLine2(
           Object.values(cur.drafts).flatMap((d) => (d.list || []).filter((x) => x && !x.error).flatMap((x) => x.volumes || []))
         )
-      ), draft = (ids) => askLive2(
+      ), draft = (ids2) => askLive2(
         view,
         jobId,
         `第${p.i + 1}段第${g + 1}批`,
@@ -25378,7 +26248,7 @@ ${yamlOf(k)}`).join(`
           part: { ...p, text: partText(p) },
           index: stringifyYaml(importIndexForPart2(index, p.i)),
           lines: ident.lines,
-          only: ids,
+          only: ids2,
           mainLines: mains,
           tableCatalog: catalog,
           needs: cur.needs,
@@ -25398,8 +26268,8 @@ ${r2.yaml}`,
       }
       let entry = r.ok && r.volumes.length && !lost.length ? { only, yaml: r.yaml, volumes: r.volumes, notes: splitImportAuthorFields2(r.volumes, p).notes } : { only, error: lost.length ? `AI没写${lost.join("、")}` : r.error || "没有读到任何剧情线", yaml: r.yaml };
       await store.update(jobId, (j) => {
-        let list2 = [...j.drafts[p.i] && j.drafts[p.i].list || []];
-        return list2[g] = entry, { ...j, drafts: { ...j.drafts, [p.i]: { list: list2 } } };
+        let list3 = [...j.drafts[p.i] && j.drafts[p.i].list || []];
+        return list3[g] = entry, { ...j, drafts: { ...j.drafts, [p.i]: { list: list3 } } };
       }), view.renderBody();
     }
     let fin = store.get(jobId);
@@ -25410,7 +26280,7 @@ ${r2.yaml}`,
   async function redraftLine2(view, jobId, lineId) {
     let store = view.data.imports, job = importJobOf2(view, jobId), r0 = job && job.review && job.review.lines ? job.review : null, vid0 = r0 ? Object.keys(r0.lineIds || {}).find((k) => r0.lineIds[k] === lineId) : "";
     if (!vid0) return { ok: !1, why: "找不到这条线" };
-    let text3 = await store.source(jobId), ident = job.lineIdent || mergeLineIdentity2((job.localIndex || []).filter((x) => isPlainObject(x) && !x.error)), me = (ident.lines || []).find((l) => l.编号 === lineId), parts = (job.parts || []).filter((p) => !me || !Array.isArray(me.parts) || me.parts.includes(p.i)), partText = (p) => text3.slice(Math.max(0, p.start - p.lead), p.end), others = r0.draft.filter((v) => v.id !== vid0), tables = currentTables(), got2 = [], snapVol = JSON.stringify(r0.draft.find((v) => v.id === vid0) || null);
+    let text6 = await store.source(jobId), ident = job.lineIdent || mergeLineIdentity2((job.localIndex || []).filter((x) => isPlainObject(x) && !x.error)), me = (ident.lines || []).find((l) => l.编号 === lineId), parts = (job.parts || []).filter((p) => !me || !Array.isArray(me.parts) || me.parts.includes(p.i)), partText = (p) => text6.slice(Math.max(0, p.start - p.lead), p.end), others = r0.draft.filter((v) => v.id !== vid0), tables = currentTables(), got2 = [], snapVol = JSON.stringify(r0.draft.find((v) => v.id === vid0) || null);
     for (let p of parts) {
       let r = parseOutlineReply(
         await ask(
@@ -25467,6 +26337,9 @@ ${r2.yaml}`,
       init_trpg_people();
       init_personas();
       init_trpg_kp_rules();
+      init_module();
+      init_import_run();
+      init_import_ui();
       IMPORT_PART_CHARS2 = 8e3, liveImport2 = /* @__PURE__ */ new Map(), liveSeq2 = 0;
       importStops2 = /* @__PURE__ */ new Map();
       sti2 = (view) => {
@@ -25491,6 +26364,7 @@ ${r2.yaml}`,
       });
       importActions2 = {
         ...rvActions2,
+        ...modImportActions,
         "import-kind"(view, target) {
           keepStartInputs2(view, target), sti2(view).kind = target.dataset.kind, view.renderBody();
         },
@@ -25514,27 +26388,27 @@ ${r2.yaml}`,
         async "import-pick-file"(view, target) {
           let files = await pickFiles({ accept: isTrpg(view.project()) ? ".txt,.md,.markdown,.pdf,text/plain,application/pdf" : ".txt,.md,.markdown,text/plain", multiple: !1 });
           if (!files || !files.length) return;
-          let box = target.closest(".pi-card").querySelector("[data-imp-text]"), text3;
+          let box = target.closest(".pi-card").querySelector("[data-imp-text]"), text6;
           if (isPdfFile(files[0])) {
             let btn = target;
             try {
               btn.disabled = !0, btn.textContent = "正在读取PDF…";
               let r = await pdfFileToText(files[0], { onProgress: (n, total) => btn.textContent = `正在读取第${n}/${total}页…` });
               if (!r.text.trim()) return toast("warning", `没有读到文字。${r.warnings.join("")}扫描版PDF需要先做文字识别。`);
-              text3 = r.text, r.warnings.length && toast("info", r.warnings.join(""));
+              text6 = r.text, r.warnings.length && toast("info", r.warnings.join(""));
             } catch (error) {
               return toast("error", `PDF读取失败：${error && error.message || error}`);
             } finally {
               btn.disabled = !1, btn.textContent = "选择文件…";
             }
-          } else text3 = await files[0].text();
-          box && (box.value = text3), keepStartInputs2(view, target), sti2(view).file = { name: files[0].name, chars: text3.replace(/\s/g, "").length }, view.renderBody();
+          } else text6 = await files[0].text();
+          box && (box.value = text6), keepStartInputs2(view, target), sti2(view).file = { name: files[0].name, chars: text6.replace(/\s/g, "").length }, view.renderBody();
         },
         async "import-start"(view, target) {
-          let card = target.closest(".pi-card"), text3 = card.querySelector("[data-imp-text]").value, needs = card.querySelector("[data-imp-needs]").value.trim(), mode2 = card.querySelector("[data-imp-mode]").value, kindBox = card.querySelector("[data-imp-kind]"), kind = mode2 === "outline" ? "outline" : mode2 === "lines" ? "lines" : kindBox && ["main", "side"].includes(kindBox.value) ? kindBox.value : "main", projectId = view.projectId;
-          if (!text3.trim()) return toast("warning", "先粘贴原文，或选择一个文件。");
-          let trpgBox = card.querySelector("[data-imp-trpg]"), trpg = !!(trpgBox && trpgBox.checked && mode2 === "clue"), job = await view.data.imports.create({ projectId, text: text3, mode: mode2, needs, kind, trpg });
-          if (sti2(view).trpg = void 0, trpg && (view.data.updateProject(projectId, (p) => ({ ...p, trpg: { ...p.trpg || {}, on: !0, rule: "coc7" } })), runKpRules(view, projectId, text3)), sti2(view).text = "", sti2(view).needs = "", sti2(view).file = null, view.data.updateProject(projectId, (p) => ({ ...p, imports: [...importJobIds2(p), job.id] })), view.projectId !== projectId)
+          let card = target.closest(".pi-card"), text6 = card.querySelector("[data-imp-text]").value, needs = card.querySelector("[data-imp-needs]").value.trim(), mode2 = card.querySelector("[data-imp-mode]").value, kindBox = card.querySelector("[data-imp-kind]"), kind = mode2 === "outline" ? "outline" : mode2 === "lines" ? "lines" : kindBox && ["main", "side"].includes(kindBox.value) ? kindBox.value : "main", projectId = view.projectId;
+          if (!text6.trim()) return toast("warning", "先粘贴原文，或选择一个文件。");
+          let trpgBox = card.querySelector("[data-imp-trpg]"), trpg = !!(trpgBox && trpgBox.checked && mode2 === "clue"), job = await view.data.imports.create({ projectId, text: text6, mode: mode2, needs, kind, trpg });
+          if (trpg && await view.data.imports.update(job.id, (j) => ({ ...j, mod: { step: "start" } })), sti2(view).trpg = void 0, trpg && (view.data.updateProject(projectId, (p) => ({ ...p, trpg: { ...p.trpg || {}, on: !0, rule: "coc7" } })), runKpRules(view, projectId, text6, KP_SECTIONS_MOD)), sti2(view).text = "", sti2(view).needs = "", sti2(view).file = null, view.data.updateProject(projectId, (p) => ({ ...p, imports: [...importJobIds2(p), job.id] })), view.projectId !== projectId)
             return toast("info", "导入任务已建好，记在原来的项目里。");
           sti2(view).jobId = job.id, view.renderBody(), importActions2["import-run"](view);
         },
@@ -25577,7 +26451,7 @@ ${r2.yaml}`,
           if (!job) return toast("warning", "这个导入任务不属于当前项目。");
           if (job.mode === "lines") return adoptLinesReview2(view, jobId);
           if (importJobKind2(job) !== "outline") return adoptReview2(view, jobId);
-          let same2 = () => view.projectId === projectId && importJobOf2(view, jobId), picked = new Set(
+          let same3 = () => view.projectId === projectId && importJobOf2(view, jobId), picked = new Set(
             [...target.closest(".pi-card").querySelectorAll("[data-imp-pick]")].filter((x) => x.checked).map((x) => x.dataset.impPick)
           ), adopted = projectAdopted2(view.project()), cand = importCandidate2(job), vol = cand.volumes[0], take = vol ? vol.stages.filter((st22) => picked.has(st22.key) && !adopted.has(adoptKey2(job.id, 0, st22.key))) : [];
           if (!take.length) return toast("info", "没有新勾选的阶段（已采用的不会重复写入）。");
@@ -25590,7 +26464,7 @@ ${r2.yaml}`,
             danger: !!errs.length
           }))
             return;
-          if (!same2()) return toast("warning", "确认期间切换了项目，没有追加。");
+          if (!same3()) return toast("warning", "确认期间切换了项目，没有追加。");
           let keys = take.map((st22) => adoptKey2(job.id, 0, st22.key)), project = view.project();
           if (keys.some((k) => projectAdopted2(project).has(k))) return toast("info", "这些阶段刚刚已经追加过了。"), view.renderBody();
           let incoming = [{ ...vol, id: makeId("v"), stages: take.map((st22) => ({ ...st22, id: makeId("s") })) }], fresh;
@@ -25617,18 +26491,18 @@ ${r2.yaml}`,
   });
 
   // src/trpg/trpg-slice-ui.js
-  function say(text3) {
-    return openDialog({ title: "原文切片", html: `<p class="pi-hint">${esc(text3)}</p>`, actions: [{ label: "好", value: !0, primary: !0 }] });
+  function say(text6) {
+    return openDialog({ title: "原文切片", html: `<p class="pi-hint">${esc(text6)}</p>`, actions: [{ label: "好", value: !0, primary: !0 }] });
   }
-  function save2(view, fn) {
+  function save3(view, fn) {
     view.data.updateProject(view.projectId, (p) => p.trpg ? { ...p, trpg: { ...p.trpg, ...fn(p.trpg) } } : p);
   }
   function listHtml(project) {
     let nodes = clueNodes2(project.outline.volumes).filter((n) => n.uid), name = (uid) => (nodes.find((n) => n.uid === uid) || {}).name || "", opt = (cur) => `<option value="">未指定场景</option>${nodes.map((n) => `<option value="${esc(n.uid)}"${n.uid === cur ? " selected" : ""}>${esc(n.name)}</option>`).join("")}`, row3 = (s) => `<div class="pi-sl-row" data-sl="${esc(s.id)}"><label class="pi-check"><input type="checkbox" data-sl-on${s.off ? "" : " checked"}><span>${esc(s.who ? `${s.who}：` : "")}${esc(s.kind === "seed" || s.kind === "taboo" ? `${s.hint}（原文：${s.text}）` : s.text)}</span></label>
             <select class="pi-inp" data-sl-node>${opt(s.node)}</select></div>`;
     return Object.entries(SLICE_KINDS).map(([kind, label]) => {
-      let list2 = slicesOf(project).filter((s) => s.kind === kind);
-      return list2.length ? `<h5>${esc(label)}（${list2.length}）</h5>${list2.map(row3).join("")}` : "";
+      let list3 = slicesOf(project).filter((s) => s.kind === kind);
+      return list3.length ? `<h5>${esc(label)}（${list3.length}）</h5>${list3.map(row3).join("")}` : "";
     }).join("") || '<p class="pi-hint">还没有切片。</p>';
   }
   async function showList(view) {
@@ -25648,7 +26522,7 @@ ${r2.yaml}`,
     });
     if (!got2) return;
     let by = new Map(got2.map((x) => [x.id, x])), nodes = clueNodes2(project.outline.volumes);
-    save2(view, (t) => ({
+    save3(view, (t) => ({
       slices: (t.slices || []).map((s) => {
         let x = by.get(s.id);
         return x ? { ...s, off: x.off, node: x.node, stage: x.node ? (nodes.find((n) => n.uid === x.node) || { unit: { id: "" } }).unit.id : "" } : s;
@@ -25656,14 +26530,14 @@ ${r2.yaml}`,
     }));
   }
   async function alignCheck(view) {
-    let project = view.project(), list2 = slicesOf(project).filter((s) => !s.off), nodes = alignNodes(project.outline.volumes, (key) => splitStageKey(key).short);
-    if (!list2.length || !nodes.length) return say(list2.length ? "模组里还没有可选的场景。" : "还没有切片。");
+    let project = view.project(), list3 = slicesOf(project).filter((s) => !s.off), nodes = alignNodes(project.outline.volumes, (key) => splitStageKey(key).short);
+    if (!list3.length || !nodes.length) return say(list3.length ? "模组里还没有可选的场景。" : "还没有切片。");
     let items = [], pg = progressDialog("核对所属场景");
-    pg.set(`正在让 AI 核对${list2.length}条切片…`);
+    pg.set(`正在让 AI 核对${list3.length}条切片…`);
     try {
       await runTask(view, "kp-slices", async () => {
-        for (let i = 0; i < list2.length; i += ALIGN_BATCH) {
-          let reply2 = await ask(view, "outline", alignMessages({ slices: list2.slice(i, i + ALIGN_BATCH), nodes }));
+        for (let i = 0; i < list3.length; i += ALIGN_BATCH) {
+          let reply2 = await ask(view, "outline", alignMessages({ slices: list3.slice(i, i + ALIGN_BATCH), nodes }));
           if (reply2 == null) throw new Error("已取消");
           items.push(...parseAlign(reply2));
         }
@@ -25672,11 +26546,11 @@ ${r2.yaml}`,
       return pg.close(), say(`核对失败：${error.message}`);
     }
     pg.close();
-    let changes = alignChanges(list2, items, nodes);
-    if (!changes.length) return say(`已核对${list2.length}条切片，所属场景都对得上。`);
-    let nameOf = (uid) => (nodes.find((n) => n.uid === uid) || {}).name || "未指定场景", byId = new Map(list2.map((s) => [s.id, s])), got2 = await openDialog({
+    let changes = alignChanges(list3, items, nodes);
+    if (!changes.length) return say(`已核对${list3.length}条切片，所属场景都对得上。`);
+    let nameOf = (uid) => (nodes.find((n) => n.uid === uid) || {}).name || "未指定场景", byId = new Map(list3.map((s) => [s.id, s])), got2 = await openDialog({
       title: `核对结果：${changes.length}条建议调整`,
-      html: `<p class="pi-hint">已核对${list2.length}条，下面这些 AI 认为所属场景不对。勾选的会改，不勾的保持不变。</p>${changes.map((c) => {
+      html: `<p class="pi-hint">已核对${list3.length}条，下面这些 AI 认为所属场景不对。勾选的会改，不勾的保持不变。</p>${changes.map((c) => {
         let s = byId.get(c.id);
         return `<label class="pi-check"><input type="checkbox" data-al="${esc(c.id)}" checked><span>${esc(SLICE_KINDS[s.kind])}：${esc((s.who ? `${s.who}：` : "") + (s.kind === "seed" || s.kind === "taboo" ? s.hint : s.text).slice(0, 40))}<br>${esc(nameOf(c.from))} → ${esc(nameOf(c.to))}${c.why ? `（${esc(c.why)}）` : ""}</span></label>`;
       }).join("")}`,
@@ -25687,7 +26561,7 @@ ${r2.yaml}`,
     });
     if (!got2 || !got2.length) return;
     let pick = new Map(changes.filter((c) => got2.includes(c.id)).map((c) => [c.id, c.to])), stageOf = (uid) => (clueNodes2(project.outline.volumes).find((n) => n.uid === uid) || { unit: { id: "" } }).unit.id;
-    save2(view, (t) => ({ slices: (t.slices || []).map((s) => pick.has(s.id) ? { ...s, node: pick.get(s.id), stage: pick.get(s.id) ? stageOf(pick.get(s.id)) : "" } : s) })), say(`已调整${pick.size}条的所属场景。`), view.renderBody();
+    save3(view, (t) => ({ slices: (t.slices || []).map((s) => pick.has(s.id) ? { ...s, node: pick.get(s.id), stage: pick.get(s.id) ? stageOf(pick.get(s.id)) : "" } : s) })), say(`已调整${pick.size}条的所属场景。`), view.renderBody();
   }
   function progressDialog(title2) {
     let root = null;
@@ -25709,8 +26583,8 @@ ${r2.yaml}`,
       slicesOf = (project) => project.trpg && project.trpg.slices || [];
       sliceActions = {
         async "kp-slices"(view) {
-          let project = view.project(), list2 = slicesOf(project), off = !!(project.trpg && project.trpg.sliceOff), loose2 = list2.filter((s) => !s.node).length, pick = await menuDialog({
-            title: `原文切片：共${list2.length}条${loose2 ? `，${loose2}条未指定场景` : ""}`,
+          let project = view.project(), list3 = slicesOf(project), off = !!(project.trpg && project.trpg.sliceOff), loose2 = list3.filter((s) => !s.node).length, pick = await menuDialog({
+            title: `原文切片：共${list3.length}条${loose2 ? `，${loose2}条未指定场景` : ""}`,
             items: [
               { label: off ? "打开原文切片" : "关闭原文切片", value: "toggle" },
               { label: "查看和调整切片", value: "list" },
@@ -25720,11 +26594,11 @@ ${r2.yaml}`,
             ]
           });
           if (pick === "toggle")
-            save2(view, (t) => t.sliceOff ? { sliceOff: void 0 } : { sliceOff: !0 }), say(off ? "已打开原文切片。" : "已关闭原文切片，之后不再注入、不再检测伏笔。"), view.renderBody();
+            save3(view, (t) => t.sliceOff ? { sliceOff: void 0 } : { sliceOff: !0 }), say(off ? "已打开原文切片。" : "已关闭原文切片，之后不再注入、不再检测伏笔。"), view.renderBody();
           else if (pick === "list") await showList(view);
           else if (pick === "attach") {
-            let fixed = attachSlices(list2, project.outline.volumes);
-            save2(view, () => ({ slices: fixed })), say(`已重新匹配，还有${fixed.filter((s) => !s.node).length}条没找到对应的场景。`);
+            let fixed = attachSlices(list3, project.outline.volumes);
+            save3(view, () => ({ slices: fixed })), say(`已重新匹配，还有${fixed.filter((s) => !s.node).length}条没找到对应的场景。`);
           } else if (pick === "align") await alignCheck(view);
           else if (pick === "fill") {
             let pg = progressDialog("补全原文"), r = await Promise.resolve().then(() => (init_trpg_long_import_ui(), trpg_long_import_ui_exports)).then((m) => m.backfillSlices(view, { onProgress: ({ done, total }) => pg.set(total ? `正在读取模组原文并切片：${done}/${total}段` : "正在查找导入过的模组原文…") })).catch((e) => ({ error: e.message, failed: 1, total: 0, jobs: 0 }));
@@ -25741,10 +26615,10 @@ ${r2.yaml}`,
   function stable2(value) {
     return Array.isArray(value) ? `[${value.map(stable2).join(",")}]` : isPlainObject(value) ? `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${stable2(value[k])}`).join(",")}}` : JSON.stringify(value === void 0 ? null : value);
   }
-  function takeBy(list2) {
+  function takeBy(list3) {
     let used = /* @__PURE__ */ new Set();
     return (key) => {
-      let hit = list2.find((item) => item.key === key && !used.has(item));
+      let hit = list3.find((item) => item.key === key && !used.has(item));
       return hit && used.add(hit), hit || null;
     };
   }
@@ -25889,8 +26763,8 @@ ${r2.yaml}`,
       ]
     }) || null;
   }
-  function wrapAuthor(text3) {
-    return wrapAuthorText(text3);
+  function wrapAuthor(text6) {
+    return wrapAuthorText(text6);
   }
   async function settingPiecesFromEntries(entries) {
     let kinds = await chooseSettingKinds(entries);
@@ -25942,10 +26816,10 @@ ${r2.yaml}`,
         async "gen-outline"(view) {
           let project = view.project(), chat = view.data.chat(view.projectId);
           if (!chat) return;
-          let save4 = (patch) => view.data.saveChat(view.projectId, { ...chat, refs: { ...chat.refs, ...patch } });
-          if (!outlineMulti(project)) return save4({ outline: !chat.refs.outline });
+          let save5 = (patch) => view.data.saveChat(view.projectId, { ...chat, refs: { ...chat.refs, ...patch } });
+          if (!outlineMulti(project)) return save5({ outline: !chat.refs.outline });
           let r = await pickOutlineLines(view, project, chat.refs);
-          r && save4({ outline: r.outline, lines: r.lines });
+          r && save5({ outline: r.outline, lines: r.lines });
         },
         async "gen-wb"(view) {
           let result2 = await pickRefs(refsOf(view.project()), "AI写作参考的世界书条目");
@@ -25990,7 +26864,7 @@ ${r2.yaml}`,
     vq: () => vq
   });
   function errParts(error, line) {
-    let text3 = String(error && error.message || error || ""), no = line || error && error.line || Number((/第 ?(\d+) ?行/.exec(text3) || [])[1]) || 0, detail = text3.replace(ERR_PREFIX, "").trim(), yaml = !!no || /^YAML格式错误/.test(text3) && !/[一-鿿]/.test(detail);
+    let text6 = String(error && error.message || error || ""), no = line || error && error.line || Number((/第 ?(\d+) ?行/.exec(text6) || [])[1]) || 0, detail = text6.replace(ERR_PREFIX, "").trim(), yaml = !!no || /^YAML格式错误/.test(text6) && !/[一-鿿]/.test(detail);
     return { no, detail, yaml };
   }
   function errHtml(error, line, tag = "p") {
@@ -25998,12 +26872,12 @@ ${r2.yaml}`,
     return yaml ? `<${tag} class="pi-hint">${no ? `第${no}行格式有误` : "格式有误"}</${tag}>${detail ? `<details class="pi-err"><summary>错误详情</summary><div class="pi-meta">${esc(detail)}</div></details>` : ""}` : `<${tag} class="pi-hint">${esc(detail)}</${tag}>`;
   }
   function historyHtml(project, at) {
-    let list2 = project.outline.history;
-    if (!list2.length) return '<div class="pi-card"><h3>历史版本</h3><p class="pi-hint">还没有历史版本。</p></div>';
-    let chosen = list2[at], total = list2.reduce((n, item) => n + item.text.length, 0);
+    let list3 = project.outline.history;
+    if (!list3.length) return '<div class="pi-card"><h3>历史版本</h3><p class="pi-hint">还没有历史版本。</p></div>';
+    let chosen = list3[at], total = list3.reduce((n, item) => n + item.text.length, 0);
     return `<div class="pi-card"><h3>历史版本</h3>
-        <p class="pi-hint">共${list2.length}版，${total}字。最多存10版；总量超过${HISTORY_SOFT_CHARS / 1e4}万字时从最旧的删，至少留最近${HISTORY_KEEP_MIN}版。</p>
-        ${list2.map(
+        <p class="pi-hint">共${list3.length}版，${total}字。最多存10版；总量超过${HISTORY_SOFT_CHARS / 1e4}万字时从最旧的删，至少留最近${HISTORY_KEEP_MIN}版。</p>
+        ${list3.map(
       (item, i) => `<div class="pi-hist"><span class="pi-grow">${item.label ? `${esc(item.label)}前` : "历史版本"}<span class="pi-meta pi-block">${esc(fmtTime(item.at))}</span></span>
             <span class="pi-meta pi-hist-n">${item.text.length}字</span>
             <button type="button" class="pi-btn is-sm${i === at ? " is-primary" : ""}" data-act="hist-view" data-i="${i}">预览</button>
@@ -26081,14 +26955,14 @@ ${r2.yaml}`,
     }).join("")}</details>`;
   }
   function playValue(key, raw) {
-    let text3 = String(raw ?? "").trim();
+    let text6 = String(raw ?? "").trim();
     if (key === "步骤") {
-      let lines3 = text3.split(`
+      let lines3 = text6.split(`
 `).map((line) => line.trim()).filter(Boolean);
       return lines3.length ? lines3 : void 0;
     }
-    if (text3)
-      return key === "进度钟" || key === "时限" && /^\d+$/.test(text3) ? Number(text3) : text3;
+    if (text6)
+      return key === "进度钟" || key === "时限" && /^\d+$/.test(text6) ? Number(text6) : text6;
   }
   function nodeBasics(meta2, index, value, keys, clueOn) {
     let input2 = (key, ph = "") => `<input class="pi-inp" data-node-field="${esc(meta2.field)}" data-i="${index}" data-k="${esc(key)}" value="${esc(value[key] ?? "")}"${ph ? ` placeholder="${esc(ph)}"` : ""}>`, area = (key) => `<textarea class="pi-ta pi-ta-auto" rows="2" data-node-field="${esc(meta2.field)}" data-i="${index}" data-k="${esc(key)}">${esc(value[key] ?? "")}</textarea>`, req = isRequired2({ item: value, kind: meta2.kind }), pill = clueOn && meta2.kind !== "world" ? `<button type="button" class="pi-req${req ? " is-on" : ""}" data-act="node-req" data-field="${esc(meta2.field)}" data-i="${index}" title="点击切换">${req ? "必需" : "非必需"}</button>` : "", later = clueOn ? /* @__PURE__ */ new Set(["事件", "偏转", "触发"]) : /* @__PURE__ */ new Set(), pairKeys = keys.includes("名称") && keys.includes("地点") ? ["名称", "地点"] : [], rest = keys.filter((k) => !pairKeys.includes(k) && !later.has(k));
@@ -26096,12 +26970,12 @@ ${r2.yaml}`,
         ${rest.map((key) => `<label class="pi-field"><span>${esc(key)}</span>${LONG_KEYS.has(key) ? area(key) : input2(key)}</label>`).join("")}`;
   }
   function nodeEditor(stage, meta2, clueOn = !1, project = null) {
-    let list2 = Array.isArray(stage.data[meta2.field]) ? stage.data[meta2.field] : [], items = list2.map((item, index) => {
+    let list3 = Array.isArray(stage.data[meta2.field]) ? stage.data[meta2.field] : [], items = list3.map((item, index) => {
       let value = item && typeof item == "object" ? item : { 内容: String(item ?? "") }, play = PLAY_KEYS[meta2.kind] || [], keys = [.../* @__PURE__ */ new Set([...NODE_KEYS[meta2.kind], ...Object.keys(value)])].filter(
         (key) => !play.includes(key) && key !== "id" && !CLUE_TEXT_KEYS.includes(key) && !CLUE_YAML_KEYS.includes(key)
       );
       return `<div class="pi-node"><div class="pi-node-hd"><span class="pi-badge">${esc(nodeWord(meta2))} ${index + 1}</span><span class="pi-grow"></span>
-            <button type="button" class="pi-icon-btn" data-act="node-menu" data-field="${esc(meta2.field)}" data-i="${index}" data-last="${index < list2.length - 1 ? "" : "1"}" title="更多">${ICONS.more}</button></div>
+            <button type="button" class="pi-icon-btn" data-act="node-menu" data-field="${esc(meta2.field)}" data-i="${index}" data-last="${index < list3.length - 1 ? "" : "1"}" title="更多">${ICONS.more}</button></div>
             ${nodeBasics(meta2, index, value, keys, clueOn)}
             ${playEditor(meta2, value, index)}${clueOn ? clueNodeFields(meta2, index, value, project) : ""}</div>`;
     }).join("");
@@ -26257,9 +27131,9 @@ ${extra.length ? `<p class="pi-hint">另有字段：${esc(extra.join("、"))}（
   function updateVolume(view, volumeId, fn, label = "") {
     update2(view, (volumes) => volumes.map((volume) => volume.id === volumeId ? fn(volume) : volume), label);
   }
-  function moveUp(list2, index) {
-    if (index <= 0) return list2;
-    let out = [...list2];
+  function moveUp(list3, index) {
+    if (index <= 0) return list3;
+    let out = [...list3];
     return [out[index - 1], out[index]] = [out[index], out[index - 1]], out;
   }
   function addVolumes(view, incoming, label = "导入") {
@@ -26273,9 +27147,9 @@ ${extra.length ? `<p class="pi-hint">另有字段：${esc(extra.join("、"))}（
   }
   async function importTexts(view, texts) {
     let added = [], failed = [];
-    for (let { name, text: text3 } of texts)
+    for (let { name, text: text6 } of texts)
       try {
-        added.push(...parseOutlineText(text3));
+        added.push(...parseOutlineText(text6));
       } catch (error) {
         failed.push({ name, error });
       }
@@ -26285,10 +27159,10 @@ ${extra.length ? `<p class="pi-hint">另有字段：${esc(extra.join("、"))}（
       actions: [{ label: "关闭", value: !0, primary: !0 }]
     });
   }
-  async function replaceModule(view, { name, text: text3 }) {
+  async function replaceModule(view, { name, text: text6 }) {
     let incoming;
     try {
-      incoming = parseOutlineText(text3);
+      incoming = parseOutlineText(text6);
     } catch (error) {
       return openDialog({ title: "导入失败", html: `<p class="pi-hint"><b>${esc(name)}</b></p>${errHtml(error)}`, actions: [{ label: "关闭", value: !0, primary: !0 }] });
     }
@@ -26325,11 +27199,11 @@ ${extra.length ? `<p class="pi-hint">另有字段：${esc(extra.join("、"))}（
         let from = units.findIndex((u) => u.id === draft.fromUnitId);
         from >= 0 && (replaced = units.slice(from).filter((u) => !draft.volumeId || u.volume.id === draft.volumeId), applied = draftApplied(project.outline.volumes, draft) || applied);
       } else if (STAGE_DRAFT[mode2]) {
-        let ids = new Set([draft.stageId, draft.nextId].filter(Boolean));
-        replaced = units.filter((u) => ids.has(u.id)), replaced.length && (applied = replaceStages(
+        let ids2 = new Set([draft.stageId, draft.nextId].filter(Boolean));
+        replaced = units.filter((u) => ids2.has(u.id)), replaced.length && (applied = replaceStages(
           project.outline.volumes,
           replaced[0].volume.id,
-          [...ids],
+          [...ids2],
           draft.volumes.flatMap((v) => v.stages)
         ).volumes);
       }
@@ -26695,12 +27569,12 @@ ${extra.length ? `<p class="pi-hint">另有字段：${esc(extra.join("、"))}（
           node && pendingNames.set(pending, node.name);
         }
         updateStage(view, stage.id, (item) => {
-          let list2 = [...item.data[field3]], prev = list2[index] && typeof list2[index] == "object" ? list2[index] : {};
-          if (list2[index] = { ...prev, [key]: target.value }, target.dataset.play !== void 0) {
+          let list3 = [...item.data[field3]], prev = list3[index] && typeof list3[index] == "object" ? list3[index] : {};
+          if (list3[index] = { ...prev, [key]: target.value }, target.dataset.play !== void 0) {
             let value = playValue(key, target.value);
-            value === void 0 ? delete list2[index][key] : list2[index][key] = value;
+            value === void 0 ? delete list3[index][key] : list3[index][key] = value;
           }
-          return { ...item, data: { ...item.data, [field3]: list2 } };
+          return { ...item, data: { ...item.data, [field3]: list3 } };
         });
       }
     }
@@ -26736,8 +27610,8 @@ ${extra.length ? `<p class="pi-hint">另有字段：${esc(extra.join("、"))}（
     projectId === view.projectId ? st(view).draft = draft ? { ...draft, projectId } : null : draft ? parkedDrafts.set(projectId, { ...draft, projectId }) : parkedDrafts.delete(projectId);
   }
   function clueNodeFields(meta2, index, value, project = null) {
-    let yamlOf = (v) => v == null || v === "" ? "" : typeof v == "string" ? v : stringifyYaml(v).trim(), has = (k) => value[k] !== void 0 && value[k] !== null && value[k] !== "", text3 = (key, hint = "") => `<label class="pi-field"><span>${esc(key)}</span><textarea class="pi-ta pi-ta-auto" rows="2" data-node-field="${esc(meta2.field)}" data-i="${index}" data-k="${esc(key)}"${hint ? ` placeholder="${esc(hint)}"` : ""}>${esc(value[key] ?? "")}</textarea></label>`, yaml = (key) => `<label class="pi-field"><span>${esc(key)}</span><textarea class="pi-ta is-mono pi-ta-auto" rows="2" data-node-yaml="${esc(meta2.field)}" data-i="${index}" data-k="${esc(key)}" placeholder="${esc(CLUE_PLACEHOLDER[key] || "")}">${esc(yamlOf(value[key]))}</textarea></label>`, gets = discoveryList2(value).map((d) => d.fact).filter(Boolean), condSum = [has("完成条件") ? `完成：${condBrief(value.完成条件, project)}` : "", gets.length ? `获得${gets.join("、")}` : ""].filter(Boolean).join("；") || "都未填写", moreKeys = ["事件", "偏转", "触发", "作者备注", "开放条件", "提前条件", "相关事实"].filter((k) => k in value || ["作者备注", "开放条件", "提前条件", "相关事实"].includes(k)), moreHas = moreKeys.filter(has), moreSum = moreHas.length ? `已填写：${moreHas.join("、")}` : "都未填写", moreField = (k) => CLUE_YAML_KEYS.includes(k) ? yaml(k) : k === "作者备注" ? text3(k, "只给作者看，不注入") : `<label class="pi-field"><span>${esc(k)}</span><textarea class="pi-ta pi-ta-auto" rows="2" data-node-field="${esc(meta2.field)}" data-i="${index}" data-k="${esc(k)}">${esc(value[k] ?? "")}</textarea></label>`;
-    return `${text3("入口", "开放后提示正文可前往")}${text3("场景", "成为焦点时注入")}
+    let yamlOf = (v) => v == null || v === "" ? "" : typeof v == "string" ? v : stringifyYaml(v).trim(), has = (k) => value[k] !== void 0 && value[k] !== null && value[k] !== "", text6 = (key, hint = "") => `<label class="pi-field"><span>${esc(key)}</span><textarea class="pi-ta pi-ta-auto" rows="2" data-node-field="${esc(meta2.field)}" data-i="${index}" data-k="${esc(key)}"${hint ? ` placeholder="${esc(hint)}"` : ""}>${esc(value[key] ?? "")}</textarea></label>`, yaml = (key) => `<label class="pi-field"><span>${esc(key)}</span><textarea class="pi-ta is-mono pi-ta-auto" rows="2" data-node-yaml="${esc(meta2.field)}" data-i="${index}" data-k="${esc(key)}" placeholder="${esc(CLUE_PLACEHOLDER[key] || "")}">${esc(yamlOf(value[key]))}</textarea></label>`, gets = discoveryList2(value).map((d) => d.fact).filter(Boolean), condSum = [has("完成条件") ? `完成：${condBrief(value.完成条件, project)}` : "", gets.length ? `获得${gets.join("、")}` : ""].filter(Boolean).join("；") || "都未填写", moreKeys = ["事件", "偏转", "触发", "作者备注", "开放条件", "提前条件", "相关事实"].filter((k) => k in value || ["作者备注", "开放条件", "提前条件", "相关事实"].includes(k)), moreHas = moreKeys.filter(has), moreSum = moreHas.length ? `已填写：${moreHas.join("、")}` : "都未填写", moreField = (k) => CLUE_YAML_KEYS.includes(k) ? yaml(k) : k === "作者备注" ? text6(k, "只给作者看，不注入") : `<label class="pi-field"><span>${esc(k)}</span><textarea class="pi-ta pi-ta-auto" rows="2" data-node-field="${esc(meta2.field)}" data-i="${index}" data-k="${esc(k)}">${esc(value[k] ?? "")}</textarea></label>`;
+    return `${text6("入口", "开放后提示正文可前往")}${text6("场景", "成为焦点时注入")}
         <details class="pi-fold"${has("完成条件") || gets.length ? " open" : ""}><summary><b>线索条件</b><span>${esc(condSum)}</span></summary>${yaml("完成条件")}${yaml("发现")}</details>
         <details class="pi-fold"${moreHas.length ? " open" : ""}><summary><b>更多</b><span>${esc(moreSum)}</span></summary>${moreKeys.map(moreField).join("")}<p class="pi-hint">ID ${esc(value.id || "保存后自动补")}</p></details>
         <p class="pi-status" data-node-yaml-status="${index}"></p>`;
@@ -26778,7 +27652,7 @@ ${f.text}`
     ).join(`
 
 `) : "", combined = [...extra, ...refs, ...writing.wb].filter(
-      (ref, index, list2) => list2.findIndex((other) => other.title === ref.title && other.text === ref.text) === index
+      (ref, index, list3) => list3.findIndex((other) => other.title === ref.title && other.text === ref.text) === index
     ), fitted = fitRefs(combined), parts = [];
     talk ? parts.push(`讨论记录（${full.length}字${full.length > talk.length ? `，仅附最近${talk.length}字` : ""}）`) : parts.push("讨论记录：没有");
     for (let rep of fitted.report)
@@ -26812,11 +27686,11 @@ ${f.text}`
   function applyYamlField(view, target) {
     let { stage } = findSel(view.project(), st(view).sel);
     if (!stage) return;
-    let text3 = target.value.trim(), key = target.dataset.k || target.dataset.stageYaml, status = target.closest(".pi-card").querySelector(
+    let text6 = target.value.trim(), key = target.dataset.k || target.dataset.stageYaml, status = target.closest(".pi-card").querySelector(
       target.dataset.stageYaml !== void 0 ? "[data-stage-yaml-status]" : `[data-node-yaml-status="${target.dataset.i}"]`
     ), value;
     try {
-      value = text3 === "" ? void 0 : parseYaml(text3);
+      value = text6 === "" ? void 0 : parseYaml(text6);
       let errs = [];
       if (["开放条件", "提前条件", "完成条件", "进入条件", "结束条件"].includes(key) && parseCondition3(view.project(), value, errs), errs.length) throw new Error(errs.join("；"));
       status && (status.textContent = "", status.classList.remove("is-err"));
@@ -26829,8 +27703,8 @@ ${f.text}`
       return value === void 0 ? delete out[key] : out[key] = value, out;
     };
     target.dataset.stageYaml !== void 0 ? updateStage(view, stage.id, (item) => ({ ...item, data: set(item.data) })) : updateStage(view, stage.id, (item) => {
-      let field3 = target.dataset.nodeYaml, list2 = [...item.data[field3]], index = Number(target.dataset.i);
-      return list2[index] = set(isPlainObject(list2[index]) ? list2[index] : {}), { ...item, data: { ...item.data, [field3]: list2 } };
+      let field3 = target.dataset.nodeYaml, list3 = [...item.data[field3]], index = Number(target.dataset.i);
+      return list3[index] = set(isPlainObject(list3[index]) ? list3[index] : {}), { ...item, data: { ...item.data, [field3]: list3 } };
     }), view.runtime.clue.invalidate(), view.runtime.refresh();
   }
   function currentTables() {
@@ -26926,10 +27800,10 @@ ${f.text}`
           if (!stage) return;
           let field3 = target.dataset.field, index = Number(target.dataset.i);
           updateStage(view, stage.id, (item) => {
-            let list2 = [...item.data[field3] || []], node = list2[index] && typeof list2[index] == "object" ? { ...list2[index] } : null;
+            let list3 = [...item.data[field3] || []], node = list3[index] && typeof list3[index] == "object" ? { ...list3[index] } : null;
             if (!node) return item;
             let kind = field3 === "主线节点" ? "main" : "side", req = isRequired2({ item: node, kind });
-            return req === (kind !== "main") ? delete node.必需 : node.必需 = !req, list2[index] = node, { ...item, data: { ...item.data, [field3]: list2 } };
+            return req === (kind !== "main") ? delete node.必需 : node.必需 = !req, list3[index] = node, { ...item, data: { ...item.data, [field3]: list3 } };
           }), view.runtime.refresh(), view.renderBody();
         },
         "node-kind"(view, target) {
@@ -27107,8 +27981,8 @@ ${f.text}`
             return;
           let before = liveProgress(view);
           updateStage(view, stage.id, (item) => {
-            let list2 = item.data[field3].filter((_, i) => i !== index), data = { ...item.data, [field3]: list2 };
-            return !list2.length && field3 !== "主线节点" && delete data[field3], { ...item, data };
+            let list3 = item.data[field3].filter((_, i) => i !== index), data = { ...item.data, [field3]: list3 };
+            return !list3.length && field3 !== "主线节点" && delete data[field3], { ...item, data };
           }), remapProgress(view, before, stage.id, field3, (i) => i === index ? null : i > index ? i - 1 : i), view.runtime.refresh(), view.renderBody();
         },
         async "outline-menu"(view) {
@@ -27142,22 +28016,22 @@ ${f.text}`
           );
         },
         async "import-paste"(view) {
-          let text3 = await promptDialog({
+          let text6 = await promptDialog({
             title: "粘贴剧情YAML",
             multiline: !0,
             placeholder: `剧情_卷一_标题:
   阶段一_标题:
     时间范围: …`
           });
-          text3 && await importTexts(view, [{ name: "粘贴内容", text: text3 }]);
+          text6 && await importTexts(view, [{ name: "粘贴内容", text: text6 }]);
         },
         async "replace-file"(view) {
           let files = await pickFiles({ accept: ".yaml,.yml,.txt" });
           files.length && await replaceModule(view, { name: files[0].name, text: await files[0].text() });
         },
         async "replace-paste"(view) {
-          let text3 = await promptDialog({ title: "粘贴模组YAML", multiline: !0, placeholder: "剧情_M1_标题:" });
-          text3 && await replaceModule(view, { name: "粘贴内容", text: text3 });
+          let text6 = await promptDialog({ title: "粘贴模组YAML", multiline: !0, placeholder: "剧情_M1_标题:" });
+          text6 && await replaceModule(view, { name: "粘贴内容", text: text6 });
         },
         async "import-wb"(view) {
           let picked = await pickWorldbookEntries("从世界书导入大纲或设定");
@@ -27169,10 +28043,10 @@ ${f.text}`
             view,
             outline.flatMap((item) => item.volumes)
           ), chosen.pieces.length && view.data.updateProject(projectId, (project) => {
-            let text3 = [project.setting.text, ...chosen.pieces].filter(Boolean).join(`
+            let text6 = [project.setting.text, ...chosen.pieces].filter(Boolean).join(`
 
 `);
-            return { ...project, setting: { ...project.setting, text: text3 } };
+            return { ...project, setting: { ...project.setting, text: text6 } };
           }), toast(
             "success",
             `${outline.length}条进大纲，${setting.length - authorCount}条进公开设定，${authorCount}条作为仅作者资料（不注入）。`
@@ -27201,10 +28075,10 @@ ${f.text}`
           multi && multi.controller.abort();
         },
         async "multi-fix"(view, target) {
-          let draft = st(view).draft, i = Number(target.dataset.i), box = target.closest(".pi-vitem")?.querySelector("[data-draft-yaml]"), text3 = box ? box.value : draft.items[i].yaml, reply2 = await runTask(
+          let draft = st(view).draft, i = Number(target.dataset.i), box = target.closest(".pi-vitem")?.querySelector("[data-draft-yaml]"), text6 = box ? box.value : draft.items[i].yaml, reply2 = await runTask(
             view,
             "outline",
-            () => ask(view, "outline", fixYamlMessages(text3, draft.items[i].error, isClueMode(view.project()) ? "clue" : "outline", choiceRules(view, view.project())))
+            () => ask(view, "outline", fixYamlMessages(text6, draft.items[i].error, isClueMode(view.project()) ? "clue" : "outline", choiceRules(view, view.project())))
           );
           reply2 && setMultiItem(view, i, parseOutlineReply(reply2, void 0, { all: !0 }));
         },
@@ -27280,10 +28154,10 @@ ${yaml}
         async "draft-fix"(view, target) {
           let draft = st(view).draft;
           if (!taskStillValid(view, draft.task)) return staleTaskNotice(view, draft.task);
-          let box = target.closest(".pi-card").querySelector("[data-draft-yaml]"), text3 = box ? box.value : draft.yaml, reply2 = await runTask(
+          let box = target.closest(".pi-card").querySelector("[data-draft-yaml]"), text6 = box ? box.value : draft.yaml, reply2 = await runTask(
             view,
             "outline",
-            () => ask(view, "outline", fixYamlMessages(text3, draft.error, isClueMode(view.project()) ? "clue" : "outline", choiceRules(view, view.project())))
+            () => ask(view, "outline", fixYamlMessages(text6, draft.error, isClueMode(view.project()) ? "clue" : "outline", choiceRules(view, view.project())))
           );
           reply2 && setDraft(view, draft.mode, reply2, {
             fromUnitId: draft.fromUnitId,
@@ -27450,17 +28324,17 @@ ${yaml}
           if (!taskStillValid(view, draft.task)) return staleTaskNotice(view, draft.task);
           let incoming = draft.volumes.flatMap((item) => item.stages);
           if (!incoming.length) throw new Error("结果里没有阶段。");
-          let ids = [draft.stageId, ...draft.nextId ? [draft.nextId] : []], old = volume.stages.filter((stage) => ids.includes(stage.id));
+          let ids2 = [draft.stageId, ...draft.nextId ? [draft.nextId] : []], old = volume.stages.filter((stage) => ids2.includes(stage.id));
           if (isClueMode(project) && view.runtime.activeId() === view.projectId) {
-            let current = view.runtime.clue.compute(), preview = replaceStages(project.outline.volumes, volume.id, ids, incoming), guard = historyGuard2(project.outline.volumes, preview.volumes, current.snap.cond || current.snap, current.prog, project.clue, {
+            let current = view.runtime.clue.compute(), preview = replaceStages(project.outline.volumes, volume.id, ids2, incoming), guard = historyGuard2(project.outline.volumes, preview.volumes, current.snap.cond || current.snap, current.prog, project.clue, {
               scope: new Set(compileClue3(project, [{ ...volume, stages: old }]).nodes.map((n) => n.uid))
             });
             incoming = restoreHistory2([{ ...volume, stages: incoming }], guard).flatMap((v) => v.stages);
           }
-          let { volumes, stages, keepId } = replaceStages(project.outline.volumes, volume.id, ids, incoming), progress = liveProgress(view);
-          if (update2(view, () => volumes, STAGE_DRAFT[draft.mode], { alias: ids.filter((id) => id !== keepId).map((id) => [id, keepId]) }), progress) {
+          let { volumes, stages, keepId } = replaceStages(project.outline.volumes, volume.id, ids2, incoming), progress = liveProgress(view);
+          if (update2(view, () => volumes, STAGE_DRAFT[draft.mode], { alias: ids2.filter((id) => id !== keepId).map((id) => [id, keepId]) }), progress) {
             let moved = migrateStageThreads(progress, old, stages, keepId);
-            view.runtime.setProgress(ids.includes(progress.current) ? goTo(moved, flattenUnits(volumes), keepId) : moved);
+            view.runtime.setProgress(ids2.includes(progress.current) ? goTo(moved, flattenUnits(volumes), keepId) : moved);
           }
           st(view).draft = null, st(view).sel = keepId, view.runtime.refresh(), view.renderBody();
         }
@@ -27525,9 +28399,9 @@ ${yaml}
       return loading2.set(`p:${id}`, job), job;
     }
     function syncImportIndex(project) {
-      let ids = Array.isArray(project.imports) ? project.imports : [], meta2 = index.projects.find((item) => item.id === project.id);
-      if (!meta2 || !ids.length) return;
-      let names2 = ids.flatMap((x) => [importSrcFile(x), importJobFile(x)]), missingIds = ids.filter((x) => !(meta2.imports || []).includes(x)), missingFiles = names2.filter((n) => !index.files.includes(n));
+      let ids2 = Array.isArray(project.imports) ? project.imports : [], meta2 = index.projects.find((item) => item.id === project.id);
+      if (!meta2 || !ids2.length) return;
+      let names2 = ids2.flatMap((x) => [importSrcFile(x), importJobFile(x)]), missingIds = ids2.filter((x) => !(meta2.imports || []).includes(x)), missingFiles = names2.filter((n) => !index.files.includes(n));
       (missingIds.length || missingFiles.length) && setIndex({
         ...index,
         files: [...index.files, ...missingFiles],
@@ -27694,7 +28568,7 @@ ${yaml}
   function atomsOf(cond, out = []) {
     return cond ? cond.kind === "group" ? (cond.items.forEach((c) => atomsOf(c, out)), out) : (out.push(cond), out) : out;
   }
-  var waitWhy = (text3) => String(text3 || "").replace(/ ?尚无记录/g, "，等待检测确认").split(SENTENCE_ID).join(""), truthy = (v) => v === !0 || v === "true" || v === "是";
+  var waitWhy = (text6) => String(text6 || "").replace(/ ?尚无记录/g, "，等待检测确认").split(SENTENCE_ID).join(""), truthy = (v) => v === !0 || v === "true" || v === "是";
   function olByLine(volumes, progress) {
     return progress && progress.lineFlow === "seq" ? !1 : (volumes || []).some((v) => isPlainObject(v.line));
   }
@@ -27725,8 +28599,8 @@ ${yaml}
   function olLineStates(lines3, progress, chat, env0 = {}, links = NO_LINKS) {
     let prog = progress || {}, recs = isPlainObject(prog.lines) ? prog.lines : {}, eff = effectiveClueProgress(normalizeClueOps(prog.olOps), chat), ops = eff.lines, memo = /* @__PURE__ */ new Map(), visiting = /* @__PURE__ */ new Set(), forced = "", nodeDone = nodeDoneIn(lines3, prog, links), byId = new Map(lines3.map((l) => [l.id, l])), env = { facts: /* @__PURE__ */ new Map(), knowledge: [], tables: {}, ...env0, factOverrides: { ...env0.factOverrides || {}, ...eff.factOverrides }, nodeDone, lineState: (id) => byId.has(id) ? (stateOf(byId.get(id)) || { state: null }).state : void 0, lineStarted: (id) => !!(ops[id] && ops[id].started) };
     function atOf(l) {
-      let rec = recs[l.id] || {}, ids = l.units.map((u) => u.id);
-      return ids.includes(prog.current) ? prog.current : ids.includes(rec.at) ? rec.at : "";
+      let rec = recs[l.id] || {}, ids2 = l.units.map((u) => u.id);
+      return ids2.includes(prog.current) ? prog.current : ids2.includes(rec.at) ? rec.at : "";
     }
     function windowOf(l) {
       let w = l.window;
@@ -27736,7 +28610,7 @@ ${yaml}
       if (!rs) return { v: TRI2.u, reasons: [`线${w.main}的状态无法判断`] };
       if (OL_ENDED.includes(rs.state) || rs.state === "已过") return { v: TRI2.f, missed: !0, reasons: [`开启时段已过（${w.main}已结束）`] };
       if (!rs.started) return { v: TRI2.f, reasons: [`要等${w.main}开始`] };
-      let ids = ref.units.map((u) => u.id), pos = ids.indexOf(rs.at), from = w.from ? ids.indexOf(w.from) : -1, to = w.to ? ids.indexOf(w.to) : -1;
+      let ids2 = ref.units.map((u) => u.id), pos = ids2.indexOf(rs.at), from = w.from ? ids2.indexOf(w.from) : -1, to = w.to ? ids2.indexOf(w.to) : -1;
       return from >= 0 && pos < from ? { v: TRI2.f, reasons: [`要等${w.main}进入「${w.fromLabel}」`] } : to >= 0 && pos > to ? { v: TRI2.f, missed: !0, reasons: [`开启时段已过（${w.main}的「${w.toLabel}」已经结束）`] } : { v: TRI2.t, reasons: [] };
     }
     function stateOf(l) {
@@ -27755,16 +28629,16 @@ ${yaml}
       }
       return visiting.delete(l.id), memo.set(l.id, r), r;
     }
-    let all = () => lines3.map((l) => stateOf(l) || { line: l, state: "未触发", started: !1, eligible: !1, why: "线之间循环引用", at: "", auto: !1, missed: !1 }), list2 = all();
-    if (!list2.some((s) => s.state === "进行中")) {
-      let fresh = !list2.some((s) => s.ever || s.state === "已过"), pick = list2.find((s) => s.state === "可开启" && (s.after || fresh && s.line.mode !== "manual"));
+    let all = () => lines3.map((l) => stateOf(l) || { line: l, state: "未触发", started: !1, eligible: !1, why: "线之间循环引用", at: "", auto: !1, missed: !1 }), list3 = all();
+    if (!list3.some((s) => s.state === "进行中")) {
+      let fresh = !list3.some((s) => s.ever || s.state === "已过"), pick = list3.find((s) => s.state === "可开启" && (s.after || fresh && s.line.mode !== "manual"));
       if (pick) {
         let why = pick.after ? "前一条线已结束，自动开始" : "开局自动开始";
-        forced = pick.line.id, memo.clear(), list2 = all(), Object.assign(list2.find((s) => s.line.id === forced), { auto: !0, why });
+        forced = pick.line.id, memo.clear(), list3 = all(), Object.assign(list3.find((s) => s.line.id === forced), { auto: !0, why });
       }
     }
-    for (let x of list2) x.state === "进行中" && !x.at && x.line.units.length && (x.at = x.line.units[0].id);
-    return list2;
+    for (let x of list3) x.state === "进行中" && !x.at && x.line.units.length && (x.at = x.line.units[0].id);
+    return list3;
   }
   function olPendingFacts(lines3, lineStates, progress, chat, env0 = {}, { labels = {}, limit = 10, turn = 0 } = {}) {
     let eff = effectiveClueProgress(normalizeClueOps((progress || {}).olOps), chat), env = { facts: /* @__PURE__ */ new Map(), ...env0, factOverrides: { ...env0.factOverrides || {}, ...eff.factOverrides } }, record = /* @__PURE__ */ new Map(), out = [], seen = /* @__PURE__ */ new Set();
@@ -27779,8 +28653,8 @@ ${yaml}
       let assume = { ...env, factOverrides: { ...env.factOverrides, ...Object.fromEntries(mine.map((a) => [a.fact, { status: "confirmed" }])) } }, prio = evalCondition2(cond, assume).v === TRI2.t;
       for (let a of mine) {
         if (seen.has(a.fact)) continue;
-        let lab = isPlainObject(labels[a.fact]) ? labels[a.fact] : {}, text3 = a.fact.startsWith(SENTENCE_ID) ? a.fact.slice(SENTENCE_ID.length) : clueText2(lab.criterion) || record.get(a.fact) || clueText2(lab.label) || (origin ? `（${s.line.id}的开启时机）${origin}` : "");
-        text3 && (seen.add(a.fact), out.push({ id: a.fact, text: text3, line: s.line.id, prio }));
+        let lab = isPlainObject(labels[a.fact]) ? labels[a.fact] : {}, text6 = a.fact.startsWith(SENTENCE_ID) ? a.fact.slice(SENTENCE_ID.length) : clueText2(lab.criterion) || record.get(a.fact) || clueText2(lab.label) || (origin ? `（${s.line.id}的开启时机）${origin}` : "");
+        text6 && (seen.add(a.fact), out.push({ id: a.fact, text: text6, line: s.line.id, prio }));
       }
     }
     if (out.sort((a, b) => Number(b.prio) - Number(a.prio)), out.length <= limit) return out;
@@ -27790,14 +28664,14 @@ ${yaml}
   function olUnitStates(units, progress, lineStates, links = NO_LINKS) {
     let out = {}, slots = progress && progress.slots || {}, manual = (id) => slots[id] && STATES.includes(slots[id].state) ? slots[id].state : "", seen = /* @__PURE__ */ new Set();
     for (let s of lineStates || []) {
-      let ids = s.line.units.map((u) => u.id);
-      if (ids.forEach((id) => seen.add(id)), s.state === "进行中") {
-        let own = units.filter((u) => ids.includes(u.id)), st10 = unitStates(own, { ...progress, current: s.at || ids[0] }, links);
+      let ids2 = s.line.units.map((u) => u.id);
+      if (ids2.forEach((id) => seen.add(id)), s.state === "进行中") {
+        let own = units.filter((u) => ids2.includes(u.id)), st10 = unitStates(own, { ...progress, current: s.at || ids2[0] }, links);
         Object.assign(out, st10);
         continue;
       }
-      let pos = ids.indexOf(s.at), last = ids.length - 1;
-      for (let [i, id] of ids.entries()) {
+      let pos = ids2.indexOf(s.at), last = ids2.length - 1;
+      for (let [i, id] of ids2.entries()) {
         let played = pos >= 0 && (i < pos || s.state === "完成" && pos === last && i === last), d = s.state === "已过" || ["完成", "放弃", "暂停"].includes(s.state) && played ? "done" : "todo", m = manual(id);
         out[id] = m === "done" || m === "todo" ? m : d;
       }
@@ -27838,6 +28712,15 @@ ${yaml}
 
   // src/trpg/trpg-changes.js
   init_inject();
+  var TRPG_SETTING_NOTE = "以下是公共设定，即主角与这个世界的已知背景。主角本来就知道这些事，正文不要复述、解说，也不要当成新消息宣布；只在对话或情节用到时自然带出。眼下发生什么，以剧情注入为准。";
+  function trpgSettingText(setting, c) {
+    let body = [setting, trpgChangesText(c)].filter(Boolean).join(`
+
+`);
+    return setting ? `${TRPG_SETTING_NOTE}
+
+${body}` : body;
+  }
   function trpgChangesText(c) {
     if (!c || !c.compiled || !c.state) return "";
     let states = {};
@@ -27861,10 +28744,153 @@ ${yaml}
   init_trpg_steer();
   init_trpg_slices();
   init_trpg_kp_verify_ui();
+  init_module();
+
+  // src/trpg/mod/run-kp.js
+  init_st();
+  init_llm();
+  init_store();
+  init_trpg();
   init_trpg_kp_check();
-  var CHECK_RETRIES = 3, RETRY_GAP_MS = 2e3;
+  init_module();
+  init_run_state();
+  var RETRIES = 2, RETRY_GAP_MS = 2e3, strip = (s) => String(s || "").replace(/[\s　"'“”‘’「」『』]/g, "");
+  function candidates(mod, st10) {
+    let b = currentBeat(mod, st10), scenes = [.../* @__PURE__ */ new Set([st10.scene, b && b.kind === "fixed" ? b.scene : ""])].map((id) => sceneAt(mod, id, st10.beat)).filter(Boolean);
+    return {
+      scene: sceneAt(mod, st10.scene, st10.beat),
+      direct: scenes.flatMap((s) => s.clues).filter((c) => !c.check && !st10.got[c.id]),
+      reveals: [...new Set(scenes.flatMap((s) => s.reveals))].filter((r) => !st10.revealed.includes(r))
+    };
+  }
+  function modCheckMessages({ mod, st: st10, recent }) {
+    let b = currentBeat(mod, st10), { scene, direct, reveals } = candidates(mod, st10), whens = whenEvents(mod, st10), beat = b ? `${clockText3(b)}，${b.kind === "fixed" ? `固定幕：${b.what || ""}${moduleScene(mod, b.scene) ? `（${moduleScene(mod, b.scene).name}）` : ""}` : `自由探索，剩${st10.roundsLeft}回合，可去：${placesOf(mod, b).map((s) => s.name).join("、")}`}` : "（没有日程）";
+    return [
+      {
+        role: "system",
+        content: [
+          "你是跑团模组的 KP 助手。读最近的正文，判断下面几件事。只判断，不续写。",
+          "规则：",
+          "1. scene：这一轮故事主要发生的场景，填「场景」列表里的编号；不确定或没变就留空。",
+          "2. clues：「直接线索」里本轮在正文中真的写出来、玩家已经得知的，每条给 id 和 quote（从正文里原样抄的一句话）。抄不出原句就不要列；只是暗示、路过、没写明的不算。",
+          "3. reveals：「应让玩家得知的信息」里本轮已经在正文里写明的，写序号和 quote。",
+          "4. freeRound：当前是自由探索时，本轮玩家是否去调查了一个地点、用掉一个回合；不是自由探索填 false。",
+          "5. beatDone：当前是固定幕时，这一幕的事情本轮是否已经演完；不是固定幕填 false。",
+          "6. events：「待判断的情况」里本轮已经成立的，填序号。",
+          "7. off：正文明显偏离了模组（编了模组里没有的重要人物、地点、线索，或提前说破了真相）才写一句话说明，否则留空。玩家做了计划外的小事不算。",
+          "严格输出一个 JSON，不要写别的：",
+          '{"scene":"","clues":[{"id":"","quote":""}],"reveals":[{"n":1,"quote":""}],"freeRound":false,"beatDone":false,"events":[],"off":""}'
+        ].join(`
+`)
+      },
+      {
+        role: "user",
+        content: [
+          `【最近正文】
+${recent.map((m) => `${m.user ? "玩家" : "正文"}：${m.text}`).join(`
+
+`) || "（没有）"}`,
+          `【当前这一幕】
+${beat}`,
+          scene ? `【当前场景】
+${scene.name}` : "",
+          `【直接线索】
+${direct.map((c) => `- id ${c.id}：${c.content}`).join(`
+`) || "（没有）"}`,
+          `【应让玩家得知的信息】
+${reveals.map((r, i) => `- ${i + 1}：${r}`).join(`
+`) || "（没有）"}`,
+          `【场景】
+${mod.scenes.map((s) => `- ${s.id}：${s.name}`).join(`
+`) || "（没有）"}`,
+          whens.length ? `【待判断的情况】
+${whens.map((x) => `- ${x.i}：${x.when}`).join(`
+`)}` : "",
+          mod.truth ? `【真相（只用来判断是否偏离或说破，不要写进结果）】
+${mod.truth}` : ""
+        ].filter(Boolean).join(`
+
+`)
+      }
+    ];
+  }
+  function parseModReply(text6, { mod, st: st10, haystack }) {
+    let raw = String(text6 || ""), a = raw.indexOf("{"), b = raw.lastIndexOf("}");
+    if (a < 0 || b <= a) throw new Error("检测结果不是 JSON");
+    let v;
+    try {
+      v = JSON.parse(raw.slice(a, b + 1));
+    } catch {
+      throw new Error("检测结果 JSON 无法解析");
+    }
+    let hay = strip(haystack), quoted = (q) => strip(q).length >= 4 && hay.includes(strip(q)), list3 = (x) => Array.isArray(x) ? x.filter((i) => i && typeof i == "object") : [], cand = candidates(mod, st10), direct = new Set(cand.direct.map((c) => c.id)), reveals = cand.reveals, whens = new Set(whenEvents(mod, st10).map((x) => x.i));
+    return {
+      scene: typeof v.scene == "string" ? v.scene.trim() : "",
+      clues: list3(v.clues).filter((c) => direct.has(String(c.id)) && quoted(c.quote)).map((c) => String(c.id)),
+      reveals: list3(v.reveals).filter((r) => reveals[Number(r.n) - 1] && quoted(r.quote)).map((r) => reveals[Number(r.n) - 1]),
+      freeUsed: v.freeRound === !0,
+      beatDone: v.beatDone === !0,
+      events: (Array.isArray(v.events) ? v.events : []).map(Number).filter((i) => whens.has(i)),
+      off: typeof v.off == "string" ? v.off.trim() : ""
+    };
+  }
+  function createModKp(deps) {
+    let running2 = !1, again = !1, lastKey = "";
+    async function run({ floor = -1, manual = !1 } = {}) {
+      let project = deps.getProject();
+      if (!project || !kpAutoOn(deps.data.settings())) return null;
+      if (running2) return again = !0, null;
+      let chat = chatMessages(), at = floor >= 0 && chat[floor] && !chat[floor].is_user ? floor : chat.length - 1, msg = chat[at];
+      if (!msg || msg.is_user || msg.is_system) return null;
+      let key = `${deps.ticket().chat}:${at}:${Number(msg.swipe_id) || 0}:${msg.send_date ?? ""}`;
+      if (!manual && key === lastKey) return null;
+      let mod = project.trpg.module, st10 = modState(mod, deps.getProgress()), t = deps.ticket();
+      running2 = !0;
+      try {
+        lastKey = key;
+        let recent = recentTwo(chat), messages = modCheckMessages({ mod, st: st10, recent }), parsed = null;
+        deps.log(`跑团检测（场景池）：第 ${at} 楼`);
+        for (let attempt = 0; ; attempt += 1)
+          try {
+            if (!deps.ticketValid(t)) return null;
+            parsed = parseModReply(await requestLlm(messages, resolveLlm(deps.data.settings(), "check"), { timeoutMs: 12e4 }), { mod, st: st10, haystack: `${msg.mes || ""}
+${recent.map((m) => m.text).join(`
+`)}` });
+            break;
+          } catch (error) {
+            if (!deps.ticketValid(t) || attempt >= RETRIES) throw error;
+            await new Promise((resolve) => deps.setTimeout(resolve, RETRY_GAP_MS));
+          }
+        if (!deps.ticketValid(t)) return null;
+        let now = chatMessages()[at];
+        if (!now || now.send_date !== msg.send_date || (Number(now.swipe_id) || 0) !== (Number(msg.swipe_id) || 0)) return null;
+        deps.notice.hide("checkfail");
+        let prog = deps.getProgress(), next = applyDetection(mod, modState(mod, prog), parsed, { floor: at, checks: trpgCheckResults(chatMessages()) });
+        return prog && deps.setProgress({ ...prog, trpgMod: next }, "trpg-mod"), parsed.off && deps.notice.show({ id: "kp-offtrack", title: "剧情偏离模组", body: parsed.off, actions: [{ label: "知道了", run: () => {
+        } }], timeout: 8e3 }), deps.log(`跑团检测（场景池）完成：拿到 ${parsed.clues.length} 条直接线索${parsed.beatDone || parsed.freeUsed ? "，推进日程" : ""}${parsed.off ? "，偏离模组" : ""}`), parsed;
+      } catch (error) {
+        return deps.ticketValid(t) && (lastKey = "", deps.log(`跑团检测失败：${error.message}`), deps.notice.show({
+          id: "checkfail",
+          title: "跑团检测失败",
+          body: `已自动重试${RETRIES}次：${error.message}`,
+          actions: [
+            { label: "重试", primary: !0, run: () => run({ floor: at, manual: !0 }) },
+            { label: "关闭", run: () => {
+            } }
+          ]
+        })), null;
+      } finally {
+        running2 = !1, again && (again = !1, deps.setTimeout(() => run({ floor: -1 }), 0));
+      }
+    }
+    return { run, reset: () => (again = !1, lastKey = "") };
+  }
+
+  // src/trpg/trpg-kp-run.js
+  init_trpg_kp_check();
+  var CHECK_RETRIES = 3, RETRY_GAP_MS2 = 2e3;
   function createKpRunner(deps) {
-    let { data, notice, log } = deps, running2 = !1, again = !1, lastKey = "";
+    let { data, notice, log } = deps, running2 = !1, again = !1, lastKey = "", modKp = createModKp(deps);
     function kpOf() {
       return (deps.getProgress() || {}).trpgKp || {};
     }
@@ -27874,6 +28900,7 @@ ${yaml}
     }
     async function run({ floor = -1, manual = !1 } = {}) {
       let project = deps.getProject();
+      if (isModuleProject(project)) return modKp.run({ floor, manual });
       if (!project || !kpAutoOn(data.settings())) return project && deps.setTimeout(() => autoVerify(), 0), null;
       if (running2) return again = !0, log("跑团检测：上一次还没结束，结束后再检测"), null;
       let chat = chatMessages(), at = floor >= 0 && chat[floor] && !chat[floor].is_user ? floor : chat.length - 1, msg = chat[at];
@@ -27886,8 +28913,8 @@ ${yaml}
       let iso0 = deps.clue.opScope().iso, t = deps.ticket();
       try {
         lastKey = key;
-        let checks = trpgCheckResults(chat), recent = recentTwo(chat), candidates = kpCandidates({ prog: deps.getProgress(), chat, floor: at, state: c.state, snap: c.snap, effective: (id, snap2) => effectiveFact(id, snap2, c.prog), checks }), says = kpPendingSays({ compiled: c.compiled, state: c.state, conds: c.prog.trpgConds }), scenes = kpScenes(c.state), labels = isPlainObject(project.clue.labels) ? project.clue.labels : {}, labelOf2 = (id) => kpFactLabel(labels, id, (candidates.find((x) => x.fact === id) || {}).text), ctx2 = steerContext(project, c), sl = project.trpg && !project.trpg.sliceOff && project.trpg.slices ? project.trpg.slices : [], seeds = sl.length ? seedCandidates({ prog: deps.getProgress(), chat, floor: at, slices: sl, planted: plantedSeeds(kpOf().seeds, chat) }) : [], messages = kpCheckMessages({ recent, candidates, says, scenes, stage: ctx2.stage, rules: ctx2.rules, labelOf: labelOf2, seeds });
-        log(`跑团检测：第 ${at} 楼，${candidates.length} 条线索、${says.length} 个条件`);
+        let checks = trpgCheckResults(chat), recent = recentTwo(chat), candidates2 = kpCandidates({ prog: deps.getProgress(), chat, floor: at, state: c.state, snap: c.snap, effective: (id, snap2) => effectiveFact(id, snap2, c.prog), checks }), says = kpPendingSays({ compiled: c.compiled, state: c.state, conds: c.prog.trpgConds }), scenes = kpScenes(c.state), labels = isPlainObject(project.clue.labels) ? project.clue.labels : {}, labelOf2 = (id) => kpFactLabel(labels, id, (candidates2.find((x) => x.fact === id) || {}).text), ctx2 = steerContext(project, c), sl = project.trpg && !project.trpg.sliceOff && project.trpg.slices ? project.trpg.slices : [], seeds = sl.length ? seedCandidates({ prog: deps.getProgress(), chat, floor: at, slices: sl, planted: plantedSeeds(kpOf().seeds, chat) }) : [], messages = kpCheckMessages({ recent, candidates: candidates2, says, scenes, stage: ctx2.stage, rules: ctx2.rules, labelOf: labelOf2, seeds });
+        log(`跑团检测：第 ${at} 楼，${candidates2.length} 条线索、${says.length} 个条件`);
         let parsed = null;
         for (let attempt = 0; ; attempt += 1)
           try {
@@ -27896,19 +28923,19 @@ ${yaml}
             break;
           } catch (error) {
             if (!deps.ticketValid(t) || attempt >= CHECK_RETRIES) throw error;
-            log(`跑团检测请求失败：${error.message}，${RETRY_GAP_MS / 1e3} 秒后第 ${attempt + 1} 次重试`), await new Promise((resolve) => deps.setTimeout(resolve, RETRY_GAP_MS));
+            log(`跑团检测请求失败：${error.message}，${RETRY_GAP_MS2 / 1e3} 秒后第 ${attempt + 1} 次重试`), await new Promise((resolve) => deps.setTimeout(resolve, RETRY_GAP_MS2));
           }
         if (!deps.ticketValid(t)) return log("跑团检测返回时聊天或项目已切换，结果丢弃"), null;
         let now = chatMessages()[at];
         if (!now || now.send_date !== msg.send_date || (Number(now.swipe_id) || 0) !== (Number(msg.swipe_id) || 0))
           return log("跑团检测返回时这一楼已经变了，结果丢弃"), null;
         notice.hide("checkfail");
-        let result2 = verifyKp(parsed, { candidates, says, scenes, recent, seeds }), prog0 = c.prog.factOverrides || {}, recorded = [];
+        let result2 = verifyKp(parsed, { candidates: candidates2, says, scenes, recent, seeds }), prog0 = c.prog.factOverrides || {}, recorded = [];
         for (let f of result2.facts)
           if (!(!f.ok || prog0[f.id]))
             try {
-              let text3 = (candidates.find((x) => x.fact === f.id) || {}).text || "";
-              deps.clue.act({ kind: "fact", target: f.id, value: "confirmed", text: text3, note: KP_NOTE }), recorded.push({ id: f.id, text: text3, label: labelOf2(f.id) });
+              let text6 = (candidates2.find((x) => x.fact === f.id) || {}).text || "";
+              deps.clue.act({ kind: "fact", target: f.id, value: "confirmed", text: text6, note: KP_NOTE }), recorded.push({ id: f.id, text: text6, label: labelOf2(f.id) });
             } catch (error) {
               log(`跑团检测：记录线索失败：${error.message}`);
             }
@@ -28024,13 +29051,13 @@ ${yaml}
       return out;
     }
     function offerOffTrack({ result: result2, stage }) {
-      let actions13 = [], steer = (text3) => (saveKp2({ push: { kind: "steer", text: text3, floor: aiFloorCount2(chatMessages()) } }), notice.hide("kp-offtrack"));
+      let actions13 = [], steer = (text6) => (saveKp2({ push: { kind: "steer", text: text6, floor: aiFloorCount2(chatMessages()) } }), notice.hide("kp-offtrack"));
       result2.pullBack && (actions13.push({ label: "按建议拉回", primary: !0, run: () => steer(result2.pullBack) }), actions13.push({
         label: "先看再改（可能剧透）",
         run: async () => {
-          let text3 = await promptDialog({ title: "按建议拉回", label: "下一轮正文会这样把剧情引回来，可以修改", value: result2.pullBack, multiline: !0 });
-          if (text3 == null || !String(text3).trim()) return offerOffTrack({ result: result2, stage });
-          steer(String(text3).trim());
+          let text6 = await promptDialog({ title: "按建议拉回", label: "下一轮正文会这样把剧情引回来，可以修改", value: result2.pullBack, multiline: !0 });
+          if (text6 == null || !String(text6).trim()) return offerOffTrack({ result: result2, stage });
+          steer(String(text6).trim());
         }
       })), result2.offReason && actions13.push({
         label: "查看原因（可能剧透）",
@@ -28055,10 +29082,10 @@ ${yaml}
       if (!c || !c.snap.api) return { error: "数据库还没就绪" };
       let chat = chatMessages(), recent = recentFloors(chat, floors);
       if (!recent.length) return { error: "聊天里还没有正文" };
-      let candidates = kpRecheckCandidates({ compiled: c.compiled, state: c.state, snap: c.snap, effective: (id, snap2) => effectiveFact(id, snap2, c.prog), checks: trpgCheckResults(chat) }), says = kpPendingSays({ compiled: c.compiled, state: c.state, conds: c.prog.trpgConds });
-      if (!candidates.length && !says.length) return { empty: !0 };
-      let labels = isPlainObject(project.clue.labels) ? project.clue.labels : {}, labelOf2 = (id) => kpFactLabel(labels, id, (candidates.find((x) => x.fact === id) || {}).text), ctx2 = steerContext(project, c), messages = kpRecheckMessages({ recent, candidates, says, stage: ctx2.stage, rules: ctx2.rules, labelOf: labelOf2 }), t = deps.ticket(), iso0 = deps.clue.opScope().iso;
-      running2 = !0, log(`重新核实阶段：第 ${recent[0].floor}–${recent[recent.length - 1].floor} 楼，${candidates.length} 条线索、${says.length} 个条件`);
+      let candidates2 = kpRecheckCandidates({ compiled: c.compiled, state: c.state, snap: c.snap, effective: (id, snap2) => effectiveFact(id, snap2, c.prog), checks: trpgCheckResults(chat) }), says = kpPendingSays({ compiled: c.compiled, state: c.state, conds: c.prog.trpgConds });
+      if (!candidates2.length && !says.length) return { empty: !0 };
+      let labels = isPlainObject(project.clue.labels) ? project.clue.labels : {}, labelOf2 = (id) => kpFactLabel(labels, id, (candidates2.find((x) => x.fact === id) || {}).text), ctx2 = steerContext(project, c), messages = kpRecheckMessages({ recent, candidates: candidates2, says, stage: ctx2.stage, rules: ctx2.rules, labelOf: labelOf2 }), t = deps.ticket(), iso0 = deps.clue.opScope().iso;
+      running2 = !0, log(`重新核实阶段：第 ${recent[0].floor}–${recent[recent.length - 1].floor} 楼，${candidates2.length} 条线索、${says.length} 个条件`);
       try {
         let parsed = null;
         for (let attempt = 0; ; attempt += 1)
@@ -28068,9 +29095,9 @@ ${yaml}
             break;
           } catch (error) {
             if (!deps.ticketValid(t) || attempt >= CHECK_RETRIES) throw error;
-            log(`重新核实请求失败：${error.message}，${RETRY_GAP_MS / 1e3} 秒后第 ${attempt + 1} 次重试`), await new Promise((resolve) => deps.setTimeout(resolve, RETRY_GAP_MS));
+            log(`重新核实请求失败：${error.message}，${RETRY_GAP_MS2 / 1e3} 秒后第 ${attempt + 1} 次重试`), await new Promise((resolve) => deps.setTimeout(resolve, RETRY_GAP_MS2));
           }
-        return deps.ticketValid(t) ? { result: verifyKp(parsed, { candidates, says, scenes: [], recent }), candidates, labelOf: labelOf2, from: recent[0].floor, to: recent[recent.length - 1].floor, t, iso0 } : null;
+        return deps.ticketValid(t) ? { result: verifyKp(parsed, { candidates: candidates2, says, scenes: [], recent }), candidates: candidates2, labelOf: labelOf2, from: recent[0].floor, to: recent[recent.length - 1].floor, t, iso0 } : null;
       } finally {
         running2 = !1, again && (again = !1, deps.setTimeout(() => run({ floor: -1 }), 0));
       }
@@ -28081,8 +29108,8 @@ ${yaml}
       for (let f of r.result.facts)
         if (!(!f.ok || !facts.has(f.id) || prog0[f.id]))
           try {
-            let text3 = (r.candidates.find((x) => x.fact === f.id) || {}).text || "";
-            deps.clue.act({ kind: "fact", target: f.id, value: "confirmed", text: text3, note: KP_NOTE }), recorded.push({ id: f.id, text: text3, label: r.labelOf(f.id) });
+            let text6 = (r.candidates.find((x) => x.fact === f.id) || {}).text || "";
+            deps.clue.act({ kind: "fact", target: f.id, value: "confirmed", text: text6, note: KP_NOTE }), recorded.push({ id: f.id, text: text6, label: r.labelOf(f.id) });
           } catch (error) {
             log(`重新核实：记录线索失败：${error.message}`);
           }
@@ -28099,9 +29126,9 @@ ${yaml}
       return saveKp2({ conds, log: pushLog(kp.log, { ...kpLogEntry({ floor: r.to, result: applied, labelOf: r.labelOf, off: !1 }), recheck: r.from, ...tables.length ? { tables } : {} }) }), deps.clue.invalidate("kp-recheck"), log(`重新核实写入：${recorded.length} 条线索、${nConds} 个条件`), { facts: recorded.length, conds: nConds };
     }
     function clearKp() {
-      let c = deps.clue.compute(), ids = Object.entries(c && c.prog.factOverrides || {}).filter(([, v]) => v && v.by === "kp").map(([id]) => id);
-      for (let id of ids) deps.clue.act({ kind: "fact", target: id, value: "", note: "清空KP记录" });
-      return saveKp2({ conds: {}, log: [], offMuted: "" }), lastKey = "", deps.clue.invalidate("kp-clear"), ids.length;
+      let c = deps.clue.compute(), ids2 = Object.entries(c && c.prog.factOverrides || {}).filter(([, v]) => v && v.by === "kp").map(([id]) => id);
+      for (let id of ids2) deps.clue.act({ kind: "fact", target: id, value: "", note: "清空KP记录" });
+      return saveKp2({ conds: {}, log: [], offMuted: "" }), lastKey = "", deps.clue.invalidate("kp-clear"), ids2.length;
     }
     function rollNotice() {
       if (!deps.getProject()) return;
@@ -28133,8 +29160,79 @@ ${yaml}
       }), actions13.push({ label: "关闭", run: () => {
       } }), notice.show({ id: "kp-roll", title: parts.length === 1 ? parts[0].title : "判定结果", body, actions: actions13, ...rescueOf ? {} : { timeout: 8e3 } });
     }
-    let api = { run, recheck, applyRecheck, clearKp, autoVerifyEvery, setAutoVerify, rollNotice, reset: () => (again = !1, lastKey = "") };
+    let api = { run, recheck, applyRecheck, clearKp, autoVerifyEvery, setAutoVerify, rollNotice, reset: () => (again = !1, lastKey = "", modKp.reset()) };
     return api;
+  }
+
+  // src/app/runtime.js
+  init_module();
+
+  // src/trpg/mod/run-inject.js
+  init_module();
+  init_trpg();
+  init_trpg_kp();
+  init_run_state();
+  function modSettingText(mod) {
+    let parts = [mod.premise && `【开场前提】
+${mod.premise}`, mod.lore && `【世界百科】
+${mod.lore}`].filter(Boolean);
+    return parts.length ? trpgSettingText(parts.join(`
+
+`), null) : "";
+  }
+  function beatLines(mod, b, st10) {
+    if (!b) return [];
+    let out = [`当前日程：${clockText3(b) || "这一幕"}。`];
+    if (b.kind === "fixed") {
+      let sc = moduleScene(mod, b.scene);
+      out.push(`这一幕：${b.what || (sc ? `在${sc.name}` : "")}${b.what && sc ? `（地点：${sc.name}）` : ""}。这一幕由你主动推进，不等玩家自己提起；这一幕的事情演完后，剧情自然过渡到下一幕。`);
+    } else {
+      let places = placesOf(mod, b).map((s) => s.name);
+      out.push(`自由探索，还剩${st10.roundsLeft}个回合，每个回合调查一个地点。可去的地点：${places.join("、") || "（未列出）"}。`);
+    }
+    return out;
+  }
+  function modStoryText(mod, st10, checks, settings) {
+    let b = currentBeat(mod, st10), scene = sceneAt(mod, st10.scene, st10.beat) || (b && b.kind === "fixed" ? sceneAt(mod, b.scene, st10.beat) : null), got2 = allGot(mod, st10, checks), out = [...beatLines(mod, b, st10)], skills = [];
+    if (scene) {
+      out.push("", `当前场景：${scene.name}`, scene.desc || scene.entry);
+      let lines3 = [], direct = [];
+      for (let c of scene.clues) {
+        if (got2[c.id])
+          continue;
+        if (!c.check) {
+          direct.push(`- ${c.content}`);
+          continue;
+        }
+        let ck = checkLine({ fact: c.id, check: c.check, text: c.content }, checks);
+        ck && (lines3.push(ck.line), skills.push(...c.check.skills));
+      }
+      let fresh = scene.clues.filter((c) => c.check && got2[c.id] && checks && checks[c.id] && checks[c.id].fresh).map((c) => checkLine({ fact: c.id, check: c.check, text: c.content }, checks)).filter(Boolean).map((x) => x.line);
+      direct.length && out.push("", "玩家在此调查、问到或看到时可写出；不要一次全部倒出，等玩家的行动触及：", ...direct), lines3.length && out.push("", "这里还有可调查的东西，具体是什么不要写出来，玩家的行动到了才有结果。"), lines3.length && out.push(...lines3), fresh.length && out.push("刚才的判定结果（用户这一轮掷的骰）：", ...fresh);
+      let reveals = scene.reveals.filter((r) => !st10.revealed.includes(r));
+      reveals.length && out.push("", "这一幕应让玩家得知（通过对话、物件或见闻自然带出，不要当成旁白宣布）：", ...reveals.map((r) => `- ${r}`));
+    } else if (b && b.kind === "free") {
+      let list3 = placesOf(mod, b).filter((s) => s.entry);
+      list3.length && out.push("", "各地点的入口：", ...list3.map((s) => `- ${s.name}：${s.entry}`));
+    }
+    let seen = /* @__PURE__ */ new Set(), known = [];
+    for (let c of moduleClues(mod)) {
+      if (!got2[c.id] || seen.has(c.id)) continue;
+      seen.add(c.id), c.check && checks && checks[c.id] && checks[c.id].fresh && scene && scene.clues.includes(c) || known.push(`- ${c.content}`);
+    }
+    known.length && out.push("", "玩家已经得知的线索（可以直接引用，不必再当新发现写）：", ...known);
+    let events = dueEvents2(mod, st10).map((i) => mod.timeline[i]);
+    events.length && out.push("", "到点的时间线事件（这一轮自然发生）：", ...events.map((t) => `- ${t.event}${t.effect ? `（影响：${t.effect}）` : ""}`));
+    let rule = skills.length ? checkRule(settings, skills) : "";
+    return [out.join(`
+`).trim(), rule, KP_HOST_RULE].filter(Boolean).join(`
+
+`);
+  }
+  var MOD_SLOT = "@trpgmod";
+  function modEntries(project, prog, { settingSlot, defaults, pick, settings, checks }) {
+    let mod = project.trpg.module, out = [], setting = modSettingText(mod), story = modStoryText(mod, modState(mod, prog), checks, settings);
+    return setting && out.push({ slotId: settingSlot, kind: "setting", title: "设定", content: setting, ...pick(defaults.setting, prog.slots[settingSlot]) }), story && out.push({ slotId: MOD_SLOT, kind: "detail", title: "剧情场景", content: story, ...pick(defaults.detail, prog.slots[MOD_SLOT]) }), out;
   }
 
   // src/app/runtime.js
@@ -28154,8 +29252,8 @@ ${yaml}
   // src/core/infinite-state.js
   init_infinite();
   var POLLUTION_LINE = /^[ \t　]*污染[^\n]*$/gm, NEGATION = /(?:未|没|不|尚未|还没|还未)$/;
-  function escapeRegExp(text3) {
-    return String(text3).replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
+  function escapeRegExp(text6) {
+    return String(text6).replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
   }
   function patterns(hub) {
     let tag = escapeRegExp(hub.blockTag), fields = hub.fieldNames.map(escapeRegExp).join("|");
@@ -28174,17 +29272,17 @@ ${yaml}
     return !1;
   }
   function classifyTrainValue(value, config) {
-    let hub = resolveHub(config), text3 = String(value || ""), hits = [];
+    let hub = resolveHub(config), text6 = String(value || ""), hits = [];
     for (let key of ["back", "depart", "away", "hub"]) {
       let hit = !1;
       for (let word of hub.words[key])
-        hasWord(text3, word) && (hit = !0), text3 = text3.split(word).join("　");
+        hasWord(text6, word) && (hit = !0), text6 = text6.split(word).join("　");
       hit && hits.push(hub.words[key][0]);
     }
     return hits.length && hits.length < 3 ? hits[0] : "";
   }
-  function parseTrainState(text3, config) {
-    let hub = resolveHub(config), re = patterns(hub), src = String(text3 || ""), opens = [...src.matchAll(re.open)];
+  function parseTrainState(text6, config) {
+    let hub = resolveHub(config), re = patterns(hub), src = String(text6 || ""), opens = [...src.matchAll(re.open)];
     if (!opens.length) return "";
     let last = opens[opens.length - 1], body = src.slice(last.index + last[0].length), close = re.close.exec(body);
     close && (body = body.slice(0, close.index));
@@ -28199,8 +29297,8 @@ ${yaml}
     let names2 = hubWordNames(config);
     return [names2.back, names2.hub];
   }
-  function hashText(text3) {
-    let h = 2166136261, s = String(text3 || "");
+  function hashText(text6) {
+    let h = 2166136261, s = String(text6 || "");
     for (let i = 0; i < s.length; i += 1)
       h ^= s.charCodeAt(i), h = Math.imul(h, 16777619) >>> 0;
     return h.toString(16).padStart(8, "0");
@@ -28208,11 +29306,11 @@ ${yaml}
   function decideTrigger(phase, state, config) {
     return phase === "train" && enterStates(config).includes(state) ? "enter" : phase === "world" && leaveStates(config).includes(state) ? "leave" : "";
   }
-  function makeTrigger({ kind, floor, text: text3, worldId = "" }) {
-    return { kind, floor: Number(floor), hash: hashText(text3), worldId: String(worldId || "") };
+  function makeTrigger({ kind, floor, text: text6, worldId = "" }) {
+    return { kind, floor: Number(floor), hash: hashText(text6), worldId: String(worldId || "") };
   }
-  function judgeTrigger(trigger, text3, config) {
-    return trigger ? text3 == null || !(trigger.kind === "enter" ? enterStates(config) : leaveStates(config)).includes(parseTrainState(text3, config)) ? "undo" : hashText(text3) === trigger.hash ? "same" : "keep" : "none";
+  function judgeTrigger(trigger, text6, config) {
+    return trigger ? text6 == null || !(trigger.kind === "enter" ? enterStates(config) : leaveStates(config)).includes(parseTrainState(text6, config)) ? "undo" : hashText(text6) === trigger.hash ? "same" : "keep" : "none";
   }
   function describeRead(read, config) {
     return read && read.state ? `上次读到：第${read.floor}楼${resolveHub(config).hubName}：${read.state}` : "最新一楼没有状态块";
@@ -28262,7 +29360,7 @@ ${yaml}
   function buildWorldMessages({ spec, dice, setting = "", titles = [], hint = "", horrorGuide = "" }) {
     let system = `${spec}
 
-${WORLD_FORMAT}`, user = [
+${WORLD_FORMAT}`, user2 = [
       "【骰子结果（不可更改）】",
       ...diceLines(dice),
       titles.length ? `【已有世界（不要重复）】${titles.join("、")}` : "",
@@ -28274,12 +29372,12 @@ ${horrorGuide}` : "",
 请按格式重写。` : ""
     ].filter(Boolean).join(`
 `);
-    return [{ role: "system", content: system }, { role: "user", content: user }];
+    return [{ role: "system", content: system }, { role: "user", content: user2 }];
   }
   var MARK = /^[\s#*>\-]*[【\[]\s*(标题|档案)\s*[】\]][:：]?\s*(.*)$/;
-  function parseWorldReply(text3) {
+  function parseWorldReply(text6) {
     let parts = { 标题: [], 档案: [] }, key = "";
-    for (let line of String(text3 || "").replace(/\r/g, "").split(`
+    for (let line of String(text6 || "").replace(/\r/g, "").split(`
 `)) {
       let hit = MARK.exec(line);
       hit ? (key = hit[1], hit[2].trim() && parts[key].push(hit[2].trim())) : key && parts[key].push(line);
@@ -28297,13 +29395,13 @@ ${horrorGuide}` : "",
   init_st();
   init_worldbook();
   init_progress_store();
-  var VIRTUAL_WORLD = "剧情注入器", LOG_MAX2 = 40, PENDING_MAX_MS = 3e4, CHECK_RETRIES2 = 3, RETRY_GAP_MS2 = 2e3, WORLD_RETRIES = 2, WORLD_WAIT_MS = 9e4, placeOf = (unit) => `${volumeLabel(unit.volume.key)}·${stageLabel(unit.stage.key)}`;
+  var VIRTUAL_WORLD = "剧情注入器", LOG_MAX2 = 40, PENDING_MAX_MS = 3e4, CHECK_RETRIES2 = 3, RETRY_GAP_MS3 = 2e3, WORLD_RETRIES = 2, WORLD_WAIT_MS = 9e4, placeOf = (unit) => `${volumeLabel(unit.volume.key)}·${stageLabel(unit.stage.key)}`;
   function createRuntime({ data, notice, emit, askReason = async () => "" }) {
     let view = hostWindow();
     setIgsView(view);
     let progress = null, progressFor = "", alignedFrom = null, alignedOutline = null, alignedPersonas = null, checking = !1, fallbackTimer = 0, generating = !1, genType = "", chatStartFloors = 0, pendingCheck = !1, pendingTimer = 0, opening = !1, openGen = 0, openPromise = Promise.resolve(null), pendingTrigger = null, lastRead = null, listeners = [], stats = {}, logs = [];
-    function log(text3) {
-      logs.push({ at: Date.now(), text: text3 }), logs.length > LOG_MAX2 && logs.shift();
+    function log(text6) {
+      logs.push({ at: Date.now(), text: text6 }), logs.length > LOG_MAX2 && logs.shift();
     }
     let clueDeps = {
       data,
@@ -28366,11 +29464,11 @@ ${horrorGuide}` : "",
     function activeProject() {
       let id = activeId(), project = id ? data.project(id) : null;
       if (!project || project.mode === "infinite") return project;
-      let ids = ensureOutlineIds(project.outline.volumes, project.outlineIdMap);
-      return ids.changed ? (data.updateProject(id, (cur) => ({
+      let ids2 = ensureOutlineIds(project.outline.volumes, project.outlineIdMap);
+      return ids2.changed ? (data.updateProject(id, (cur) => ({
         ...cur,
-        outline: { ...cur.outline, volumes: ids.volumes },
-        outlineIdMap: ids.legacyMap
+        outline: { ...cur.outline, volumes: ids2.volumes },
+        outlineIdMap: ids2.legacyMap
       })), data.project(id)) : project;
     }
     function currentProgress() {
@@ -28404,8 +29502,8 @@ ${horrorGuide}` : "",
     }
     function fameNow() {
       try {
-        let igs = view.IGS, list2 = igs && igs.stats && typeof igs.stats.fame == "function" ? igs.stats.fame() : [], favor = igs && igs.stats && typeof igs.stats.favor == "function" ? igs.stats.favor() : [];
-        return [...Array.isArray(list2) ? list2 : [], ...Array.isArray(favor) ? favor.map((row3) => ({ ...row3, kind: "favor" })) : []];
+        let igs = view.IGS, list3 = igs && igs.stats && typeof igs.stats.fame == "function" ? igs.stats.fame() : [], favor = igs && igs.stats && typeof igs.stats.favor == "function" ? igs.stats.favor() : [];
+        return [...Array.isArray(list3) ? list3 : [], ...Array.isArray(favor) ? favor.map((row3) => ({ ...row3, kind: "favor" })) : []];
       } catch {
         return [];
       }
@@ -28447,7 +29545,7 @@ ${horrorGuide}` : "",
     function olNormalize(project, next) {
       let ov = olInfo(project, next);
       if (!ov || !ov.cur) return next;
-      let id = ov.cur.line.id, ids = ov.cur.line.units.map((u) => u.id), cur = ids.includes(next.current) ? next.current : ov.cur.at || ids[0], recs = next.lines || {}, rec = recs[id] || {}, out = next;
+      let id = ov.cur.line.id, ids2 = ov.cur.line.units.map((u) => u.id), cur = ids2.includes(next.current) ? next.current : ov.cur.at || ids2[0], recs = next.lines || {}, rec = recs[id] || {}, out = next;
       return cur !== out.current && (out = { ...out, current: cur }), rec.at !== cur && (out = { ...out, lines: { ...recs, [id]: { ...rec, at: cur } } }), ov.cur.auto && (out = { ...out, olOps: addClueOp(normalizeClueOps(out.olOps), chatMessages(), { kind: "line", target: id, value: "start", note: ov.cur.why }) }), out;
     }
     function olSyncPersonas(project, next) {
@@ -28464,8 +29562,8 @@ ${horrorGuide}` : "",
       let next = prog;
       if (value === "start" || value === "resume") {
         ov.cur && ov.cur.line.id !== id && (next = { ...next, olOps: olOpsWith(next, ov.cur.line.id, "pause", `换成${id}`) }), next = { ...next, olOps: olOpsWith(next, id, value === "resume" ? "resume" : "start", note) };
-        let rec = (next.lines || {})[id] || {}, ids = s.line.units.map((u) => u.id);
-        next = { ...next, current: ids.includes(rec.at) ? rec.at : ids[0] }, value === "resume" && s.state !== "暂停" && (next = { ...next, olOps: olOpsWith(next, id, "start", note) });
+        let rec = (next.lines || {})[id] || {}, ids2 = s.line.units.map((u) => u.id);
+        next = { ...next, current: ids2.includes(rec.at) ? rec.at : ids2[0] }, value === "resume" && s.state !== "暂停" && (next = { ...next, olOps: olOpsWith(next, id, "start", note) });
       } else next = { ...next, olOps: olOpsWith(next, id, value, note) };
       return setProgress(next, "line"), notice.hide("advance"), !0;
     }
@@ -28503,10 +29601,10 @@ ${horrorGuide}` : "",
     }
     function stampActive(prev, next) {
       if (!next || next.infinite) return next;
-      let list2 = units();
-      if (!list2.length) return next;
+      let list3 = units();
+      if (!list3.length) return next;
       let activeOf = (prog) => {
-        let states = unitStates(list2, prog), found = list2.find((unit) => states[unit.id] === "active");
+        let states = unitStates(list3, prog), found = list3.find((unit) => states[unit.id] === "active");
         return found ? found.id : "";
       }, now = activeOf(next);
       if (!now) return next;
@@ -28545,7 +29643,7 @@ ${horrorGuide}` : "",
       );
     }
     function outlineStay(prog, unit) {
-      let list2 = flattenUnits((activeProject() || { outline: { volumes: [] } }).outline.volumes), states = unitStates(list2, prog), active = list2.filter((u) => states[u.id] === "active"), only = active.length === 1 ? active[0] : null, enabled = (u) => pickParams({ ...DEFAULT_PARAMS, ...activeProject().defaults }.detail, prog.slots[u.id]).enabled;
+      let list3 = flattenUnits((activeProject() || { outline: { volumes: [] } }).outline.volumes), states = unitStates(list3, prog), active = list3.filter((u) => states[u.id] === "active"), only = active.length === 1 ? active[0] : null, enabled = (u) => pickParams({ ...DEFAULT_PARAMS, ...activeProject().defaults }.detail, prog.slots[u.id]).enabled;
       return unit ? { key: unit.id, paused: !enabled(unit) } : { key: only ? only.id : "", paused: !!only && !enabled(only) };
     }
     function recordStay(messageId) {
@@ -28557,9 +29655,8 @@ ${horrorGuide}` : "",
       next !== prog.stays && setProgress({ ...prog, stays: next }, "stay");
     }
     function buildClueEntries(project, prog) {
-      let defaults = { ...DEFAULT_PARAMS, ...project.defaults }, out = [], settingText = isTrpg(project) ? [injectedSetting(project.setting), trpgChangesText(clue.compute())].filter(Boolean).join(`
-
-`) : injectedSetting(project.setting);
+      let defaults = { ...DEFAULT_PARAMS, ...project.defaults }, out = [], modOut = isModuleProject(project) && modEntries(project, prog, { settingSlot: SETTING_SLOT, defaults, pick: pickParams, settings: data.settings(), checks: trpgCheckResults(chatMessages()) }), settingText = isTrpg(project) ? trpgSettingText(injectedSetting(project.setting), clue.compute()) : injectedSetting(project.setting);
+      if (modOut) return modOut;
       settingText && out.push({
         slotId: SETTING_SLOT,
         kind: "setting",
@@ -28580,11 +29677,11 @@ ${horrorGuide}` : "",
       }), out;
     }
     function virtualEntries({ recordClue = !1 } = {}) {
-      let list2 = entries({ inject: !0 }), clueEntry = list2.find((entry) => entry.slotId === CLUE_SLOT);
+      let list3 = entries({ inject: !0 }), clueEntry = list3.find((entry) => entry.slotId === CLUE_SLOT);
       return recordClue && clueEntry && clue.record(
         "worldbook",
         clueEntry.enabled ? { content: clueEntry.content, used: clueEntry.used, reason: clueEntry.reason, lineOnly: clueEntry.lineOnly } : { content: "", reason: "线索条目已被关闭" }
-      ), list2.filter((entry) => entry.enabled && entry.content).map((entry, index) => toWorldInfoEntry(entry, index, VIRTUAL_WORLD));
+      ), list3.filter((entry) => entry.enabled && entry.content).map((entry, index) => toWorldInfoEntry(entry, index, VIRTUAL_WORLD));
     }
     function scanText() {
       let depth = Math.max(1, worldInfoScanDepth());
@@ -28638,20 +29735,20 @@ ${horrorGuide}` : "",
       return chatMessages().length;
     }
     function activeUnit() {
-      let list2 = units(), prog = currentProgress();
-      if (!list2.length || !prog) return null;
+      let list3 = units(), prog = currentProgress();
+      if (!list3.length || !prog) return null;
       let ov = olInfo(void 0, prog);
       if (ov) {
         if (!ov.cur) return null;
-        let own = list2.filter((u) => ov.own.has(u.id));
+        let own = list3.filter((u) => ov.own.has(u.id));
         return own.find((u) => ov.states[u.id] === "active") || own.find((u) => u.id === ov.cur.at) || own[0] || null;
       }
-      let states = unitStates(list2, prog);
-      return list2.find((unit) => states[unit.id] === "active") || list2[currentIndex(list2, prog)];
+      let states = unitStates(list3, prog);
+      return list3.find((unit) => states[unit.id] === "active") || list3[currentIndex(list3, prog)];
     }
     function olAdvance(prog, ov) {
-      let list2 = units().filter((u) => ov.own.has(u.id));
-      return list2.length ? advance({ ...prog, current: ov.own.has(prog.current) ? prog.current : ov.cur.at || list2[0].id }, list2) : null;
+      let list3 = units().filter((u) => ov.own.has(u.id));
+      return list3.length ? advance({ ...prog, current: ov.own.has(prog.current) ? prog.current : ov.cur.at || list3[0].id }, list3) : null;
     }
     function openNext({ silent = !1 } = {}) {
       let prog0 = currentProgress(), ov = olInfo(void 0, prog0);
@@ -28731,16 +29828,16 @@ ${horrorGuide}` : "",
       }
     }
     async function syncSetting(projectId, { from = 0, reason = "", volumeId = "", record = null } = {}) {
-      let project = data.project(projectId), text3 = project && project.setting.text.trim();
-      if (!text3) return [];
-      let list2 = flattenUnits(project.outline.volumes), rest = volumeId ? list2.slice(from).filter((u) => u.volume.id === volumeId) : null, guide = String(data.settings().guide || "").trim() || BUILTIN_GUIDE, reply2 = await requestLlm(
-        syncSettingMessages({ guide, setting: text3, units: list2, fromUnitIndex: from, reason, rest }),
+      let project = data.project(projectId), text6 = project && project.setting.text.trim();
+      if (!text6) return [];
+      let list3 = flattenUnits(project.outline.volumes), rest = volumeId ? list3.slice(from).filter((u) => u.volume.id === volumeId) : null, guide = String(data.settings().guide || "").trim() || BUILTIN_GUIDE, reply2 = await requestLlm(
+        syncSettingMessages({ guide, setting: text6, units: list3, fromUnitIndex: from, reason, rest }),
         resolveLlm(data.settings(), "outline")
-      ), body = parseSettingReply(reply2).body, keys = body ? changedBlockKeys(text3, body) : [];
+      ), body = parseSettingReply(reply2).body, keys = body ? changedBlockKeys(text6, body) : [];
       if (!keys.length) return [];
       let now = data.project(projectId);
-      if (!now || now.setting.text.trim() !== text3) throw new Error("校对期间设定已被修改，校对结果未应用，保留当前设定");
-      let next = mergeBlocks(text3, body, keys);
+      if (!now || now.setting.text.trim() !== text6) throw new Error("校对期间设定已被修改，校对结果未应用，保留当前设定");
+      let next = mergeBlocks(text6, body, keys);
       record && (record.before = now.setting.text, record.after = next), data.updateProject(projectId, (current) => ({
         ...current,
         setting: {
@@ -28749,7 +29846,7 @@ ${horrorGuide}` : "",
           history: pushHistory(pushHistory(current.setting.history, current.setting.text), next)
         }
       }));
-      let titles = new Map(splitBlocks(text3).map((block) => [block.key, block.title]));
+      let titles = new Map(splitBlocks(text6).map((block) => [block.key, block.title]));
       return keys.map((key) => titles.get(key) || key);
     }
     function chatOutlineByLine(project) {
@@ -28758,17 +29855,17 @@ ${horrorGuide}` : "",
     async function rewriteRest(reason) {
       let project = activeProject(), prog = currentProgress(), unit = activeUnit();
       if (!project || !prog || !unit) throw new Error("当前卡未启用项目");
-      let t = ticket(), list2 = units(), from = list2.findIndex((item) => item.id === unit.id), byLine = chatOutlineByLine(project) && rewriteByLine(project.outline.volumes), sig = byLine ? lineRestSig(project.outline.volumes, unit.volume.id, unit.stage.id) : "", recent = recentFloors2(6).map((floor) => floor.text).join(`
+      let t = ticket(), list3 = units(), from = list3.findIndex((item) => item.id === unit.id), byLine = chatOutlineByLine(project) && rewriteByLine(project.outline.volumes), sig = byLine ? lineRestSig(project.outline.volumes, unit.volume.id, unit.stage.id) : "", recent = recentFloors2(6).map((floor) => floor.text).join(`
 
 `), reply2 = await requestLlm(
         rewriteRestMessages({
           setting: project.setting.text,
           volumes: project.outline.volumes,
           fromUnitIndex: from,
-          units: list2,
+          units: list3,
           recent,
           reason,
-          ...byLine ? { rest: list2.slice(from).filter((u) => u.volume === unit.volume), others: otherLinesText(project.outline.volumes, unit.volume.id) } : {}
+          ...byLine ? { rest: list3.slice(from).filter((u) => u.volume === unit.volume), others: otherLinesText(project.outline.volumes, unit.volume.id) } : {}
         }),
         resolveLlm(data.settings(), "outline")
       ), parsed = parseOutlineReply(reply2);
@@ -28933,8 +30030,8 @@ ${horrorGuide}` : "",
       for (let i = chat.length - 1; i >= 0 && out.length < count; i -= 1) {
         let msg = chat[i];
         if (isNote(msg)) continue;
-        let text3 = cleanFloorText(msg.mes);
-        text3 && out.unshift({ index: i, text: `${msg.is_user ? "（用户）" : ""}${text3}` });
+        let text6 = cleanFloorText(msg.mes);
+        text6 && out.unshift({ index: i, text: `${msg.is_user ? "（用户）" : ""}${text6}` });
       }
       return out;
     }
@@ -28969,12 +30066,12 @@ ${horrorGuide}` : "",
       if (!state) return;
       let pending = opening && pendingTrigger ? pendingTrigger : null, trig = pending || state.inf.trigger;
       if (!trig) return;
-      let msg = chatMessages()[trig.floor], text3 = msg && !msg.is_user && !msg.is_system ? String(msg.mes || "") : null;
-      if (text3 !== null && !text3.trim()) return;
-      let cfg = state.infinite.config, names2 = hubWordNames(cfg), word = trig.kind === "enter" ? names2.depart : names2.back, verdict = judgeTrigger(trig, text3, cfg);
+      let msg = chatMessages()[trig.floor], text6 = msg && !msg.is_user && !msg.is_system ? String(msg.mes || "") : null;
+      if (text6 !== null && !text6.trim()) return;
+      let cfg = state.infinite.config, names2 = hubWordNames(cfg), word = trig.kind === "enter" ? names2.depart : names2.back, verdict = judgeTrigger(trig, text6, cfg);
       if (!(verdict === "none" || verdict === "same")) {
         if (verdict === "keep") {
-          let next = { ...trig, hash: hashText(text3) };
+          let next = { ...trig, hash: hashText(text6) };
           pending ? pendingTrigger = next : setInf(withTrigger(state.inf, next)), log(`第 ${trig.floor} 楼文字变了，仍是「${word}」，不重复处理`);
           return;
         }
@@ -29169,7 +30266,7 @@ ${horrorGuide}` : "",
             break;
           } catch (error) {
             if (!ticketValid(scope) || attempt >= CHECK_RETRIES2) throw error;
-            log(`检测请求失败：${error.message}，${RETRY_GAP_MS2 / 1e3} 秒后第 ${attempt + 1} 次重试`), await new Promise((resolve) => view.setTimeout(resolve, RETRY_GAP_MS2));
+            log(`检测请求失败：${error.message}，${RETRY_GAP_MS3 / 1e3} 秒后第 ${attempt + 1} 次重试`), await new Promise((resolve) => view.setTimeout(resolve, RETRY_GAP_MS3));
           }
         if (!ticketValid(scope)) return null;
         notice.hide("checkfail");
@@ -29208,7 +30305,7 @@ ${horrorGuide}` : "",
         let olKey = (p) => {
           let o = olInfo(project, p);
           return JSON.stringify([p.lineFlow || "", o && o.cur ? o.cur.line.id : "", o && o.cur ? o.cur.at : p.current]);
-        }, key0 = olKey(prog), ov = olInfo(project, prog), list2 = maskUnits(flattenUnits(outlineVolumesView(project.outline.volumes)), sw), states = ov ? ov.states : unitStates(list2, prog), opts = { carryOver: settings.carryOver, hookCap: settings.hookCap, links: links() }, index = buildIndexText(list2, states, prog, { ...opts, olView: ov }), own = ov ? list2.filter((u) => ov.own.has(u.id)) : list2, threadInfo = checkThreads(liveThreads(own, states, prog, opts), {
+        }, key0 = olKey(prog), ov = olInfo(project, prog), list3 = maskUnits(flattenUnits(outlineVolumesView(project.outline.volumes)), sw), states = ov ? ov.states : unitStates(list3, prog), opts = { carryOver: settings.carryOver, hookCap: settings.hookCap, links: links() }, index = buildIndexText(list3, states, prog, { ...opts, olView: ov }), own = ov ? list3.filter((u) => ov.own.has(u.id)) : list3, threadInfo = checkThreads(liveThreads(own, states, prog, opts), {
           newThreadMode: sw.sideOn ? settings.newThreadMode : "off",
           ignored: threadState(prog).ignored,
           readTo: prog.lastCheckFloor
@@ -29220,7 +30317,7 @@ ${horrorGuide}` : "",
             break;
           } catch (error) {
             if (!ticketValid(t) || attempt >= CHECK_RETRIES2) throw error;
-            log(`检测请求失败：${error.message}，${RETRY_GAP_MS2 / 1e3} 秒后第 ${attempt + 1} 次重试`), await new Promise((resolve) => view.setTimeout(resolve, RETRY_GAP_MS2));
+            log(`检测请求失败：${error.message}，${RETRY_GAP_MS3 / 1e3} 秒后第 ${attempt + 1} 次重试`), await new Promise((resolve) => view.setTimeout(resolve, RETRY_GAP_MS3));
           }
         if (!ticketValid(t)) return log("检测返回时聊天、项目或推进方式已切换，结果丢弃"), null;
         if (olKey(currentProgress()) !== key0) return log("检测返回时剧情线或当前阶段已经变了，结果丢弃"), null;
@@ -29234,7 +30331,7 @@ ${horrorGuide}` : "",
         ), settings.carryOver)
           for (let item of carriedNodes(own, states, prog, { links: opts.links }))
             next = uncheckByNames(next, item.unit.id, [item.node], result2.done);
-        let ov2 = ov && olInfo(project, next), merged = applyCheck(next, liveThreads(own, ov2 ? ov2.states : unitStates(list2, next), next, opts), result2, { floor: floorCount() });
+        let ov2 = ov && olInfo(project, next), merged = applyCheck(next, liveThreads(own, ov2 ? ov2.states : unitStates(list3, next), next, opts), result2, { floor: floorCount() });
         next = olApplyFacts({ ...merged.progress, lastCheckFloor: floorCount() }, result2.facts, fItems, floors), delete next.lastFailFloor, setProgress(next), olNotify();
         for (let event of merged.events) log(threadEventText(event));
         return log(
@@ -29375,9 +30472,9 @@ ${finds.map((d) => `- ${d.text}`).join(`
     function auditOutline(payload) {
       let project = activeProject(), prog = currentProgress();
       if (!project || !prog) return null;
-      let text3 = dropConditionalBlocks(requestToText(payload));
-      if (!text3) return null;
-      let list2 = flattenUnits(project.outline.volumes), states = isInfinite(project) ? Object.fromEntries(list2.map((u) => [u.id, "done"])) : unitStates(list2, prog), projection = entries().filter((e) => e.enabled && e.content).map((e) => e.content), history = chatMessages().filter((m) => m && !m.is_user && !m.is_system).map((m) => String(m.mes || "")), result2 = auditOutlineRequest(text3, project, states, projection, { history }), leaks = result2.leaks;
+      let text6 = dropConditionalBlocks(requestToText(payload));
+      if (!text6) return null;
+      let list3 = flattenUnits(project.outline.volumes), states = isInfinite(project) ? Object.fromEntries(list3.map((u) => [u.id, "done"])) : unitStates(list3, prog), projection = entries().filter((e) => e.enabled && e.content).map((e) => e.content), history = chatMessages().filter((m) => m && !m.is_user && !m.is_system).map((m) => String(m.mes || "")), result2 = auditOutlineRequest(text6, project, states, projection, { history }), leaks = result2.leaks;
       return lastOutlineAudit = { ...result2, at: Date.now() }, leaks.length && (log(
         `最终请求核验：发现 ${leaks.length} 处不该出现的剧情（${leaks.slice(0, 3).map((l) => l.source).join("、")}${leaks.length > 3 ? "……" : ""}）`
       ), toast(
@@ -29548,8 +30645,8 @@ ${finds.map((d) => `- ${d.text}`).join(`
     ), slots = Object.fromEntries(
       Object.entries(progress.slots || {}).map(([stageId, slot]) => {
         if (!Array.isArray(slot.off)) return [stageId, slot];
-        let ids = byStage.get(stageId), offIds = {};
-        for (let key of slot.off) ids && ids.get(key) && (offIds[key] = ids.get(key));
+        let ids2 = byStage.get(stageId), offIds = {};
+        for (let key of slot.off) ids2 && ids2.get(key) && (offIds[key] = ids2.get(key));
         return JSON.stringify(offIds) === JSON.stringify(slot.offIds || {}) ? [stageId, slot] : (changed = !0, [stageId, { ...slot, offIds }]);
       })
     );
@@ -29936,20 +31033,20 @@ ${finds.map((d) => `- ${d.text}`).join(`
     }
     let relayout = () => raf || (raf = nextFrame(layout));
     function show(i) {
-      let list2 = available();
-      if (!list2.length) return stop(!0);
-      let k = list2.findIndex((x) => x.i === i);
+      let list3 = available();
+      if (!list3.length) return stop(!0);
+      let k = list3.findIndex((x) => x.i === i);
       k < 0 && (k = Math.max(
         0,
-        list2.findIndex((x) => x.i > i)
-      ), list2[k] || (k = list2.length - 1)), idx = list2[k].i;
-      let step2 = steps[idx], target = findTarget(step2), pop = layer.querySelector(".pi-tour-pop"), last = k === list2.length - 1;
-      pop.querySelector(".pi-tour-title").textContent = step2.title, pop.querySelector(".pi-tour-body").textContent = step2.body, pop.querySelector(".pi-tour-count").textContent = `${k + 1} / ${list2.length}`, pop.querySelector("[data-tour=prev]").disabled = k === 0, pop.querySelector("[data-tour=next]").textContent = last ? "完成" : "下一步", target && target.scrollIntoView && target.scrollIntoView({ block: "nearest", inline: "nearest" }), layout(), nextFrame(() => nextFrame(layout)), pop.querySelector("[data-tour=next]").focus({ preventScroll: !0 });
+        list3.findIndex((x) => x.i > i)
+      ), list3[k] || (k = list3.length - 1)), idx = list3[k].i;
+      let step2 = steps[idx], target = findTarget(step2), pop = layer.querySelector(".pi-tour-pop"), last = k === list3.length - 1;
+      pop.querySelector(".pi-tour-title").textContent = step2.title, pop.querySelector(".pi-tour-body").textContent = step2.body, pop.querySelector(".pi-tour-count").textContent = `${k + 1} / ${list3.length}`, pop.querySelector("[data-tour=prev]").disabled = k === 0, pop.querySelector("[data-tour=next]").textContent = last ? "完成" : "下一步", target && target.scrollIntoView && target.scrollIntoView({ block: "nearest", inline: "nearest" }), layout(), nextFrame(() => nextFrame(layout)), pop.querySelector("[data-tour=next]").focus({ preventScroll: !0 });
     }
     function step(dir) {
-      let list2 = available(), k = list2.findIndex((x) => x.i === idx);
-      if (dir > 0 && k >= list2.length - 1) return stop(!0);
-      let next = list2[Math.min(list2.length - 1, Math.max(0, k + dir))];
+      let list3 = available(), k = list3.findIndex((x) => x.i === idx);
+      if (dir > 0 && k >= list3.length - 1) return stop(!0);
+      let next = list3[Math.min(list3.length - 1, Math.max(0, k + dir))];
       next && show(next.i);
     }
     let onKey = (event) => {
@@ -30006,10 +31103,10 @@ ${finds.map((d) => `- ${d.text}`).join(`
     let src = isPlainObject(personas2) ? personas2 : emptyPersonas();
     return { ...src, imported: [], lines: (Array.isArray(src.lines) ? src.lines : []).map((line) => ({ ...line, source: null, sources: [] })) };
   }
-  function parseProjectFile(text3) {
+  function parseProjectFile(text6) {
     let data;
     try {
-      data = JSON.parse(text3);
+      data = JSON.parse(text6);
     } catch {
       throw new Error("文件不是有效的JSON");
     }
@@ -30085,8 +31182,8 @@ ${finds.map((d) => `- ${d.text}`).join(`
     let hit = Object.entries(isPlainObject(links) ? links : {}).find(([, v]) => v && v.project === projectId);
     return hit ? hit[0] : "";
   }
-  function applyCardUpdate(local, text3, now = Date.now()) {
-    let { project: next, summary } = parseProjectFile(text3), label = "角色卡更新前", { trpg, infinite, secretNames, ...base } = local;
+  function applyCardUpdate(local, text6, now = Date.now()) {
+    let { project: next, summary } = parseProjectFile(text6), label = "角色卡更新前", { trpg, infinite, secretNames, ...base } = local;
     return {
       summary,
       project: {
@@ -30144,8 +31241,8 @@ ${finds.map((d) => `- ${d.text}`).join(`
 
   // src/ui/markdown.js
   init_dom();
-  function inline(text3) {
-    let codes = [], out = esc(text3).replace(/`([^`]+)`/g, (_, code) => `\0${codes.push(code) - 1}\0`);
+  function inline(text6) {
+    let codes = [], out = esc(text6).replace(/`([^`]+)`/g, (_, code) => `\0${codes.push(code) - 1}\0`);
     return out = out.replace(/\*\*(.+?)\*\*|__(.+?)__/g, (_, a, b) => `<strong>${a ?? b}</strong>`).replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g, "$1<em>$2</em>").replace(/~~(.+?)~~/g, "<del>$1</del>"), out.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
   }
   var RE = {
@@ -30199,14 +31296,14 @@ ${finds.map((d) => `- ${d.text}`).join(`
 `))}</blockquote>`);
         continue;
       }
-      let list2 = RE.ul.test(line) ? "ul" : RE.ol.test(line) ? "ol" : "";
-      if (list2) {
+      let list3 = RE.ul.test(line) ? "ul" : RE.ol.test(line) ? "ol" : "";
+      if (list3) {
         let items = [];
-        for (; i < lines3.length && RE[list2].test(lines3[i]); ) {
-          let [, indent, text3] = RE[list2].exec(lines3[i++]);
-          items.push(`<li${indent.length >= 2 ? ' class="is-sub"' : ""}>${inline(text3)}</li>`);
+        for (; i < lines3.length && RE[list3].test(lines3[i]); ) {
+          let [, indent, text6] = RE[list3].exec(lines3[i++]);
+          items.push(`<li${indent.length >= 2 ? ' class="is-sub"' : ""}>${inline(text6)}</li>`);
         }
-        out.push(`<${list2}>${items.join("")}</${list2}>`);
+        out.push(`<${list3}>${items.join("")}</${list3}>`);
         continue;
       }
       let para = [];
@@ -30277,11 +31374,11 @@ ${finds.map((d) => `- ${d.text}`).join(`
         <button type="button" class="pi-btn is-sm is-danger" data-act="draft-drop">丢弃</button></div></div>`;
   }
   function historyHtml2(project, at) {
-    let list2 = project.setting.history;
-    if (!list2.length) return '<div class="pi-card"><h3>历史版本</h3><p class="pi-hint">还没有历史版本。</p></div>';
-    let fmt = (time2) => new Date(time2).toLocaleString(), chosen = list2[at];
+    let list3 = project.setting.history;
+    if (!list3.length) return '<div class="pi-card"><h3>历史版本</h3><p class="pi-hint">还没有历史版本。</p></div>';
+    let fmt = (time2) => new Date(time2).toLocaleString(), chosen = list3[at];
     return `<div class="pi-card"><h3>历史版本</h3>
-        ${list2.map(
+        ${list3.map(
       (item, i) => `<div class="pi-row"><span class="pi-grow">${esc(fmt(item.at))}，${item.text.length}字</span>
             <button type="button" class="pi-btn is-sm" data-act="hist-diff" data-i="${i}">对比当前</button>
             <button type="button" class="pi-btn is-sm" data-act="hist-restore" data-i="${i}">回退到此版</button></div>`
@@ -30289,28 +31386,28 @@ ${finds.map((d) => `- ${d.text}`).join(`
         ${chosen ? `<p class="pi-hint">${esc(fmt(chosen.at))} → 当前</p>${diffHtml(chosen.text, project.setting.text)}` : ""}</div>`;
   }
   function render2(view) {
-    let project = view.project(), s = st2(view), text3 = project.setting.text, blocks = splitBlocks(text3).filter((block) => block.title !== "开头"), mute2 = new Set(project.setting.mute), muted = blocks.some((block) => mute2.has(block.key)), busy = view.busy.setting, hasOutline = project.outline.volumes.some((volume) => volume.stages.length), chip = (block) => `<span class="pi-chip pi-block-chip${mute2.has(block.key) ? " is-mute" : ""}"><button type="button" data-act="jump" data-key="${esc(block.key)}" title="跳到这一块">${esc(block.title)}</button><button type="button" class="pi-block-eye" data-act="block-mute" data-key="${esc(block.key)}" title="${mute2.has(block.key) ? "已设为不注入，点击恢复注入" : "注入正文，点击设为不注入"}">${mute2.has(block.key) ? ICONS.eyeOff : ICONS.eye}</button><button type="button" class="pi-block-del" data-act="block-del" data-key="${esc(block.key)}" title="删除整个分块">${ICONS.close}</button></span>`;
+    let project = view.project(), s = st2(view), text6 = project.setting.text, blocks = splitBlocks(text6).filter((block) => block.title !== "开头"), mute2 = new Set(project.setting.mute), muted = blocks.some((block) => mute2.has(block.key)), busy = view.busy.setting, hasOutline = project.outline.volumes.some((volume) => volume.stages.length), chip = (block) => `<span class="pi-chip pi-block-chip${mute2.has(block.key) ? " is-mute" : ""}"><button type="button" data-act="jump" data-key="${esc(block.key)}" title="跳到这一块">${esc(block.title)}</button><button type="button" class="pi-block-eye" data-act="block-mute" data-key="${esc(block.key)}" title="${mute2.has(block.key) ? "已设为不注入，点击恢复注入" : "注入正文，点击设为不注入"}">${mute2.has(block.key) ? ICONS.eyeOff : ICONS.eye}</button><button type="button" class="pi-block-del" data-act="block-del" data-key="${esc(block.key)}" title="删除整个分块">${ICONS.close}</button></span>`;
     return `${s.draft ? draftHtml2(view, project, s.draft) : ""}
         <div class="pi-card"><h3>${settingWord(project)}${checkBadge(project.setting.check)}<span class="pi-spacer"></span><button type="button" class="pi-btn is-primary is-sm" data-act="setting-save">保存</button></h3>
         <div class="pi-tools is-c4">
             <button type="button" class="pi-btn is-sm is-primary" data-act="from-talk"${busy ? " disabled" : ""}>${busy ? '<span class="pi-spin"></span>整理中' : "AI整理"}</button>
-            <button type="button" class="pi-btn is-sm" data-act="sync-outline"${busy || !hasOutline || !text3.trim() ? " disabled" : ""}>按大纲校对</button>
+            <button type="button" class="pi-btn is-sm" data-act="sync-outline"${busy || !hasOutline || !text6.trim() ? " disabled" : ""}>按大纲校对</button>
             <button type="button" class="pi-btn is-sm" data-act="import-wb">从世界书导入</button>
             <button type="button" class="pi-btn is-sm${s.history ? " is-primary" : ""}" data-act="history">历史版本${project.setting.history.length}</button>
             <label class="pi-check"><input type="checkbox" data-append${s.append ? " checked" : ""}><span>只追加，不改动已有分块</span></label></div>
         ${genRefsBar(view, "setting")}
         ${blocks.length ? `<div class="pi-toc">${blocks.map(chip).join("")}</div>` : ""}
-        <textarea class="pi-ta is-tall" data-setting placeholder="世界观正文。执行时作为常驻条目注入（角色定义后），作者资料可用 &lt;仅作者&gt; 包裹。">${esc(text3)}</textarea>
-        <div class="pi-row"><span class="pi-hint pi-grow">≈<span data-tokens>${estimateTokens(text3)}</span> token${muted ? `，注入 ≈${estimateTokens(injectedSetting(project.setting))}` : ""}</span><span class="pi-status" data-save-status></span></div>
+        <textarea class="pi-ta is-tall" data-setting placeholder="世界观正文。执行时作为常驻条目注入（角色定义后），作者资料可用 &lt;仅作者&gt; 包裹。">${esc(text6)}</textarea>
+        <div class="pi-row"><span class="pi-hint pi-grow">≈<span data-tokens>${estimateTokens(text6)}</span> token${muted ? `，注入 ≈${estimateTokens(injectedSetting(project.setting))}` : ""}</span><span class="pi-status" data-save-status></span></div>
         ${fixesHtml(project.setting.fixes, "saved")}</div>
         ${s.history ? historyHtml2(project, s.historyAt) : ""}`;
   }
   function setSetting(view, patch) {
     view.data.updateProject(view.projectId, (project) => ({ ...project, setting: { ...project.setting, ...patch } }));
   }
-  function commit(view, text3, extra = {}) {
+  function commit(view, text6, extra = {}) {
     let project = view.project(), history = pushHistory(project.setting.history, project.setting.text);
-    history = pushHistory(history, text3), setSetting(view, { text: text3, history, ...extra }), view.runtime.refresh();
+    history = pushHistory(history, text6), setSetting(view, { text: text6, history, ...extra }), view.runtime.refresh();
   }
   function guessBlock(blocks, fix) {
     let chars = new Set(String(fix).replace(/\s/g, "")), best = blocks[0], score = -1;
@@ -30478,7 +31575,7 @@ ${parsed.body}` : parsed.body;
     },
     // 删掉整个分块（标题和内容一起），删前的版本留在历史版本里，可回退。
     async "block-del"(view, target) {
-      let text3 = view.project().setting.text, blocks = splitBlocks(text3), block = blocks.find((item) => item.key === target.dataset.key);
+      let text6 = view.project().setting.text, blocks = splitBlocks(text6), block = blocks.find((item) => item.key === target.dataset.key);
       block && await confirmDialog({
         title: `删除分块「${block.title}」`,
         body: "删除前的版本保存在历史版本里，可以回退。",
@@ -30558,18 +31655,18 @@ ${parsed.body}` : parsed.body;
     try {
       let chat = await view.data.loadChat(projectId), project = await view.data.loadProject(projectId);
       if (needsFold(chat.messages)) {
-        let fold = foldCandidates(chat.messages), summary = await ask(view, "discuss", foldMessages(chat.summary, fold), { signal }), ids = new Set(fold.map((msg) => msg.id));
+        let fold = foldCandidates(chat.messages), summary = await ask(view, "discuss", foldMessages(chat.summary, fold), { signal }), ids2 = new Set(fold.map((msg) => msg.id));
         chat = {
           ...view.data.chat(projectId),
           summary,
-          messages: view.data.chat(projectId).messages.map((msg) => ids.has(msg.id) ? { ...msg, folded: !0 } : msg)
+          messages: view.data.chat(projectId).messages.map((msg) => ids2.has(msg.id) ? { ...msg, folded: !0 } : msg)
         }, view.data.saveChat(projectId, chat);
       }
       let system = discussSystemPrompt({
         guide: guideInfo(view),
         refs: await resolveRefs(view, chat, project),
         persona: view.data.settings().persona
-      }), text3 = await ask(view, "discuss", chatRequest(system, chat.summary, chat.messages), { signal });
+      }), text6 = await ask(view, "discuss", chatRequest(system, chat.summary, chat.messages), { signal });
       if (signal.aborted) return;
       let latest2 = view.data.chat(projectId);
       view.data.saveChat(projectId, {
@@ -30579,7 +31676,7 @@ ${parsed.body}` : parsed.body;
           {
             id: makeId("m"),
             role: "assistant",
-            content: text3,
+            content: text6,
             at: Date.now()
           }
         ]
@@ -30622,11 +31719,11 @@ ${parsed.body}` : parsed.body;
       ), view.data.saveChat(view.projectId, { ...chat, summary: "", messages: [] }), st3(view).draft = "", view.renderBody());
     },
     send(view, target) {
-      let box = target.closest(".pi-body").querySelector("[data-compose]"), text3 = box.value.trim();
-      if (text3)
+      let box = target.closest(".pi-body").querySelector("[data-compose]"), text6 = box.value.trim();
+      if (text6)
         return updateChat(view, (chat) => ({
           ...chat,
-          messages: [...chat.messages, { id: makeId("m"), role: "user", content: text3, at: Date.now() }]
+          messages: [...chat.messages, { id: makeId("m"), role: "user", content: text6, at: Date.now() }]
         })), st3(view).draft = "", box.value = "", view.renderBody(), reply(view);
     },
     stop(view) {
@@ -30655,10 +31752,10 @@ ${parsed.body}` : parsed.body;
       pick && actions3[pick](view, target);
     },
     async "msg-edit"(view, target) {
-      let msg = view.data.chat(view.projectId).messages.find((item) => item.id === target.dataset.id), text3 = await promptDialog({ title: "编辑消息", value: msg.content, multiline: !0 });
-      text3 != null && (updateChat(view, (chat) => ({
+      let msg = view.data.chat(view.projectId).messages.find((item) => item.id === target.dataset.id), text6 = await promptDialog({ title: "编辑消息", value: msg.content, multiline: !0 });
+      text6 != null && (updateChat(view, (chat) => ({
         ...chat,
-        messages: chat.messages.map((item) => item.id === msg.id ? { ...item, content: text3 } : item)
+        messages: chat.messages.map((item) => item.id === msg.id ? { ...item, content: text6 } : item)
       })), view.renderBody());
     },
     async "msg-del"(view, target) {
@@ -30775,10 +31872,10 @@ ${parsed.body}` : parsed.body;
     let { lines: lines3 } = normalizePersonas(personas2), clean = lines3.map((line) => ({ ...line, source: null, sources: [] }));
     return { kind: PERSONA_FILE_KIND, version: 1, app: version, project, exportedAt: (/* @__PURE__ */ new Date()).toISOString(), lines: clean };
   }
-  function parsePersonaFile(text3, { keepOutline = !1 } = {}) {
+  function parsePersonaFile(text6, { keepOutline = !1 } = {}) {
     let data;
     try {
-      data = JSON.parse(text3);
+      data = JSON.parse(text6);
     } catch {
       throw new Error("文件不是有效的JSON");
     }
@@ -30788,11 +31885,11 @@ ${parsed.body}` : parsed.body;
     return { project: String(data.project || ""), lines: lines3.map((line) => reidLine(line, keepOutline)) };
   }
   function reidLine(line, keepOutline) {
-    let ids = /* @__PURE__ */ new Map(), stages = line.stages.map((stage) => {
+    let ids2 = /* @__PURE__ */ new Map(), stages = line.stages.map((stage) => {
       let id = makeId("ps");
-      return ids.set(stage.id, id), { ...stage, id, ...keepOutline ? {} : { unitId: "" } };
+      return ids2.set(stage.id, id), { ...stage, id, ...keepOutline ? {} : { unitId: "" } };
     });
-    return { ...line, id: makeId("pl"), stages, defaultStage: ids.get(line.defaultStage) || "", source: null, sources: [] };
+    return { ...line, id: makeId("pl"), stages, defaultStage: ids2.get(line.defaultStage) || "", source: null, sources: [] };
   }
   function mergePersonaLines(existing, incoming, mode2 = "both") {
     let out = [...existing], key = (line) => `${line.group}\0${line.name}`, added = 0, replaced = 0, skipped = 0;
@@ -30831,9 +31928,9 @@ ${parsed.body}` : parsed.body;
     return value !== "" && Number.isFinite(Number(value));
   }
   function parseCond(raw) {
-    let text3 = String(raw || "").trim();
-    if (!text3) return { error: "条件为空" };
-    let hasAnd = text3.includes("&"), parts = text3.split(hasAnd ? "&" : /[,，]/).map((item) => item.trim()).filter(Boolean), terms = [];
+    let text6 = String(raw || "").trim();
+    if (!text6) return { error: "条件为空" };
+    let hasAnd = text6.includes("&"), parts = text6.split(hasAnd ? "&" : /[,，]/).map((item) => item.trim()).filter(Boolean), terms = [];
     for (let part of parts) {
       let match = TERM.exec(part);
       if (!match) return { error: `无法解析条件「${part}」` };
@@ -30848,8 +31945,8 @@ ${parsed.body}` : parsed.body;
 `) + 1).trim() !== "" : !1;
   }
   function parseEntry3(content) {
-    let source = String(content || ""), root = { children: [] }, stack = [root], issues = [], last = 0, open = 0, push = (node) => stack[stack.length - 1].children.push(node), pushText = (text3) => {
-      text3 && push({ type: "text", text: text3 });
+    let source = String(content || ""), root = { children: [] }, stack = [root], issues = [], last = 0, open = 0, push = (node) => stack[stack.length - 1].children.push(node), pushText = (text6) => {
+      text6 && push({ type: "text", text: text6 });
     };
     for (let match of source.matchAll(TAG)) {
       if (pushText(source.slice(last, match.index)), last = match.index + match[0].length, match[0][1] === "/") {
@@ -30899,7 +31996,7 @@ ${parsed.body}` : parsed.body;
   function classifyVar(info, override = "") {
     return info.ops.has("<=") || info.ops.has(">=") ? "num" : info.nested || override === "fixed" ? "fixed" : override === "line" ? "enum" : info.inline ? "fixed" : "enum";
   }
-  var trimBlock = (text3) => String(text3).replace(/^[ \t]*\n/, "").replace(/\s+$/, ""), stripComments = (text3) => String(text3).replace(/<!--[\s\S]*?-->/g, "");
+  var trimBlock = (text6) => String(text6).replace(/^[ \t]*\n/, "").replace(/\s+$/, ""), stripComments = (text6) => String(text6).replace(/<!--[\s\S]*?-->/g, "");
   function renderNodes(nodes, ctx2) {
     let out = "";
     for (let node of nodes) {
@@ -30925,8 +32022,8 @@ ${parsed.body}` : parsed.body;
     }
     return range;
   }
-  var rangeKey = (range) => `${range.min ?? ""}~${range.max ?? ""}`, rangeName = (range) => range.min === void 0 ? `≤${range.max}` : range.max === void 0 ? `≥${range.min}` : range.min === range.max ? `${range.min}` : `${range.min}–${range.max}`, stateLine3 = (text3) => {
-    let match = /^[ \t]*状态[：:][ \t]*(.+)$/m.exec(String(text3));
+  var rangeKey = (range) => `${range.min ?? ""}~${range.max ?? ""}`, rangeName = (range) => range.min === void 0 ? `≤${range.max}` : range.max === void 0 ? `≥${range.min}` : range.min === range.max ? `${range.min}` : `${range.min}–${range.max}`, stateLine3 = (text6) => {
+    let match = /^[ \t]*状态[：:][ \t]*(.+)$/m.exec(String(text6));
     return match ? match[1].trim() : "";
   }, join = (a, b) => [a, b].filter((item) => String(item).trim()).join(`
 `);
@@ -30939,16 +32036,16 @@ ${parsed.body}` : parsed.body;
     return out;
   }
   function buildPlan(entries, { overrides = {}, picks = {} } = {}) {
-    let parsed = entries.map((entry) => ({ entry, key: `${entry.book}\0${entry.key}`, tree: parseEntry3(entry.content) })), blocked = /* @__PURE__ */ new Set(), issues = [], report = (entry, level, text3) => {
-      issues.push({ book: entry.book, key: entry.key, title: entry.title, level, text: text3 }), level === "error" && blocked.add(`${entry.book}\0${entry.key}`);
+    let parsed = entries.map((entry) => ({ entry, key: `${entry.book}\0${entry.key}`, tree: parseEntry3(entry.content) })), blocked = /* @__PURE__ */ new Set(), issues = [], report = (entry, level, text6) => {
+      issues.push({ book: entry.book, key: entry.key, title: entry.title, level, text: text6 }), level === "error" && blocked.add(`${entry.book}\0${entry.key}`);
     };
     for (let item of parsed) for (let issue of item.tree.issues) report(item.entry, issue.level, issue.text);
     let info = scanVars(parsed), kinds = new Map([...info.values()].map((item) => [item.path, classifyVar(item, overrides[item.path])]));
     for (let item of info.values()) {
       let seen = /* @__PURE__ */ new Map();
       for (let value of item.values) {
-        let norm3 = loose(value);
-        seen.has(norm3) && seen.get(norm3) !== value ? report(entries.find((entry) => item.entries.has(`${entry.book}\0${entry.key}`)) || entries[0], "warn", `变量「${pathNames(item.path).name}」的值写法不一致：「${seen.get(norm3)}」与「${value}」`) : seen.set(norm3, value);
+        let norm4 = loose(value);
+        seen.has(norm4) && seen.get(norm4) !== value ? report(entries.find((entry) => item.entries.has(`${entry.book}\0${entry.key}`)) || entries[0], "warn", `变量「${pathNames(item.path).name}」的值写法不一致：「${seen.get(norm4)}」与「${value}」`) : seen.set(norm4, value);
       }
       if (kinds.get(item.path) === "num" && item.values.some((value) => !isNumber(value)))
         for (let entry of entries) item.entries.has(`${entry.book}\0${entry.key}`) && report(entry, "error", `变量「${pathNames(item.path).name}」同时用了数值与文字比较`);
@@ -30966,7 +32063,7 @@ ${parsed.body}` : parsed.body;
     }, plainLines = [];
     for (let { entry, key, tree } of parsed) {
       if (blocked.has(key)) continue;
-      let entryIssues = [], ctx2 = { kinds, picks: pickMap, issue: (level, text3) => entryIssues.push({ level, text: text3 }) }, outside = [], staged = [];
+      let entryIssues = [], ctx2 = { kinds, picks: pickMap, issue: (level, text6) => entryIssues.push({ level, text: text6 }) }, outside = [], staged = [];
       for (let node of tree.nodes) {
         let one = node.type === "if" && node.parsed.vars && node.parsed.vars.size === 1 ? [...node.parsed.vars][0] : "";
         if (node.type === "if" && !node.parsed.vars) {
@@ -30979,7 +32076,7 @@ ${parsed.body}` : parsed.body;
         }
         node.type === "if" && kinds.get(one) !== "fixed" ? staged.push({ node, path: one, kind: kinds.get(one) }) : outside.push({ at: staged.length, text: node.type === "text" ? node.text : renderNodes([node], ctx2) });
       }
-      let tidy = (text3) => stripComments(text3);
+      let tidy = (text6) => stripComments(text6);
       for (let part of staged) part.body = trimBlock(tidy(renderNodes(part.node.children, ctx2)));
       for (let problem of entryIssues) report(entry, problem.level, problem.text);
       if (entryIssues.some((problem) => problem.level === "error")) continue;
@@ -30994,7 +32091,7 @@ ${parsed.body}` : parsed.body;
       for (let part of staged) {
         let line = lineFor(part.path, part.kind === "num" ? "num" : "enum", entry);
         first && common && (line.common = join(line.common, common), first = !1);
-        let body = part.body, text3 = wrap ? `${prefix.trim()}
+        let body = part.body, text6 = wrap ? `${prefix.trim()}
 ${body}
 ${suffix.trim()}` : body;
         if (part.kind === "num") {
@@ -31004,7 +32101,7 @@ ${suffix.trim()}` : body;
             continue;
           }
           let id = rangeKey(range), old = line.stages.get(id);
-          line.stages.set(id, { range, text: join(old ? old.text : "", text3) });
+          line.stages.set(id, { range, text: join(old ? old.text : "", text6) });
         } else
           for (let term of part.node.parsed.terms) {
             if (term.op !== "==") {
@@ -31012,7 +32109,7 @@ ${suffix.trim()}` : body;
               continue;
             }
             let old = line.stages.get(term.value);
-            line.stages.set(term.value, { value: term.value, text: join(old ? old.text : "", text3) });
+            line.stages.set(term.value, { value: term.value, text: join(old ? old.text : "", text6) });
           }
       }
     }
@@ -31027,8 +32124,8 @@ ${suffix.trim()}` : body;
         out.push({ ...base, mode: "check", fame: { source: "fame", dim: "好感", bar: "", partner: "" }, stages });
       }
     }
-    for (let { entry, text: text3 } of plainLines)
-      text3 && out.push({ group: "", name: entryName(entry.title), keys: entry.keys, constant: entry.constant, position: entry.position, depth: entry.depth, role: entry.role, order: entry.order, common: "", defaultStage: "", mode: "manual", fame: { source: "fame", dim: "好感", bar: "", partner: "" }, stages: [{ ...newStage("默认"), text: text3 }], source: { book: entry.book, uid: String(entry.uid), varPath: "" }, sources: [{ book: entry.book, uid: String(entry.uid), key: String(entry.key) }] });
+    for (let { entry, text: text6 } of plainLines)
+      text6 && out.push({ group: "", name: entryName(entry.title), keys: entry.keys, constant: entry.constant, position: entry.position, depth: entry.depth, role: entry.role, order: entry.order, common: "", defaultStage: "", mode: "manual", fame: { source: "fame", dim: "好感", bar: "", partner: "" }, stages: [{ ...newStage("默认"), text: text6 }], source: { book: entry.book, uid: String(entry.uid), varPath: "" }, sources: [{ book: entry.book, uid: String(entry.uid), key: String(entry.key) }] });
     let varList = [...info.values()].map((item) => ({ path: item.path, name: pathNames(item.path).name, group: pathNames(item.path).group, kind: kinds.get(item.path), values: item.values, pick: pickMap.get(item.path), entries: item.entries.size, canFix: !(item.ops.has("<=") || item.ops.has(">=")), canLine: !item.nested }));
     return { lines: out, issues, blocked, vars: varList };
   }
@@ -31196,8 +32293,8 @@ ${suffix.trim()}` : body;
     if (!bar || !Array.isArray(bar.pairs)) return "";
     let names2 = bar.pairs.map((pair) => pair.partner);
     if (line.fame.partner && !names2.includes(line.fame.partner) && names2.push(line.fame.partner), !names2.length) return "";
-    let list2 = [{ value: "", label: "整体（取数值最高的一对）" }, ...names2.map((name) => ({ value: name, label: name }))];
-    return field("搭档", `<select class="pi-sel" ${attrs("famePartner")}>${options(list2, line.fame.partner)}</select>`);
+    let list3 = [{ value: "", label: "整体（取数值最高的一对）" }, ...names2.map((name) => ({ value: name, label: name }))];
+    return field("搭档", `<select class="pi-sel" ${attrs("famePartner")}>${options(list3, line.fame.partner)}</select>`);
   }
   function fameHint(view, line, info, bar) {
     if (!info.active) return "当前聊天未使用本项目，不读取声望。";
@@ -31335,9 +32432,9 @@ ${suffix.trim()}` : body;
     async "pf-import"(view) {
       let [file] = await pickFiles({ accept: ".json,application/json" });
       if (!file) return;
-      let parsed = parsePersonaFile(await file.text()), same2 = parsed.lines.filter((line) => personas(view).lines.some((item) => item.group === line.group && item.name === line.name)).length, mode2 = "both";
-      if (same2) {
-        if (mode2 = await choiceDialog({ title: `导入${parsed.lines.length}条人设线`, body: `其中${same2}条与现有人设线同组同名，怎么处理？`, choices: [
+      let parsed = parsePersonaFile(await file.text()), same3 = parsed.lines.filter((line) => personas(view).lines.some((item) => item.group === line.group && item.name === line.name)).length, mode2 = "both";
+      if (same3) {
+        if (mode2 = await choiceDialog({ title: `导入${parsed.lines.length}条人设线`, body: `其中${same3}条与现有人设线同组同名，怎么处理？`, choices: [
           { label: "都保留（新的加「（导入）」）", value: "both", primary: !0 },
           { label: "替换同名", value: "replace" },
           { label: "跳过同名", value: "skip" },
@@ -31576,7 +32673,7 @@ ${suffix.trim()}` : body;
   function personaCard(view, project, progress, st10) {
     if (!hasPersonas(project)) return "";
     let all = project.personas, env = personaEnv(project, progress, view.runtime.fame(), view.runtime.personaStates()), muted = new Set(progress.personas && progress.personas.muted || []), collapsed = new Set(st10.personaFold || []), line = (item) => {
-      let info = currentStage(item, progress, env), tags = [personaNote(item, progress, info), muted.has(item.id) ? "不提醒" : ""].filter(Boolean).map((text3) => `<span class="pi-pl-tag ${PERSONA_TAG_TONE[text3] || ""}">${esc(text3)}</span>`).join(""), caps = item.stages.map((stage, index) => `<button type="button" class="pi-chip${index === info.index ? " is-on" : index < info.index ? " is-past" : " is-next"}" data-act="persona-pick" data-line="${esc(item.id)}" data-stage="${esc(stage.id)}"${index === info.index ? ' aria-current="true"' : ""}>${esc(stage.name)}</button>`).join("");
+      let info = currentStage(item, progress, env), tags = [personaNote(item, progress, info), muted.has(item.id) ? "不提醒" : ""].filter(Boolean).map((text6) => `<span class="pi-pl-tag ${PERSONA_TAG_TONE[text6] || ""}">${esc(text6)}</span>`).join(""), caps = item.stages.map((stage, index) => `<button type="button" class="pi-chip${index === info.index ? " is-on" : index < info.index ? " is-past" : " is-next"}" data-act="persona-pick" data-line="${esc(item.id)}" data-stage="${esc(stage.id)}"${index === info.index ? ' aria-current="true"' : ""}>${esc(stage.name)}</button>`).join("");
       return `<div class="pi-pl-row${info.lost ? " is-lost" : ""}"><div class="pi-pl-hd"><span class="pi-pl-name">${esc(item.name)}</span>${tags}
             <button type="button" class="pi-icon-btn" data-act="persona-menu" data-line="${esc(item.id)}" title="更多">${ICONS.more}</button></div><div class="pi-refs">${caps}</div></div>`;
     };
@@ -31779,8 +32876,8 @@ ${suffix.trim()}` : body;
     rewrite: (view) => startRewrite(view),
     preview(view) {
       let entries = view.runtime.entries().filter((entry) => entry.enabled && entry.content), html = entries.length ? POSITIONS.map((pos) => {
-        let list2 = entries.filter((entry) => entry.position === pos.value).sort((a, b) => a.order - b.order);
-        return list2.length ? list2.map(
+        let list3 = entries.filter((entry) => entry.position === pos.value).sort((a, b) => a.order - b.order);
+        return list3.length ? list3.map(
           (entry) => `<p class="pi-hint">${esc(positionLabel(entry))}，${esc(entry.title)}，顺序${entry.order}</p><pre class="pi-pre">${esc(entry.content)}</pre>`
         ).join("") : "";
       }).join("") : '<p class="pi-hint">无启用的条目。</p>';
@@ -31828,10 +32925,10 @@ ${suffix.trim()}` : body;
   init_infinite();
   init_dom();
   var st6 = (view) => view.tabState("worlds"), infOf = (view) => normalizeInfinite(view.project().infinite);
-  function save3(view, fn) {
+  function save4(view, fn) {
     view.data.updateProject(view.projectId, (project) => ({ ...project, infinite: fn(normalizeInfinite(project.infinite)) })), view.runtime.refresh();
   }
-  var lines2 = (text3) => String(text3 || "").split(`
+  var lines2 = (text6) => String(text6 || "").split(`
 `).map((line) => line.trim()).filter(Boolean);
   function wordTitle(key, hubName) {
     return { back: `返回${hubName}`, depart: "出发", away: "在副本里", hub: `在${hubName}` }[key];
@@ -31891,34 +32988,34 @@ ${suffix.trim()}` : body;
       !world || !await confirmDialog({ title: `删除「${world.title}」`, body: "档案删除后不能恢复。", okLabel: "删除", danger: !0 }) || (view.runtime.deleteWorld(id), view.renderBody());
     },
     "hub-reset"(view) {
-      save3(view, (infinite) => ({ ...infinite, config: { ...infinite.config, hubName: DEFAULT_HUB.hubName, blockTag: DEFAULT_HUB.blockTag, fieldNames: [...DEFAULT_HUB.fieldNames], words: Object.fromEntries(HUB_WORD_KEYS.map((key) => [key, [...DEFAULT_HUB.words[key]]])) } })), view.renderBody();
+      save4(view, (infinite) => ({ ...infinite, config: { ...infinite.config, hubName: DEFAULT_HUB.hubName, blockTag: DEFAULT_HUB.blockTag, fieldNames: [...DEFAULT_HUB.fieldNames], words: Object.fromEntries(HUB_WORD_KEYS.map((key) => [key, [...DEFAULT_HUB.words[key]]])) } })), view.renderBody();
     },
     "spec-reset"(view) {
-      save3(view, (infinite) => ({ ...infinite, spec: "" })), view.renderBody();
+      save4(view, (infinite) => ({ ...infinite, spec: "" })), view.renderBody();
     }
   };
   function onChange5(view, target) {
     if (target.dataset.pool) {
       let key = target.dataset.pool, rows2 = textToPool(target.value);
-      save3(view, (infinite) => ({ ...infinite, pools: { ...infinite.pools, [key]: rows2 } })), view.renderBody();
+      save4(view, (infinite) => ({ ...infinite, pools: { ...infinite.pools, [key]: rows2 } })), view.renderBody();
       return;
     }
     if (target.dataset.hub) {
       let key = target.dataset.hub, value = key === "fieldNames" ? lines2(target.value) : target.value.trim();
-      save3(view, (infinite) => ({ ...infinite, config: { ...infinite.config, [key]: value } })), view.renderBody();
+      save4(view, (infinite) => ({ ...infinite, config: { ...infinite.config, [key]: value } })), view.renderBody();
       return;
     }
     if (target.dataset.hubWords) {
       let key = target.dataset.hubWords, rows2 = lines2(target.value);
-      save3(view, (infinite) => ({ ...infinite, config: { ...infinite.config, words: { ...infinite.config.words, [key]: rows2 } } })), view.renderBody();
+      save4(view, (infinite) => ({ ...infinite, config: { ...infinite.config, words: { ...infinite.config.words, [key]: rows2 } } })), view.renderBody();
       return;
     }
     if (target.dataset.spec !== void 0) {
-      let text3 = target.value.trim() === DEFAULT_WORLD_SPEC.trim() ? "" : target.value;
-      save3(view, (infinite) => ({ ...infinite, spec: text3 }));
+      let text6 = target.value.trim() === DEFAULT_WORLD_SPEC.trim() ? "" : target.value;
+      save4(view, (infinite) => ({ ...infinite, spec: text6 }));
       return;
     }
-    target.dataset.prefix !== void 0 && save3(view, (infinite) => ({ ...infinite, config: { ...infinite.config, horrorPrefix: target.value } }));
+    target.dataset.prefix !== void 0 && save4(view, (infinite) => ({ ...infinite, config: { ...infinite.config, horrorPrefix: target.value } }));
   }
   var refreshOn4 = ["progress", "project", "chat", "switch", "opened"];
 
@@ -32104,13 +33201,13 @@ ${suffix.trim()}` : body;
   }
   function onInput5(view, target) {
     if (target.dataset.paceText) {
-      let key = target.dataset.paceText, text3 = target.value.trim() === PACE_TEXT[key] ? "" : target.value;
-      view.data.updateSettings({ paceText: { ...view.data.settings().paceText, [key]: text3 } }), view.runtime.refresh();
+      let key = target.dataset.paceText, text6 = target.value.trim() === PACE_TEXT[key] ? "" : target.value;
+      view.data.updateSettings({ paceText: { ...view.data.settings().paceText, [key]: text6 } }), view.runtime.refresh();
       return;
     }
     if (target.dataset.bodyGuide !== void 0) {
-      let text3 = target.value;
-      view.data.updateSettings({ bodyGuideText: text3.trim() === BODY_GUIDE.trim() ? "" : text3 }), view.runtime.refresh();
+      let text6 = target.value;
+      view.data.updateSettings({ bodyGuideText: text6.trim() === BODY_GUIDE.trim() ? "" : text6 }), view.runtime.refresh();
       return;
     }
     if (target.dataset.guide !== void 0) {
@@ -32153,8 +33250,8 @@ ${suffix.trim()}` : body;
       if (!llm.endpoint) throw new Error("请先填写接口地址");
       let name = await promptDialog({ title: "保存为预设", label: "预设名称", value: llm.model, placeholder: "如：DeepSeek" });
       if (name == null || !name.trim()) return;
-      let conn = Object.fromEntries(CONN_KEYS2.map((key) => [key, llm[key]])), same2 = s.presets.find((item) => item.name === name.trim()), presets = same2 ? s.presets.map((item) => item === same2 ? { ...item, ...conn } : item) : [...s.presets, { id: makeId("api"), name: name.trim(), ...conn }];
-      view.data.updateSettings({ presets }), toast("success", same2 ? `已更新预设「${name.trim()}」。` : `已保存预设「${name.trim()}」。`), view.renderBody();
+      let conn = Object.fromEntries(CONN_KEYS2.map((key) => [key, llm[key]])), same3 = s.presets.find((item) => item.name === name.trim()), presets = same3 ? s.presets.map((item) => item === same3 ? { ...item, ...conn } : item) : [...s.presets, { id: makeId("api"), name: name.trim(), ...conn }];
+      view.data.updateSettings({ presets }), toast("success", same3 ? `已更新预设「${name.trim()}」。` : `已保存预设「${name.trim()}」。`), view.renderBody();
     },
     async "preset-load"(view) {
       let role = currentRole(view);
@@ -32411,9 +33508,9 @@ ${suffix.trim()}` : body;
     async "export-file"(view, target) {
       await view.data.flush().catch(() => {
       });
-      let text3 = await readRawFile(target.dataset.name);
-      if (text3 == null) throw new Error("文件读取失败");
-      downloadBlob(target.dataset.name, text3);
+      let text6 = await readRawFile(target.dataset.name);
+      if (text6 == null) throw new Error("文件读取失败");
+      downloadBlob(target.dataset.name, text6);
     },
     async "delete-current"(view) {
       let id = st8(view).exportId, item = view.data.index().projects.find((p) => p.id === id);
@@ -32503,9 +33600,9 @@ ${suffix.trim()}` : body;
       }
     },
     async "clear-chats"(view) {
-      let ids = view.data.index().projects.map((item) => item.id);
-      if (await confirmDialog({ title: "清空全部讨论记录", list: ids.map(chatFile), okLabel: "清空", danger: !0 })) {
-        for (let id of ids) await view.data.clearChat(id);
+      let ids2 = view.data.index().projects.map((item) => item.id);
+      if (await confirmDialog({ title: "清空全部讨论记录", list: ids2.map(chatFile), okLabel: "清空", danger: !0 })) {
+        for (let id of ids2) await view.data.clearChat(id);
         st8(view).verified = null, view.renderBody();
       }
     },
@@ -32516,8 +33613,8 @@ ${suffix.trim()}` : body;
       });
       let index = view.data.index(), names2 = [.../* @__PURE__ */ new Set([...index.files, ...referenced(index)])], files = [];
       for (let name of names2) {
-        let text3 = await readRawFile(name);
-        text3 != null && files.push({ name, data: text3 });
+        let text6 = await readRawFile(name);
+        text6 != null && files.push({ name, data: text6 });
       }
       if (!files.length) throw new Error("没有可清除的文件");
       if (downloadBlob(
@@ -32557,7 +33654,7 @@ ${suffix.trim()}` : body;
   var st9 = (view) => view.tabState("books"), GROUPS = {
     on: (entries) => entries.filter((entry) => !acuField(entry.title) && !entry.disabled),
     off: (entries) => entries.filter((entry) => !acuField(entry.title) && entry.disabled)
-  }, toggle = (entry) => `<button type="button" class="pi-switch${entry.disabled ? "" : " is-on"}" role="switch" aria-checked="${entry.disabled ? "false" : "true"}" data-act="wb-toggle" data-wb-toggle="${esc(entry.key)}" title="${entry.disabled ? "已关闭，点击开启" : "已开启，点击关闭"}"></button>`, norm2 = (text3) => String(text3 || "").trim().toLowerCase(), entryHit = (entry, q) => !q || [entry.title, entry.content, ...entry.keys, ...entry.keysSecondary].some((text3) => String(text3).toLowerCase().includes(q)), searchBox = (key, value, placeholder) => `<div class="pi-psearch is-wb">${ICONS.search}<input class="pi-inp" data-search="${key}" placeholder="${placeholder}" value="${esc(value || "")}">
+  }, toggle = (entry) => `<button type="button" class="pi-switch${entry.disabled ? "" : " is-on"}" role="switch" aria-checked="${entry.disabled ? "false" : "true"}" data-act="wb-toggle" data-wb-toggle="${esc(entry.key)}" title="${entry.disabled ? "已关闭，点击开启" : "已开启，点击关闭"}"></button>`, norm3 = (text6) => String(text6 || "").trim().toLowerCase(), entryHit = (entry, q) => !q || [entry.title, entry.content, ...entry.keys, ...entry.keysSecondary].some((text6) => String(text6).toLowerCase().includes(q)), searchBox = (key, value, placeholder) => `<div class="pi-psearch is-wb">${ICONS.search}<input class="pi-inp" data-search="${key}" placeholder="${placeholder}" value="${esc(value || "")}">
     <button type="button" class="pi-icon-btn pi-search-x" data-act="search-close" title="关闭搜索">${ICONS.close}</button></div>`, title = (entry) => `<span class="pi-wb-title" title="${esc(entry.title)}">${esc(entry.title)}</span>`, num2 = (value) => value || "";
   function advanced(entry, key, open) {
     let field3 = (f, label, value, attrs = 'type="number" min="0"') => `<label class="pi-field"><span>${label}</span><input class="pi-inp" ${attrs} data-wb-edit="${key}" data-f="${f}" value="${esc(value)}"></label>`, check = (f, label, on) => `<label class="pi-check"><input type="checkbox" data-wb-edit="${key}" data-f="${f}"${on ? " checked" : ""}><span>${label}</span></label>`;
@@ -32618,7 +33715,7 @@ ${suffix.trim()}` : body;
     return `<div class="pi-tbar">${tbtn("wb-move", "move", "迁移", { disabled: none })}${tbtn("wb-order", "sort", "重排", { disabled: none })}
         ${tbtn("wb-regex", "replace", "替换", { disabled: none })}${tbtn("wb-pick-delete", "trash", "删除", { danger: !0, disabled: none })}${moreBtn("pick-more")}</div>`;
   }
-  var SORTS = [{ value: "", label: "原顺序" }, { value: "order", label: "顺序值" }, { value: "tokens", label: "token从大到小" }, { value: "title", label: "标题" }], tokenOf = (s) => (entry) => s.tokenMap && s.tokenMap.has(entry.key) ? s.tokenMap.get(entry.key) : estimateTokens(entry.content), sortList = (s, list2) => sortEntries(list2, s.sort, tokenOf(s)), UNDO_MAX = 10, undoStacks = /* @__PURE__ */ new Map(), undoStack = (name) => undoStacks.get(name) || [];
+  var SORTS = [{ value: "", label: "原顺序" }, { value: "order", label: "顺序值" }, { value: "tokens", label: "token从大到小" }, { value: "title", label: "标题" }], tokenOf = (s) => (entry) => s.tokenMap && s.tokenMap.has(entry.key) ? s.tokenMap.get(entry.key) : estimateTokens(entry.content), sortList = (s, list3) => sortEntries(list3, s.sort, tokenOf(s)), UNDO_MAX = 10, undoStacks = /* @__PURE__ */ new Map(), undoStack = (name) => undoStacks.get(name) || [];
   async function snap(view, label, merge = "") {
     let name = st9(view).book;
     if (merge && undoStack(name).at(-1)?.merge === merge) return;
@@ -32628,9 +33725,9 @@ ${suffix.trim()}` : body;
     let btn = hostDocument().querySelector('.pi-root [data-act="wb-undo"]');
     btn && (btn.disabled = !1);
   }
-  var shownEntries = (s) => (s.entries || []).filter((entry) => entryHit(entry, norm2(s.query)));
+  var shownEntries = (s) => (s.entries || []).filter((entry) => entryHit(entry, norm3(s.query)));
   function bookBody(s, allEntries) {
-    let picked = s.picking ? s.picked : null, q = norm2(s.query), entries = shownEntries(s), on = sortList(s, GROUPS.on(entries)), off = sortList(s, GROUPS.off(entries)), all = picked && handwritten(entries).length && handwritten(entries).every((entry) => picked.has(entry.key)), info = picked ? `<div class="pi-wb-info is-pick"><span class="pi-wb-count">已选${picked.size}条</span><span class="pi-spacer"></span>
+    let picked = s.picking ? s.picked : null, q = norm3(s.query), entries = shownEntries(s), on = sortList(s, GROUPS.on(entries)), off = sortList(s, GROUPS.off(entries)), all = picked && handwritten(entries).length && handwritten(entries).every((entry) => picked.has(entry.key)), info = picked ? `<div class="pi-wb-info is-pick"><span class="pi-wb-count">已选${picked.size}条</span><span class="pi-spacer"></span>
             <button type="button" class="pi-btn is-sm is-ghost" data-act="wb-pick-all">${all ? "取消全选" : "全选"}</button>
             <button type="button" class="pi-btn is-sm is-ghost" data-act="wb-picking">完成</button></div>` : `<div class="pi-wb-info"><span class="pi-wb-tokens">${tokenText(s)}</span></div>`, sorter = `<div class="pi-wb-sort"><span class="pi-meta">排序</span><select class="pi-sel" data-wb-sort>${options(SORTS, s.sort || "")}</select></div>`, head = `${info}${bookBar(s, allEntries)}${s.search === "entry" && allEntries.length ? searchBox("entry", s.query, "搜索条目标题、关键词、内容") : ""}${allEntries.length ? sorter : ""}`;
     return allEntries.length ? entries.length ? picked ? `${head}${section("已开启", on, "没有开启的条目", "", "", picked)}
@@ -32641,10 +33738,10 @@ ${suffix.trim()}` : body;
   function acuSection(entries, openFields, expandAll = !1) {
     let fields = groupByField(entries);
     if (!fields.length) return "";
-    let total = fields.reduce((sum, [, list2]) => sum + list2.length, 0), sub = ([field3, list2]) => {
-      let on = list2.filter((entry) => !entry.disabled).length, bulk = bulkBtn(`data-act="acu-field" data-field="${esc(field3)}" data-on="1"`, "一键开启", on === list2.length) + bulkBtn(`data-act="acu-field" data-field="${esc(field3)}" data-on="0"`, "一键关闭", !on), open = expandAll || openFields.has(field3);
-      return `<div class="pi-wb-sub"><div class="pi-wb-sub-hd is-fold" data-act="acu-fold" data-field="${esc(field3)}">${open ? ICONS.caretDown : ICONS.caret}<span class="pi-wb-field" title="${esc(field3)}">${esc(field3)}</span><small>${on}/${list2.length}</small><span class="pi-wb-bulk">${bulk}</span></div>
-            ${open ? list2.map((entry) => `<div class="pi-wb-row${entry.disabled ? " is-off" : ""}">${toggle(entry)}${title(entry)}</div>`).join("") : ""}</div>`;
+    let total = fields.reduce((sum, [, list3]) => sum + list3.length, 0), sub = ([field3, list3]) => {
+      let on = list3.filter((entry) => !entry.disabled).length, bulk = bulkBtn(`data-act="acu-field" data-field="${esc(field3)}" data-on="1"`, "一键开启", on === list3.length) + bulkBtn(`data-act="acu-field" data-field="${esc(field3)}" data-on="0"`, "一键关闭", !on), open = expandAll || openFields.has(field3);
+      return `<div class="pi-wb-sub"><div class="pi-wb-sub-hd is-fold" data-act="acu-fold" data-field="${esc(field3)}">${open ? ICONS.caretDown : ICONS.caret}<span class="pi-wb-field" title="${esc(field3)}">${esc(field3)}</span><small>${on}/${list3.length}</small><span class="pi-wb-bulk">${bulk}</span></div>
+            ${open ? list3.map((entry) => `<div class="pi-wb-row${entry.disabled ? " is-off" : ""}">${toggle(entry)}${title(entry)}</div>`).join("") : ""}</div>`;
     };
     return `<div class="pi-wb-sec"><div class="pi-wb-sec-hd">数据库条目<small>${total}</small></div>${fields.map(sub).join("")}</div>`;
   }
@@ -32658,13 +33755,13 @@ ${suffix.trim()}` : body;
     return books;
   }
   function shownBooks(s) {
-    let q = norm2(s.bookQuery), listed = listedBooks(s);
+    let q = norm3(s.bookQuery), listed = listedBooks(s);
     if (!q) return listed;
     let hit = (name) => name.toLowerCase().includes(q), others = allBookNames().filter((name) => hit(name) && !listed.some((book) => book.name === name)).map((name) => ({ name, source: "其他" }));
     return [...listed.filter((book) => hit(book.name)), ...others];
   }
   function render11(view) {
-    let s = st9(view), list2 = shownBooks(s).map((book) => {
+    let s = st9(view), list3 = shownBooks(s).map((book) => {
       let open = s.book === book.name, entries = open && s.entries ? s.entries : null;
       return `<div class="pi-book${open ? " is-open" : ""}"><div class="pi-book-hd" data-act="open-book" data-book="${esc(book.name)}">
             ${open ? ICONS.caretDown : ICONS.caret}<span class="pi-etitle" title="${esc(book.name)}">${esc(book.name)}</span><span class="pi-meta">${esc(book.source)}</span></div>
@@ -32675,7 +33772,7 @@ ${suffix.trim()}` : body;
             <button type="button" class="pi-icon-btn" data-act="page-more" title="更多">${ICONS.more}</button></h3>
         <p class="pi-hint is-warn">这里的操作会直接修改世界书。</p>
         ${s.search === "book" ? searchBox("book", s.bookQuery, "搜索所有世界书") : ""}
-        ${list2 || `<p class="pi-hint">${norm2(s.bookQuery) ? "没有匹配的世界书" : "没有关联或全局启用的世界书，可从「更多」搜索或打开其他世界书。"}</p>`}</div>`;
+        ${list3 || `<p class="pi-hint">${norm3(s.bookQuery) ? "没有匹配的世界书" : "没有关联或全局启用的世界书，可从「更多」搜索或打开其他世界书。"}</p>`}</div>`;
   }
   function editPatch(target) {
     let field3 = target.dataset.f, value = target.value;
@@ -32713,10 +33810,10 @@ ${suffix.trim()}` : body;
     s.picked = new Set([...s.picked || []].filter((key) => keys.has(key))), view.renderBody(), countBook(view);
   }
   var tokenCache = /* @__PURE__ */ new Map(), TOKEN_CACHE_MAX = 3e3, TOKEN_BATCH = 8;
-  async function entryTokens(text3) {
-    if (tokenCache.has(text3)) return tokenCache.get(text3);
-    let count = await countTokens(text3);
-    return count == null ? null : (tokenCache.size >= TOKEN_CACHE_MAX && tokenCache.delete(tokenCache.keys().next().value), tokenCache.set(text3, count), count);
+  async function entryTokens(text6) {
+    if (tokenCache.has(text6)) return tokenCache.get(text6);
+    let count = await countTokens(text6);
+    return count == null ? null : (tokenCache.size >= TOKEN_CACHE_MAX && tokenCache.delete(tokenCache.keys().next().value), tokenCache.set(text6, count), count);
   }
   async function countBook(view) {
     let s = st9(view), book = s.book, entries = s.entries || [], counts = [];
@@ -32912,8 +34009,8 @@ ${suffix.trim()}` : body;
       s.picking = !s.picking, s.picked = /* @__PURE__ */ new Set(), s.openKey = "", view.renderBody();
     },
     "wb-pick-all"(view) {
-      let s = st9(view), list2 = handwritten(shownEntries(s)), all = list2.every((entry) => s.picked.has(entry.key)), picked = new Set(s.picked);
-      for (let entry of list2) all ? picked.delete(entry.key) : picked.add(entry.key);
+      let s = st9(view), list3 = handwritten(shownEntries(s)), all = list3.every((entry) => s.picked.has(entry.key)), picked = new Set(s.picked);
+      for (let entry of list3) all ? picked.delete(entry.key) : picked.add(entry.key);
       s.picked = picked, view.renderBody();
     },
     // 关键词里写成「甲，乙、丙」的一整条拆成三个，去掉首尾标点与空格、重复项；/正则/ 形式的关键词不动。
@@ -32967,8 +34064,8 @@ ${suffix.trim()}` : body;
     },
     // 触发测试：文本框可贴文字，也可取最近 N 楼；按酒馆规则模拟当前书的触发（不含递归、概率、分组）。
     async "wb-trigger"(view) {
-      let s = st9(view), entries = handwritten(s.entries || []), tk = tokenOf(s), row3 = (item, extra) => `<div class="pi-wb-hit"><span class="pi-wb-title" title="${esc(item.title)}">${esc(item.title)}</span><span class="pi-meta">${extra}${item.tokens} token</span></div>`, group = (name, list2, extra) => list2.length ? `<div class="pi-wb-sec-hd">${name}<small>${list2.length}</small></div>${list2.map((item) => row3(item, extra(item))).join("")}` : "", run = (box) => {
-        let text3 = box.querySelector('[data-f="text"]').value, globals = worldInfoMatchSettings(), result2 = triggerTest(entries, text3, tk, globals), body = group("常驻", result2.constant, () => "") + group("关键词命中", result2.keyword, (item) => `${esc(item.matched.join("、"))}：`);
+      let s = st9(view), entries = handwritten(s.entries || []), tk = tokenOf(s), row3 = (item, extra) => `<div class="pi-wb-hit"><span class="pi-wb-title" title="${esc(item.title)}">${esc(item.title)}</span><span class="pi-meta">${extra}${item.tokens} token</span></div>`, group = (name, list3, extra) => list3.length ? `<div class="pi-wb-sec-hd">${name}<small>${list3.length}</small></div>${list3.map((item) => row3(item, extra(item))).join("")}` : "", run = (box) => {
+        let text6 = box.querySelector('[data-f="text"]').value, globals = worldInfoMatchSettings(), result2 = triggerTest(entries, text6, tk, globals), body = group("常驻", result2.constant, () => "") + group("关键词命中", result2.keyword, (item) => `${esc(item.matched.join("、"))}：`);
         box.querySelector('[data-f="result"]').innerHTML = `${body || '<p class="pi-hint">没有命中的条目</p>'}
                 <p class="pi-meta">合计${result2.tokens.total} token（常驻${result2.tokens.constant}，关键词${result2.tokens.keyword}）</p>
                 <p class="pi-meta">未计算递归、概率、分组与扫描深度</p>${globals.known ? "" : '<p class="pi-meta">未读到酒馆全局匹配设置，按不区分大小写、不全词匹配计算</p>'}`;
@@ -32992,7 +34089,7 @@ ${suffix.trim()}` : body;
     },
     // 体检：只看手写条目；问题按类列出，点条目跳转并展开。
     async "wb-health"(view, target, event) {
-      let s = st9(view), entries = handwritten(s.entries || []), report = healthCheck(entries, tokenOf(s)), punct = punctPlan(entries), item = (key, name, detail = "") => `<button type="button" class="pi-menu-item" data-dlg-value="${esc(key)}"><span>${esc(name)}</span>${detail ? `<span class="pi-meta">${esc(detail)}</span>` : ""}</button>`, sec = (name, list2, build) => list2.length ? `<div class="pi-wb-sec-hd">${name}<small>${list2.length}</small></div><div class="pi-menu-list">${list2.map(build).join("")}</div>` : "", c = report.constant, html = `${sec("过短的关键词", report.shortKeys, (x) => item(x.key, x.title, x.words.join("、")))}
+      let s = st9(view), entries = handwritten(s.entries || []), report = healthCheck(entries, tokenOf(s)), punct = punctPlan(entries), item = (key, name, detail = "") => `<button type="button" class="pi-menu-item" data-dlg-value="${esc(key)}"><span>${esc(name)}</span>${detail ? `<span class="pi-meta">${esc(detail)}</span>` : ""}</button>`, sec = (name, list3, build) => list3.length ? `<div class="pi-wb-sec-hd">${name}<small>${list3.length}</small></div><div class="pi-menu-list">${list3.map(build).join("")}</div>` : "", c = report.constant, html = `${sec("过短的关键词", report.shortKeys, (x) => item(x.key, x.title, x.words.join("、")))}
             ${sec("没有主要关键词的开启条目", report.noKeys, (x) => item(x.key, x.title))}
             ${sec("多个条目共用的关键词", report.shared, (x) => item(x.entries[0].key, x.word, x.entries.map((e) => e.title).join("、")))}
             ${sec("标题重复", report.dupTitles, (x) => item(x.entries[0].key, x.title, `${x.entries.length}条`))}
@@ -33106,12 +34203,12 @@ ${suffix.trim()}` : body;
       lines3.push(
         `${item.key}（${item.name || "酒馆未提供"}）：${item.bound ? `已绑定，收到${item.count}次，最近${time(item.at)}` : "未绑定"}`
       );
-    let list2 = problems(info);
-    return lines3.push("", "【问题】", ...list2.length ? list2.map((item) => `- ${item.text}`) : ["无"]), lines3.push("", "【最近记录】", ...info.logs.length ? info.logs.map((item) => `${time(item.at)} ${item.text}`) : ["无"]), lines3.join(`
+    let list3 = problems(info);
+    return lines3.push("", "【问题】", ...list3.length ? list3.map((item) => `- ${item.text}`) : ["无"]), lines3.push("", "【最近记录】", ...info.logs.length ? info.logs.map((item) => `${time(item.at)} ${item.text}`) : ["无"]), lines3.join(`
 `);
   }
   function render12(view) {
-    let info = collect(view), list2 = problems(info), fixes = { rebind: "重新绑定事件", "reset-base": "从当前楼重新计数" }, problemHtml = list2.length ? list2.map(
+    let info = collect(view), list3 = problems(info), fixes = { rebind: "重新绑定事件", "reset-base": "从当前楼重新计数" }, problemHtml = list3.length ? list3.map(
       (item) => `<div class="pi-diag-row"><span class="pi-badge is-warn">问题</span><span class="pi-diag-text">${esc(item.text)}</span>${item.fix ? `<button type="button" class="pi-btn is-sm" data-act="${item.fix}">${fixes[item.fix]}</button>` : ""}</div>`
     ).join("") : '<p class="pi-hint">没有发现问题。</p>', events = info.events.map(
       (item) => `<tr><td>${esc(EVENT_LABELS[item.key] || item.key)}</td>
@@ -33119,7 +34216,7 @@ ${suffix.trim()}` : body;
         <td>${item.count}次</td><td>${time(item.at)}</td></tr>`
     ).join(""), logs = info.logs.length ? info.logs.slice().reverse().map((item) => `${time(item.at)}  ${item.text}`).join(`
 `) : "暂无记录";
-    return `<div class="pi-card"><h3>自动检测${list2.length ? `<span class="pi-badge is-warn">${list2.length}个问题</span>` : '<span class="pi-badge is-ok">正常</span>'}</h3>
+    return `<div class="pi-card"><h3>自动检测${list3.length ? `<span class="pi-badge is-warn">${list3.length}个问题</span>` : '<span class="pi-badge is-ok">正常</span>'}</h3>
         <table class="pi-files"><tbody>${rows(info).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</tbody></table>
         <div class="pi-tools is-c4 is-end">
             <button type="button" class="pi-btn is-sm is-primary" data-act="check"${info.checking ? " disabled" : ""} title="${info.mode === "clue" ? "AI判断本轮场景是否演完，仅给出建议，不改变进度" : "AI检查当前阶段的进度"}">立即检测</button>
@@ -33133,13 +34230,13 @@ ${suffix.trim()}` : body;
         <table class="pi-files"><thead><tr><th>事件</th><th>状态</th><th>收到</th><th>最近</th></tr></thead><tbody>${events}</tbody></table></div>
         <div class="pi-card"><h3>最近记录</h3><pre class="pi-pre">${esc(logs)}</pre></div>`;
   }
-  async function copyText(text3) {
+  async function copyText(text6) {
     let doc = hostDocument();
     try {
-      return await hostWindow().navigator.clipboard.writeText(text3), !0;
+      return await hostWindow().navigator.clipboard.writeText(text6), !0;
     } catch {
       let box = doc.createElement("textarea");
-      box.value = text3, box.className = "pi-copy-box", doc.body.appendChild(box), box.select();
+      box.value = text6, box.className = "pi-copy-box", doc.body.appendChild(box), box.select();
       let ok = !!(doc.execCommand && doc.execCommand("copy"));
       return box.remove(), ok;
     }
@@ -33290,7 +34387,7 @@ ${suffix.trim()}` : body;
       return view.page ? PAGES[view.page].mod : tabOf(TABS.find((tab) => tab.key === tabKey()) || TABS.find((tab) => tab.key === "run")).mod;
     }
     function sideHtml() {
-      let index = data.index(), activeId = runtime.activeId(), list2 = groupProjects(index.projects).map((group) => {
+      let index = data.index(), activeId = runtime.activeId(), list3 = groupProjects(index.projects).map((group) => {
         let collapsed = view.collapsed.has(group.name), items = group.items.map(
           (item) => `<button type="button" class="pi-pitem${item.id === view.projectId && !view.page ? " is-sel" : ""}" data-act="project" data-id="${esc(item.id)}" data-name="${esc(`${item.group} ${item.name}`.toLowerCase())}" title="长按或右键：设为当前、编辑">
                 <span class="pi-pname">${esc(item.name)}</span>${item.id === activeId ? '<span class="pi-dot" title="当前聊天使用"></span>' : ""}</button>`
@@ -33299,7 +34396,7 @@ ${suffix.trim()}` : body;
       }).join(""), page = (key) => `<button type="button" class="pi-btn is-ghost is-block${view.page === key ? " is-sel" : ""}" data-act="page" data-page="${key}">${ICONS[PAGES[key].icon]}${PAGES[key].label}</button>`;
       return `<div class="pi-side-hd">剧情注入器 <small>v${esc(version)}</small><span class="pi-spacer"></span><button type="button" class="pi-icon-btn" data-act="new-project" title="新项目">${ICONS.plus}</button></div>
             ${index.projects.length > SEARCH_FROM ? `<div class="pi-psearch">${ICONS.search}<input class="pi-inp" data-psearch placeholder="搜索项目" value="${esc(view.search)}"></div>` : ""}
-            <div class="pi-plist">${list2 || '<p class="pi-hint">还没有项目</p>'}</div>
+            <div class="pi-plist">${list3 || '<p class="pi-hint">还没有项目</p>'}</div>
             <div class="pi-side-ft">
                 ${page("books")}${page("data")}${page("diag")}
             </div>`;
@@ -33423,12 +34520,12 @@ ${suffix.trim()}` : body;
         ...new Set(
           data.index().projects.map((item) => item.group).filter(Boolean)
         )
-      ], list2 = [
+      ], list3 = [
         { value: "", label: "不分组" },
         ...groups.map((name) => ({ value: name, label: name })),
         { value: NEW_GROUP, label: "新建分组" }
       ];
-      return `<label class="pi-field"><span>分组</span><select class="pi-sel" data-f="group">${options(list2, preset)}</select></label>
+      return `<label class="pi-field"><span>分组</span><select class="pi-sel" data-f="group">${options(list3, preset)}</select></label>
                 <label class="pi-field" data-f="new-group-row" hidden><span>新分组名</span><input class="pi-inp" data-f="new-group" placeholder="如：龙宫篇"></label>`;
     }
     function mountGroupField(box) {
@@ -33495,10 +34592,10 @@ ${suffix.trim()}` : body;
       if (file)
         return importProjectText(await file.text(), group);
     }
-    async function importProjectText(text3, group = "", pack = null) {
+    async function importProjectText(text6, group = "", pack = null) {
       let parsed;
       try {
-        parsed = parseProjectFile(text3);
+        parsed = parseProjectFile(text6);
       } catch (error) {
         return toast("error", `导入失败：${error.message}`);
       }
@@ -33782,11 +34879,11 @@ ${suffix.trim()}` : body;
     function hideBar() {
       bar?.remove(), bar = null;
     }
-    function topBar({ tag = "", text: text3, action = "", run = null, confirm = !0 }) {
+    function topBar({ tag = "", text: text6, action = "", run = null, confirm = !0 }) {
       hideBar();
       let top = doc.querySelector("#top-bar, #top-settings-holder"), offset = top ? Math.max(0, Math.round(top.getBoundingClientRect().bottom)) : 0;
       bar = el(
-        `<div class="pi-root pi-topbar" role="status" style="top:calc(${offset}px + env(safe-area-inset-top, 0px))"><span class="pi-topbar-dot"></span><div class="pi-topbar-body"><span class="pi-topbar-text" title="${esc(text3)}">${esc(text3)}</span>${tag ? `<span class="pi-topbar-tag">${esc(tag)}</span>` : ""}</div><div class="pi-topbar-acts">${action ? `<button type="button" class="pi-btn is-sm pi-topbar-act">${esc(action)}</button>` : ""}<button type="button" class="pi-btn is-sm is-primary pi-topbar-ok">确认</button></div></div>`
+        `<div class="pi-root pi-topbar" role="status" style="top:calc(${offset}px + env(safe-area-inset-top, 0px))"><span class="pi-topbar-dot"></span><div class="pi-topbar-body"><span class="pi-topbar-text" title="${esc(text6)}">${esc(text6)}</span>${tag ? `<span class="pi-topbar-tag">${esc(tag)}</span>` : ""}</div><div class="pi-topbar-acts">${action ? `<button type="button" class="pi-btn is-sm pi-topbar-act">${esc(action)}</button>` : ""}<button type="button" class="pi-btn is-sm is-primary pi-topbar-ok">确认</button></div></div>`
       ), layerParent(doc).appendChild(bar);
       let armed = 0, btn = bar.querySelector(".pi-topbar-act"), y0 = null, self = bar;
       bar.querySelector(".pi-topbar-ok").addEventListener("click", () => bar === self && hideBar()), btn && btn.addEventListener("click", () => {
@@ -33824,7 +34921,7 @@ ${suffix.trim()}` : body;
   }
 
   // src/index.js
-  var VERSION = "0.4.21", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  var VERSION = "0.4.22", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")
