@@ -9,6 +9,8 @@ import { KP_BLOCK } from './trpg.js';
 import { KP_UNSET_SOURCES, KP_UNSET_HINT, steerMessages, parseSteerReply, aiFloorCount } from './trpg-kp.js';
 import { parseTimeline } from './trpg-timeline.js';
 import { ask, runTask } from '../ui/ai.js';
+import { isModuleProject } from './mod/module.js';
+import { modKpContext } from './mod/run-push.js';
 
 // 检查结果只留在内存里，换项目就丢
 let result = null;
@@ -89,10 +91,12 @@ export const steerActions = {
         (result && (result.open = !result.open), view.renderBody());
     },
     async 'kp-steer'(view) {
-        let c = view.runtime.clue.compute();
-        if (!c) return;
         let project = view.project(),
-            messages = buildRequest(view, project, c);
+            mod = isModuleProject(project),
+            c = mod ? null : view.runtime.clue.compute();
+        if (!mod && !c) return;
+        // 新结构：材料来自当前幕、当前场景和 trpgMod 进度
+        let messages = mod ? steerMessages(modKpContext(project, view.runtime.progress(), chatMessages())) : buildRequest(view, project, c);
         try {
             let reply = await runTask(view, 'kp-steer', () => ask(view, 'outline', messages));
             if (reply == null) return;

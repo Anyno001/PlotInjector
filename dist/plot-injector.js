@@ -1,4 +1,4 @@
-// PlotInjector v0.4.24
+// PlotInjector v0.4.25
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -2347,9 +2347,9 @@ ${clocks.map(clockLine).join(`
       }
       start > 0 && (hook.limit.floors ? floor - start > hook.limit.floors : live2.activeVol >= 0 && live2.activeVol > Math.max(hook.unit.volIndex, hook.keepVol)) && (write(hook, { expired: !0 }), events.push({ type: "hook-expired", name: hook.node.name }), freed.add(hook));
     }
-    let cap = live2.hookCap || DEFAULT_HOOK_CAP, shown2 = live2.hooks.filter((hook) => hook.pooled && hook.status === "active" && !freed.has(hook));
-    for (let hook of shown2) hook.shownAt || write(hook, { shownAt: floor || hook.at });
-    let room = cap - shown2.length, waiting = live2.hooks.filter((hook) => hook.pooled && !freed.has(hook) && (hook.status === "queue" || hook.status === "wait" && writes.has(hook) && writes.get(hook).at !== void 0)).map((hook) => ({ hook, at: hook.status === "queue" ? hook.at : writes.get(hook).at })).sort((a, b) => a.at - b.at);
+    let cap = live2.hookCap || DEFAULT_HOOK_CAP, shown3 = live2.hooks.filter((hook) => hook.pooled && hook.status === "active" && !freed.has(hook));
+    for (let hook of shown3) hook.shownAt || write(hook, { shownAt: floor || hook.at });
+    let room = cap - shown3.length, waiting = live2.hooks.filter((hook) => hook.pooled && !freed.has(hook) && (hook.status === "queue" || hook.status === "wait" && writes.has(hook) && writes.get(hook).at !== void 0)).map((hook) => ({ hook, at: hook.status === "queue" ? hook.at : writes.get(hook).at })).sort((a, b) => a.at - b.at);
     for (let { hook } of waiting) {
       if (room <= 0) break;
       write(hook, { shownAt: floor || 1 }), room -= 1;
@@ -8618,7 +8618,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       if (!box) continue;
       let replies = [];
       for (let j = i + 1; j < chat.length && !isUser(chat[j]); j++) isReply(chat[j]) && replies.push(j);
-      let shown2 = replies.some((j) => hasText(chat[j]) && !(generating && j === chat.length - 1)), performing = i === lastUser && replies.length <= 1, at = { index: i, shown: shown2, performing }, c = readRecord(box.choice, projectId), e = readRecord(box.ending, projectId);
+      let shown3 = replies.some((j) => hasText(chat[j]) && !(generating && j === chat.length - 1)), performing = i === lastUser && replies.length <= 1, at = { index: i, shown: shown3, performing }, c = readRecord(box.choice, projectId), e = readRecord(box.ending, projectId);
       c && c.kind !== "ending" && choices.set(c.node, { rec: c, ...at }), e && e.kind === "ending" && (ending = { rec: e, ...at });
     }
     return { enabled: !0, choices, ending, stateOf: (uid) => choices.get(uid) || null };
@@ -14753,138 +14753,6 @@ ${CLUE_LINE_RULES.join(`
     }
   });
 
-  // src/trpg/trpg-steer.js
-  function nodeName(ns) {
-    return ns.node.name || ns.node.uid;
-  }
-  function sceneHintHtml(c) {
-    if (!c || !KP_UNSET_SOURCES.includes(c.state.focus.source)) return "";
-    let nodes = c.state.nodeStates.filter((ns) => (ns.status === "available" || ns.status === "active") && !ns.disabled && ns.node.uid);
-    return `<p class="pi-hint is-warn">${KP_UNSET_HINT}</p>${nodes.length ? `<div class="pi-row"><select class="pi-sel pi-grow" data-kp-scene>${nodes.map((ns) => `<option value="${esc(ns.node.uid)}">${esc(nodeName(ns))}</option>`).join("")}</select><button type="button" class="pi-btn is-sm" data-act="kp-scene">设为本轮场景</button></div>` : ""}`;
-  }
-  function timelineHintHtml(project, now) {
-    return now == null && parseTimeline(project.setting && project.setting.text).length ? '<p class="pi-hint">没有读到游戏内时间，时间线不会自动推进。</p>' : "";
-  }
-  function steerResultHtml(project) {
-    let r = result && result.projectId === project.id ? result : null;
-    return r ? `<p class="pi-hint">${r.verdict ? `<span class="pi-badge ${VERDICT_BADGE[r.verdict]}">${esc(r.verdict)}</span>` : "没有认出结论，可以再检查一次。"} ${esc(r.plain.join("；"))}${r.spoil.length ? ` <button type="button" class="pi-btn is-sm is-ghost" data-act="kp-steer-spoil">${r.open ? "收起" : "展开（会剧透）"}</button>` : ""}</p>${r.open ? r.spoil.map((t) => `<p class="pi-hint">${esc(t)}</p>`).join("") : ""}${r.steer ? '<p class="pi-hint"><button type="button" class="pi-btn is-sm" data-act="kp-steer-apply">按建议拉回</button></p>' : ""}` : "";
-  }
-  function liveStage(c) {
-    let focus = c.state.nodeStates.find((s) => s.node.uid && s.node.uid === c.state.focus.uid);
-    return focus && c.state.stageStates.get(focus.node.unit.id) || [...c.state.stageStates.values()].find((s) => s.entered.v === "true" && !s.done);
-  }
-  function buildRequest(view, project, c) {
-    return steerMessages(steerContext(project, c));
-  }
-  function steerContext(project, c) {
-    let recent = chatMessages().filter((m) => m && !m.is_system && String(m.mes || "").trim()).slice(-6).map((m) => ({ user: !!m.is_user, text: m.mes })), live2 = liveStage(c), stage = live2 && live2.unit.stage ? stringifyYaml({ [live2.unit.stage.key || live2.unit.id]: live2.unit.stage.data }) : "", block = splitBlocks(project.setting && project.setting.text).find((b) => b.title === KP_BLOCK && !b.cont), facts = chatFactSets({ snap: c.snap, prog: c.prog }).known.map((id) => {
-      let text6 = effectiveFact(id, c.snap, c.prog).text;
-      return `${id}${text6 ? `：${Array.isArray(text6) ? text6.join("、") : text6}` : ""}`;
-    });
-    return { recent, stage, rules: block ? block.text : "", facts };
-  }
-  var result, VERDICT_BADGE, steerActions, init_trpg_steer = __esm({
-    "src/trpg/trpg-steer.js"() {
-      init_dom();
-      init_st();
-      init_trpg_clue_rules();
-      init_trpg_clue_project();
-      init_setting();
-      init_yaml();
-      init_trpg();
-      init_trpg_kp();
-      init_trpg_timeline();
-      init_ai();
-      result = null, VERDICT_BADGE = { 跟着剧本: "is-ok", 有点偏: "is-warn", 跑偏了: "is-warn" };
-      steerActions = {
-        "kp-scene"(view, target) {
-          let sel = target.parentElement && target.parentElement.querySelector("[data-kp-scene]");
-          if (!(!sel || !sel.value)) {
-            try {
-              view.runtime.clue.setFocus(sel.value);
-            } catch (error) {
-              toast("error", error && error.message || String(error));
-            }
-            view.renderBody();
-          }
-        },
-        "kp-steer-spoil"(view) {
-          result && (result.open = !result.open), view.renderBody();
-        },
-        async "kp-steer"(view) {
-          let c = view.runtime.clue.compute();
-          if (!c) return;
-          let project = view.project(), messages = buildRequest(view, project, c);
-          try {
-            let reply2 = await runTask(view, "kp-steer", () => ask(view, "outline", messages));
-            if (reply2 == null) return;
-            result = { ...parseSteerReply(reply2), projectId: view.projectId, open: !1 };
-          } catch (error) {
-            toast("error", `对照剧本失败：${error && error.message || error}`);
-          }
-          view.renderBody();
-        },
-        // 这里不直接写进度：由 kpCard 的 saveKp 统一保存，见 trpg-kp-card.js
-        "kp-steer-apply"(view) {
-          if (!result || !result.steer) return;
-          let prog = view.runtime.progress();
-          view.runtime.setProgress(
-            { ...prog, trpgKp: { ...prog.trpgKp || {}, push: { kind: "steer", text: result.steer, floor: aiFloorCount2(chatMessages()) } } },
-            "trpg-kp"
-          ), toast("success", "下一轮会按建议拉回。"), view.renderBody();
-        }
-      };
-    }
-  });
-
-  // src/trpg/trpg-kp-verify-ui.js
-  function stageDoneSet(compute) {
-    let c = compute();
-    return new Set(c ? [...c.state.stageStates].filter(([, s]) => s.done).map(([id]) => id) : []);
-  }
-  function stageNote(compute, before) {
-    let c = compute();
-    if (!c) return "";
-    let ended = [], stuck = [];
-    for (let [id, s] of c.state.stageStates) {
-      let name = s.unit && s.unit.stage ? stageLabel(s.unit.stage.key) : id;
-      s.done && !before.has(id) ? ended.push(name) : !s.done && s.entered.v === "true" && stuck.push(s.requiredLeft.length ? `${name}还差${s.requiredLeft.map((n) => `「${n.name || n.uid}」`).join("")}` : `${name}结束条件还没满足`);
-    }
-    return [ended.length ? `${ended.join("、")}已结束。` : "", stuck.length ? `${stuck.join("；")}（可在节点「⋯」里手动标完成）。` : ""].join("");
-  }
-  async function confirmRecheck(r, { kp, compute, title: title2 = "重新核实阶段" }) {
-    let okFacts = r.result.facts.filter((f) => f.ok), okConds = r.result.conds.filter((x) => x.ok), miss = [...r.result.facts.filter((f) => !f.ok).map((f) => r.labelOf(f.id)), ...r.result.conds.filter((x) => !x.ok).map((x) => x.text)], quote2 = (q) => q ? `<p class="pi-hint">「${esc(q)}」</p>` : "", html = `<p class="pi-hint">读了第${r.from}–${r.to}楼。勾选的会写进进度和线索表格。</p>
-        ${okFacts.map((f) => `<label class="pi-check"><input type="checkbox" data-kv-f="${esc(f.id)}" checked><span>线索：${esc(r.labelOf(f.id))}</span></label>${quote2(f.quote)}`).join("")}
-        ${okConds.map((x, i) => `<label class="pi-check"><input type="checkbox" data-kv-c="${i}" checked><span>条件成立：${esc(x.text)}</span></label>${quote2(x.quote)}`).join("")}
-        ${okFacts.length || okConds.length ? "" : '<p class="pi-hint">这几楼里没找到新拿到的线索或成立的条件。</p>'}
-        ${miss.length ? `<details class="pi-fold"><summary>没找到的（${miss.length}，可能剧透）</summary>${miss.map((t) => `<p class="pi-hint">${esc(t)}</p>`).join("")}</details>` : ""}`, sel = await openDialog({
-      title: title2,
-      html,
-      actions: okFacts.length || okConds.length ? [
-        { label: "取消", value: null },
-        {
-          label: "写入勾选的",
-          primary: !0,
-          value: (root) => ({
-            facts: [...root.querySelectorAll("[data-kv-f]:checked")].map((b) => b.dataset.kvF),
-            conds: [...root.querySelectorAll("[data-kv-c]:checked")].map((b) => okConds[Number(b.dataset.kvC)].text)
-          })
-        }
-      ] : [{ label: "关闭", value: null }]
-    });
-    if (!sel || !sel.facts.length && !sel.conds.length) return !1;
-    let before = stageDoneSet(compute), done = await kp.applyRecheck(r, sel);
-    return done ? (toast("success", `已写入${done.facts}条线索、${done.conds}个条件。${stageNote(compute, before)}`), !0) : (toast("info", "聊天或项目已切换，没有写入。"), !1);
-  }
-  var recheckHits, init_trpg_kp_verify_ui = __esm({
-    "src/trpg/trpg-kp-verify-ui.js"() {
-      init_dom();
-      init_st();
-      init_outline();
-      recheckHits = (r) => r.result.facts.filter((f) => f.ok).length + r.result.conds.filter((x) => x.ok).length;
-    }
-  });
-
   // src/trpg/mod/module.js
   function readLevel(v) {
     let s = text3(v).replace(/\s/g, "");
@@ -15036,21 +14904,24 @@ ${CLUE_LINE_RULES.join(`
   function enter(mod, b) {
     return b ? { beat: b.id, scene: b.kind === "fixed" ? b.scene : "", roundsLeft: b.kind === "free" ? b.rounds : 0 } : { beat: "", scene: "", roundsLeft: 0 };
   }
-  function modState(mod, prog) {
+  function modState(mod, prog, chat = null) {
     let raw = prog && prog.trpgMod || null, first = enter(mod, (mod.schedule || [])[0]);
-    if (!raw || typeof raw != "object") return { got: {}, ...first, revealed: [], events: [], due: [], trail: [], pendingBranch: !1, ended: !1 };
-    let has = beatIndex(mod, raw.beat) >= 0;
+    if (!raw || typeof raw != "object") return { got: {}, ...first, revealed: [], events: [], due: [], trail: [], pendingBranch: !1, ended: !1, hist: [] };
+    let hist = (Array.isArray(raw.hist) ? raw.hist : []).filter((h) => h && h.prev && typeof h.prev == "object"), bad = hist.findIndex((h) => !histValid(chat, h)), src = bad >= 0 ? { ...raw, ...hist[bad].prev } : raw;
+    bad >= 0 && (hist = hist.slice(0, bad));
+    let has = beatIndex(mod, src.beat) >= 0;
     return {
-      got: raw.got && typeof raw.got == "object" ? raw.got : {},
-      beat: has ? raw.beat : first.beat,
-      scene: typeof raw.scene == "string" ? raw.scene : "",
-      roundsLeft: Math.max(0, Number(raw.roundsLeft) || 0),
-      revealed: Array.isArray(raw.revealed) ? raw.revealed : [],
-      events: Array.isArray(raw.events) ? raw.events : [],
-      due: Array.isArray(raw.due) ? raw.due : [],
-      trail: Array.isArray(raw.trail) ? raw.trail.map(String) : [],
-      pendingBranch: raw.pendingBranch === !0,
-      ended: raw.ended === !0
+      got: raw.got && typeof raw.got == "object" ? Object.fromEntries(Object.entries(raw.got).filter(([, g]) => gotValid(chat, g))) : {},
+      beat: has ? src.beat : first.beat,
+      scene: typeof src.scene == "string" ? src.scene : "",
+      roundsLeft: Math.max(0, Number(src.roundsLeft) || 0),
+      revealed: Array.isArray(src.revealed) ? src.revealed : [],
+      events: Array.isArray(src.events) ? src.events : [],
+      due: Array.isArray(src.due) ? src.due : [],
+      trail: Array.isArray(src.trail) ? src.trail.map(String) : [],
+      pendingBranch: src.pendingBranch === !0,
+      ended: src.ended === !0,
+      hist
     };
   }
   function advanceBeat(mod, st10, pick = "") {
@@ -15062,11 +14933,11 @@ ${CLUE_LINE_RULES.join(`
     let trail = [...st10.trail], id = trail.pop();
     return id && beatIndex(mod, id) >= 0 ? { ...st10, ...enter(mod, (mod.schedule || []).find((b) => b.id === id)), trail, pendingBranch: !1, ended: !1 } : st10;
   }
-  function checkGot(mod, checks) {
+  function checkGot(mod, checks, chat = null) {
     let out = {};
     for (let [id, c] of moduleClueIndex(mod)) {
-      let r = c.check && checks ? checks[id] : null;
-      r && (r.ok || c.check.fail && GOT_ANYWAY.test(c.check.fail)) && (out[id] = { floor: r.at, by: "check" });
+      let r = c.check && checks ? checks[id] : null, kp = checks ? checks[`${id}-KP`] : null;
+      r && (r.ok || c.check && c.check.fail && GOT_ANYWAY.test(c.check.fail)) ? out[id] = { floor: r.at, by: "check", ...anchored(chat, r.at) } : kp && kp.ok && (out[id] = { floor: kp.at, by: "check", ...anchored(chat, kp.at) });
     }
     return out;
   }
@@ -15086,11 +14957,11 @@ ${CLUE_LINE_RULES.join(`
     let all = [...moduleClueIndex(mod).values()], key = all.filter((c) => c.nature === "关键");
     return { got: all.filter((c) => got2[c.id]).length, total: all.length, keyGot: key.filter((c) => got2[c.id]).length, keyTotal: key.length };
   }
-  function applyDetection(mod, st10, det, { floor = 0, checks = null } = {}) {
-    let next = { ...st10, got: { ...checkGot(mod, checks), ...st10.got }, revealed: [...st10.revealed], due: [...st10.due] }, index = moduleClueIndex(mod);
+  function detect(mod, st10, det, { floor = 0, checks = null, chat = null } = {}) {
+    let { table: _table, ...base } = st10, next = { ...base, got: { ...checkGot(mod, checks, chat), ...st10.got }, revealed: [...st10.revealed], due: [...st10.due] }, index = moduleClueIndex(mod), viaPush = det.viaPush || [];
     for (let id of det.clues || []) {
       let c = index.get(id);
-      c && c.how === "direct" && !next.got[id] && (next.got[id] = { floor, by: "direct" });
+      c && (c.how === "direct" || viaPush.includes(id)) && !next.got[id] && (next.got[id] = { floor, by: "direct", ...anchored(chat, floor) });
     }
     moduleScene(mod, det.scene) && (next.scene = det.scene);
     for (let r of det.reveals || []) next.revealed.includes(r) || next.revealed.push(r);
@@ -15100,14 +14971,242 @@ ${CLUE_LINE_RULES.join(`
     let used = usedEvents(mod, st10);
     return next.events = used, next.due = next.due.filter((i) => !used.includes(i)), b.kind === "free" && det.freeUsed && (next.roundsLeft = Math.max(0, next.roundsLeft - 1)), b.kind === "fixed" && det.beatDone || b.kind === "free" && next.roundsLeft <= 0 || next.pendingBranch ? { ...advanceBeat(mod, next, det.next), events: next.events } : next;
   }
-  var beatIndex, currentBeat, go, allGot, clockText3, usedEvents, whenEvents, init_run_state = __esm({
+  function applyDetection(mod, st10, det, opts = {}) {
+    let next = detect(mod, st10, det, opts), at = opts.chat ? anchored(opts.chat, opts.floor ?? 0) : {}, hist = Array.isArray(st10.hist) ? st10.hist : [];
+    return at.swipe !== void 0 && JSON.stringify(pickSched(st10)) !== JSON.stringify(pickSched(next)) && (hist = [...hist, { at: { floor: opts.floor ?? 0, ...at }, prev: pickSched(st10) }].slice(-HIST_MAX)), { ...next, hist };
+  }
+  var anchored, gotValid, beatIndex, SCHED, HIST_MAX, pickSched, histValid, currentBeat, go, allGot, clockText3, usedEvents, whenEvents, init_run_state = __esm({
     "src/trpg/mod/run-state.js"() {
       init_module();
       init_trpg();
-      beatIndex = (mod, id) => (mod.schedule || []).findIndex((b) => b.id === id);
+      init_trpg_clue_progress();
+      anchored = (chat, floor) => {
+        if (!chat) return {};
+        let a = anchorOf2(chat, floor);
+        return a.i === floor ? { swipe: a.swipe, stamp: a.stamp } : {};
+      }, gotValid = (chat, g) => !chat || !g || g.swipe === void 0 || anchorValid2({ i: g.floor, swipe: g.swipe, stamp: g.stamp }, chat), beatIndex = (mod, id) => (mod.schedule || []).findIndex((b) => b.id === id);
+      SCHED = ["beat", "scene", "roundsLeft", "revealed", "events", "due", "trail", "pendingBranch", "ended"], HIST_MAX = 40, pickSched = (st10) => Object.fromEntries(SCHED.map((k) => [k, Array.isArray(st10[k]) ? [...st10[k]] : st10[k]])), histValid = (chat, h) => !chat || !h || !h.at || anchorValid2({ i: h.at.floor, swipe: h.at.swipe, stamp: h.at.stamp }, chat);
       currentBeat = (mod, st10) => (mod.schedule || []).find((b) => b.id === st10.beat) || null, go = (mod, st10, b) => ({ ...st10, ...enter(mod, b), trail: [...st10.trail, st10.beat], pendingBranch: !1, events: usedEvents(mod, st10) });
-      allGot = (mod, st10, checks) => ({ ...checkGot(mod, checks), ...st10.got }), clockText3 = (b) => b ? [b.day ? `第${b.day}天` : "", b.slot].filter(Boolean).join("·") : "";
+      allGot = (mod, st10, checks) => ({ ...st10.table || {}, ...checkGot(mod, checks), ...st10.got }), clockText3 = (b) => b ? [b.day ? `第${b.day}天` : "", b.slot].filter(Boolean).join("·") : "";
       usedEvents = (mod, st10) => [.../* @__PURE__ */ new Set([...st10.events, ...dueEvents2(mod, st10)])], whenEvents = (mod, st10) => (mod.timeline || []).map((t, i) => ({ i, when: t.when, at: t.at })).filter((x) => !x.at && x.when && !st10.events.includes(x.i) && !st10.due.includes(x.i));
+    }
+  });
+
+  // src/trpg/mod/run-table.js
+  function modTableGot(project, mod) {
+    try {
+      let api = acuApi2(), fb = (project.clue && project.clue.bindings && project.clue.bindings.facts || [])[0];
+      if (!api || typeof api.exportTableAsJson != "function" || !fb || !fb.状态列 || fb.已核实值 === void 0 || fb.已核实值 === "") return {};
+      let { facts } = readFacts(cloneTables(api.exportTableAsJson()), [fb]), index = moduleClueIndex(mod), out = {};
+      for (let [id, f] of facts) f.status === "confirmed" && index.has(id) && (out[id] = { floor: -1, by: "table" });
+      return out;
+    } catch {
+      return {};
+    }
+  }
+  var init_run_table = __esm({
+    "src/trpg/mod/run-table.js"() {
+      init_trpg_clue_runtime();
+      init_trpg_clue_tables();
+      init_module();
+    }
+  });
+
+  // src/trpg/mod/run-push.js
+  function kpRulesBlock(settingText) {
+    let block = splitBlocks(settingText).find((b) => b.title === KP_BLOCK && !b.cont);
+    return block ? block.text.trim() : "";
+  }
+  function modKpContext(project, prog, chat) {
+    let mod = project.trpg.module, st10 = { ...modState(mod, prog, chat), table: modTableGot(project, mod) }, got2 = allGot(mod, st10, trpgCheckResults(chat)), b = currentBeat(mod, st10), scene = sceneAt(mod, st10.scene, st10.beat) || (b && b.kind === "fixed" ? sceneAt(mod, b.scene, st10.beat) : null), index = moduleClueIndex(mod), stage = [
+      b ? `当前日程：${clockText3(b)}。${b.kind === "fixed" ? `固定幕：${b.what || ""}` : `自由探索，剩${st10.roundsLeft}回合，可去：${placesOf(mod, b).map((s) => s.name).join("、")}`}` : "",
+      scene ? `当前场景：${scene.name}
+${scene.desc || scene.entry || ""}` : "",
+      scene && scene.clues.length ? `这里的线索：
+${scene.clues.map((c) => `- ${c.content}${c.check ? `（需要${c.check.skills.join("、")}检定）` : ""}${got2[c.id] ? "（已得知）" : ""}`).join(`
+`)}` : "",
+      scene && scene.reveals.length ? `应让玩家得知：
+${scene.reveals.map((r) => `- ${r}`).join(`
+`)}` : "",
+      mod.truth ? `真相：${mod.truth}` : ""
+    ].filter(Boolean).join(`
+`);
+    return {
+      recent: (chat || []).filter((m) => m && !m.is_system && String(m.mes || "").trim()).slice(-6).map((m) => ({ user: !!m.is_user, text: m.mes })),
+      stage,
+      rules: kpRulesBlock(project.setting && project.setting.text),
+      facts: Object.keys(got2).filter((id) => index.has(id)).map((id) => index.get(id).content),
+      pending: (scene && scene.clues || []).filter((c) => !got2[c.id]).map((c) => ({ fact: c.id, node: scene.name, text: c.content })),
+      st: st10
+    };
+  }
+  function modFind(mod, id) {
+    let clue = moduleClueIndex(mod).get(id);
+    if (!clue) return null;
+    let scene = moduleScene(mod, clue.scene);
+    return { clue, discovery: { text: clue.content, check: clue.check, record: "" }, node: { item: { 地点: scene ? scene.name : "", 入口: scene ? scene.entry : "" } } };
+  }
+  function modPushTarget(mod, st10, checks) {
+    let got2 = allGot(mod, st10, checks), b = currentBeat(mod, st10), ids2 = st10.scene ? [st10.scene] : b && b.kind === "fixed" && b.scene ? [b.scene] : placesOf(mod, b).map((s) => s.id), pending = ids2.flatMap((id) => (sceneAt(mod, id, st10.beat) || { clues: [] }).clues).filter((c) => c.id && !got2[c.id]), pick = pending.find((c) => c.nature === "关键") || pending[0];
+    return pick ? { fact: pick.id } : null;
+  }
+  function modFailedChecks(mod, st10, checks) {
+    let got2 = allGot(mod, st10, checks), b = currentBeat(mod, st10);
+    return [...new Set([st10.scene, b && b.kind === "fixed" ? b.scene : ""].filter(Boolean))].flatMap((id) => (sceneAt(mod, id, st10.beat) || { clues: [] }).clues).filter((c) => c.check && checks && checks[c.id] && !got2[c.id]).map((c) => c.id);
+  }
+  function modKpLines({ mod, st: st10, checks, settings, push, floors }) {
+    let lines3 = [], revealed = [], seen = /* @__PURE__ */ new Set(), got2 = allGot(mod, st10, checks), add = (p) => {
+      let hit = modFind(mod, p.fact);
+      if (!hit || seen.has(p.fact) || got2[p.fact] && !(checks && checks[`${p.fact}-KP`] && checks[`${p.fact}-KP`].fresh)) return;
+      let r = kpPushLines(p, hit.discovery, hit.node, checks, settings);
+      lines3.push(...r.lines), r.reveal && revealed.push(p.fact), seen.add(p.fact);
+    };
+    push && push.floor === floors && (push.kind === "steer" ? String(push.text || "").trim() && lines3.push(`KP 拉回（只管这一轮）：${String(push.text).trim()}`) : add(push));
+    for (let [code, r] of Object.entries(checks || {})) r.fresh && /-KP$/.test(code) && add({ fact: code.slice(0, -3), level: 2 });
+    return { lines: lines3, revealed };
+  }
+  var init_run_push = __esm({
+    "src/trpg/mod/run-push.js"() {
+      init_setting();
+      init_trpg();
+      init_module();
+      init_trpg_kp();
+      init_run_state();
+      init_run_table();
+    }
+  });
+
+  // src/trpg/trpg-steer.js
+  function nodeName(ns) {
+    return ns.node.name || ns.node.uid;
+  }
+  function sceneHintHtml(c) {
+    if (!c || !KP_UNSET_SOURCES.includes(c.state.focus.source)) return "";
+    let nodes = c.state.nodeStates.filter((ns) => (ns.status === "available" || ns.status === "active") && !ns.disabled && ns.node.uid);
+    return `<p class="pi-hint is-warn">${KP_UNSET_HINT}</p>${nodes.length ? `<div class="pi-row"><select class="pi-sel pi-grow" data-kp-scene>${nodes.map((ns) => `<option value="${esc(ns.node.uid)}">${esc(nodeName(ns))}</option>`).join("")}</select><button type="button" class="pi-btn is-sm" data-act="kp-scene">设为本轮场景</button></div>` : ""}`;
+  }
+  function timelineHintHtml(project, now) {
+    return now == null && parseTimeline(project.setting && project.setting.text).length ? '<p class="pi-hint">没有读到游戏内时间，时间线不会自动推进。</p>' : "";
+  }
+  function steerResultHtml(project) {
+    let r = result && result.projectId === project.id ? result : null;
+    return r ? `<p class="pi-hint">${r.verdict ? `<span class="pi-badge ${VERDICT_BADGE[r.verdict]}">${esc(r.verdict)}</span>` : "没有认出结论，可以再检查一次。"} ${esc(r.plain.join("；"))}${r.spoil.length ? ` <button type="button" class="pi-btn is-sm is-ghost" data-act="kp-steer-spoil">${r.open ? "收起" : "展开（会剧透）"}</button>` : ""}</p>${r.open ? r.spoil.map((t) => `<p class="pi-hint">${esc(t)}</p>`).join("") : ""}${r.steer ? '<p class="pi-hint"><button type="button" class="pi-btn is-sm" data-act="kp-steer-apply">按建议拉回</button></p>' : ""}` : "";
+  }
+  function liveStage(c) {
+    let focus = c.state.nodeStates.find((s) => s.node.uid && s.node.uid === c.state.focus.uid);
+    return focus && c.state.stageStates.get(focus.node.unit.id) || [...c.state.stageStates.values()].find((s) => s.entered.v === "true" && !s.done);
+  }
+  function buildRequest(view, project, c) {
+    return steerMessages(steerContext(project, c));
+  }
+  function steerContext(project, c) {
+    let recent = chatMessages().filter((m) => m && !m.is_system && String(m.mes || "").trim()).slice(-6).map((m) => ({ user: !!m.is_user, text: m.mes })), live2 = liveStage(c), stage = live2 && live2.unit.stage ? stringifyYaml({ [live2.unit.stage.key || live2.unit.id]: live2.unit.stage.data }) : "", block = splitBlocks(project.setting && project.setting.text).find((b) => b.title === KP_BLOCK && !b.cont), facts = chatFactSets({ snap: c.snap, prog: c.prog }).known.map((id) => {
+      let text6 = effectiveFact(id, c.snap, c.prog).text;
+      return `${id}${text6 ? `：${Array.isArray(text6) ? text6.join("、") : text6}` : ""}`;
+    });
+    return { recent, stage, rules: block ? block.text : "", facts };
+  }
+  var result, VERDICT_BADGE, steerActions, init_trpg_steer = __esm({
+    "src/trpg/trpg-steer.js"() {
+      init_dom();
+      init_st();
+      init_trpg_clue_rules();
+      init_trpg_clue_project();
+      init_setting();
+      init_yaml();
+      init_trpg();
+      init_trpg_kp();
+      init_trpg_timeline();
+      init_ai();
+      init_module();
+      init_run_push();
+      result = null, VERDICT_BADGE = { 跟着剧本: "is-ok", 有点偏: "is-warn", 跑偏了: "is-warn" };
+      steerActions = {
+        "kp-scene"(view, target) {
+          let sel = target.parentElement && target.parentElement.querySelector("[data-kp-scene]");
+          if (!(!sel || !sel.value)) {
+            try {
+              view.runtime.clue.setFocus(sel.value);
+            } catch (error) {
+              toast("error", error && error.message || String(error));
+            }
+            view.renderBody();
+          }
+        },
+        "kp-steer-spoil"(view) {
+          result && (result.open = !result.open), view.renderBody();
+        },
+        async "kp-steer"(view) {
+          let project = view.project(), mod = isModuleProject(project), c = mod ? null : view.runtime.clue.compute();
+          if (!mod && !c) return;
+          let messages = mod ? steerMessages(modKpContext(project, view.runtime.progress(), chatMessages())) : buildRequest(view, project, c);
+          try {
+            let reply2 = await runTask(view, "kp-steer", () => ask(view, "outline", messages));
+            if (reply2 == null) return;
+            result = { ...parseSteerReply(reply2), projectId: view.projectId, open: !1 };
+          } catch (error) {
+            toast("error", `对照剧本失败：${error && error.message || error}`);
+          }
+          view.renderBody();
+        },
+        // 这里不直接写进度：由 kpCard 的 saveKp 统一保存，见 trpg-kp-card.js
+        "kp-steer-apply"(view) {
+          if (!result || !result.steer) return;
+          let prog = view.runtime.progress();
+          view.runtime.setProgress(
+            { ...prog, trpgKp: { ...prog.trpgKp || {}, push: { kind: "steer", text: result.steer, floor: aiFloorCount2(chatMessages()) } } },
+            "trpg-kp"
+          ), toast("success", "下一轮会按建议拉回。"), view.renderBody();
+        }
+      };
+    }
+  });
+
+  // src/trpg/trpg-kp-verify-ui.js
+  function stageDoneSet(compute) {
+    let c = compute();
+    return new Set(c ? [...c.state.stageStates].filter(([, s]) => s.done).map(([id]) => id) : []);
+  }
+  function stageNote(compute, before) {
+    let c = compute();
+    if (!c) return "";
+    let ended = [], stuck = [];
+    for (let [id, s] of c.state.stageStates) {
+      let name = s.unit && s.unit.stage ? stageLabel(s.unit.stage.key) : id;
+      s.done && !before.has(id) ? ended.push(name) : !s.done && s.entered.v === "true" && stuck.push(s.requiredLeft.length ? `${name}还差${s.requiredLeft.map((n) => `「${n.name || n.uid}」`).join("")}` : `${name}结束条件还没满足`);
+    }
+    return [ended.length ? `${ended.join("、")}已结束。` : "", stuck.length ? `${stuck.join("；")}（可在节点「⋯」里手动标完成）。` : ""].join("");
+  }
+  async function confirmRecheck(r, { kp, compute, title: title2 = "重新核实阶段" }) {
+    let okFacts = r.result.facts.filter((f) => f.ok), okConds = r.result.conds.filter((x) => x.ok), miss = [...r.result.facts.filter((f) => !f.ok).map((f) => r.labelOf(f.id)), ...r.result.conds.filter((x) => !x.ok).map((x) => x.text)], quote2 = (q) => q ? `<p class="pi-hint">「${esc(q)}」</p>` : "", html = `<p class="pi-hint">读了第${r.from}–${r.to}楼。勾选的会写进进度和线索表格。</p>
+        ${okFacts.map((f) => `<label class="pi-check"><input type="checkbox" data-kv-f="${esc(f.id)}" checked><span>线索：${esc(r.labelOf(f.id))}</span></label>${quote2(f.quote)}`).join("")}
+        ${okConds.map((x, i) => `<label class="pi-check"><input type="checkbox" data-kv-c="${i}" checked><span>条件成立：${esc(x.text)}</span></label>${quote2(x.quote)}`).join("")}
+        ${okFacts.length || okConds.length ? "" : '<p class="pi-hint">这几楼里没找到新拿到的线索或成立的条件。</p>'}
+        ${miss.length ? `<details class="pi-fold"><summary>没找到的（${miss.length}，可能剧透）</summary>${miss.map((t) => `<p class="pi-hint">${esc(t)}</p>`).join("")}</details>` : ""}`, sel = await openDialog({
+      title: title2,
+      html,
+      actions: okFacts.length || okConds.length ? [
+        { label: "取消", value: null },
+        {
+          label: "写入勾选的",
+          primary: !0,
+          value: (root) => ({
+            facts: [...root.querySelectorAll("[data-kv-f]:checked")].map((b) => b.dataset.kvF),
+            conds: [...root.querySelectorAll("[data-kv-c]:checked")].map((b) => okConds[Number(b.dataset.kvC)].text)
+          })
+        }
+      ] : [{ label: "关闭", value: null }]
+    });
+    if (!sel || !sel.facts.length && !sel.conds.length) return !1;
+    let before = stageDoneSet(compute), done = await kp.applyRecheck(r, sel);
+    return done ? (toast("success", `已写入${done.facts}条线索、${done.conds}个条件。${stageNote(compute, before)}`), !0) : (toast("info", "聊天或项目已切换，没有写入。"), !1);
+  }
+  var recheckHits, init_trpg_kp_verify_ui = __esm({
+    "src/trpg/trpg-kp-verify-ui.js"() {
+      init_dom();
+      init_st();
+      init_outline();
+      recheckHits = (r) => r.result.facts.filter((f) => f.ok).length + r.result.conds.filter((x) => x.ok).length;
     }
   });
 
@@ -18782,35 +18881,61 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // src/trpg/mod/run-card.js
-  function renderModRun(view, project) {
-    let mod = project.trpg.module, prog = view.runtime.progress(), st10 = modState(mod, prog), b = currentBeat(mod, st10), scene = moduleScene(mod, st10.scene) || (b && b.kind === "fixed" ? moduleScene(mod, b.scene) : null), n = clueCounts(mod, allGot(mod, st10, trpgCheckResults(chatMessages()))), clock = clockText3(b), row3 = (label, text6) => `<div class="pi-row"><b>${label}</b><span class="pi-meta pi-grow">${esc(text6)}</span></div>`;
-    return `<div class="pi-card"><h3>KP<span class="pi-spacer"></span>
-        <button type="button" class="pi-btn is-sm is-ghost" data-act="mod-prev"${st10.trail.length ? "" : " disabled"} title="回到上一幕：已获线索不变">回到上一幕</button>
-        ${st10.ended ? "" : '<button type="button" class="pi-btn is-sm" data-act="mod-next" title="手动推进到下一幕">下一幕</button>'}</h3>
-        ${st10.ended ? '<p class="pi-hint"><span class="pi-badge is-ok">已到结局</span></p>' : st10.pendingBranch ? '<p class="pi-hint">这一幕之后有多条走向，等待选择。</p>' : ""}
-        ${b ? row3("日程", `${clock}${b.kind === "free" ? `，剩余${st10.roundsLeft}个回合` : ""}`) : '<p class="pi-hint">这个模组没有日程，只有场景池，由KP按玩家行动主持。</p>'}
-        ${row3("当前场景", scene ? scene.name : "尚未确定")}
-        ${row3("已获线索", `${n.got}条${n.keyTotal ? `，关键线索${n.keyGot}/${n.keyTotal}` : ""}`)}
-        <p class="pi-hint">未获线索的内容不在这里显示，避免剧透。</p></div>`;
+  // src/trpg/trpg-kp-log-ui.js
+  function lastCheckHtml(kp) {
+    let log = Array.isArray(kp.log) ? kp.log : [], last = log[log.length - 1];
+    if (!last) return "";
+    let row3 = (ok, text6, why) => `<p class="pi-hint"><span class="pi-badge ${ok ? "is-ok" : "is-warn"}">${ok ? "通过" : "没通过"}</span> ${esc(text6)}${why ? `：${esc(why)}` : ""}</p>`, items = [...last.facts.map((x) => row3(x.ok, x.label, x.check ? CHECK_WHY[x.check] : x.why)), ...last.conds.map((x) => row3(x.ok, x.text, x.why))];
+    return `<details class="pi-fold"><summary><b>上轮检测</b><span>${esc(kpSummary(last))}</span></summary>${items.join("") || '<p class="pi-hint">这一轮没有要判断的线索和条件。</p>'}${last.off ? `<p class="pi-hint is-warn">${esc(kpOffText(last.offKind))}</p>${last.offReason ? `<details class="pi-fold"><summary>查看原因（可能剧透）</summary><p class="pi-hint">${esc(last.offReason)}</p></details>` : ""}` : ""}</details>`;
   }
-  var save2, modActions, init_run_card = __esm({
-    "src/trpg/mod/run-card.js"() {
+  var CHECK_WHY, init_trpg_kp_log_ui = __esm({
+    "src/trpg/trpg-kp-log-ui.js"() {
       init_dom();
-      init_st();
+      init_trpg_kp_check();
+      CHECK_WHY = { roll: "判定未成功", text: "正文未写出" };
+    }
+  });
+
+  // src/trpg/mod/run-check.js
+  function modCheckBoard({ mod, st: st10, checks, labels = {}, messages = null }) {
+    let b = currentBeat(mod, st10), open = new Set([st10.scene, b && b.kind === "fixed" ? b.scene : ""].filter(Boolean)), here = new Set([...open].flatMap((id) => (sceneAt(mod, id, st10.beat) || { clues: [] }).clues.map((c) => c.id))), requests = checks && checks.requests || [], rows2 = [], known = new Set(moduleClues(mod).map((c) => c.id));
+    for (let c of moduleClues(mod)) {
+      if (!c.check || !c.id) continue;
+      let r = checks ? checks[c.id] : null, kp = checks ? checks[`${c.id}-KP`] : null, asked = requests.some((q) => q.code === c.id), confirmed = !!(st10.got[c.id] || st10.table && st10.table[c.id]);
+      if (!here.has(c.id) && !r && !asked && !confirmed) continue;
+      let status = r ? r.ok ? "ok" : "fail" : asked ? "roll" : confirmed ? "got" : "wait", anyway = !!(c.check.fail && GOT_ANYWAY.test(c.check.fail)), rescued = !!(kp && kp.ok), reveal = status === "ok" || status === "fail" && (anyway || rescued), clue = confirmed ? "confirmed" : reveal ? "pending" : "", skill = r ? r.skill : c.check.skills.join("/"), level = r ? r.level : c.check.level, nudge = "";
+      if (messages && reveal && !confirmed) {
+        let rolledAt = Math.max(r ? r.at : -1, rescued ? kp.at : -1);
+        rolledAt >= 0 && aiFloorsSince(messages, rolledAt, !1) >= NUDGE_FLOORS && (nudge = "unconfirmed");
+      }
+      let sc = moduleScene(mod, c.scene);
+      rows2.push({
+        skill,
+        nudge,
+        fact: c.id,
+        node: sc ? sc.name : "",
+        what: checkWhat(skill, level),
+        hidden: !!c.check.hidden,
+        status,
+        roll: r ? rollText2(r, c.check.hidden) : "",
+        anyway,
+        kp: kp ? { ok: kp.ok, roll: rollText2(kp, c.check.hidden) } : null,
+        // 标签只在拿到线索之后给
+        label: confirmed || status === "ok" || rescued ? kpFactLabel(labels, c.id, c.content) : "",
+        clue,
+        done: confirmed && status !== "wait" && status !== "roll"
+      });
+    }
+    return { rows: rows2, problems: checkProblems(checks, known) };
+  }
+  var rollText2, init_run_check = __esm({
+    "src/trpg/mod/run-check.js"() {
       init_trpg();
+      init_trpg_check_board();
+      init_trpg_kp_check();
       init_module();
       init_run_state();
-      save2 = (view, next) => view.runtime.setProgress({ ...view.runtime.progress(), trpgMod: next }, "trpg-mod"), modActions = {
-        async "mod-next"(view) {
-          let mod = view.project().trpg.module, st10 = modState(mod, view.runtime.progress()), cands = st10.ended ? [] : nextBeats(mod, st10.beat), pick = "";
-          cands.length > 1 && (!await confirmDialog({ title: "选择下一幕", body: "接下来会列出各条走向的时段和进入条件，属于 KP 视角，会剧透。", okLabel: "展开" }) || (pick = await menuDialog({ title: "选择下一幕（会剧透）", items: cands.map((x) => ({ label: `${clockText3(x) || x.id}${x.cond ? `：${x.cond}` : ""}`, value: x.id })) }), !pick)) || (save2(view, advanceBeat(mod, st10, pick)), view.renderBody());
-        },
-        "mod-prev"(view) {
-          let mod = view.project().trpg.module;
-          save2(view, prevBeat(mod, modState(mod, view.runtime.progress()))), view.renderBody();
-        }
-      };
+      rollText2 = (r, hidden) => hidden ? "已掷" : r.die != null ? `1D100=${r.die}${r.value ? `/${r.value}` : ""}` : r.tier;
     }
   });
 
@@ -18824,6 +18949,9 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
   }
   function checkSection(project, c, raw) {
     let checks = trpgCheckResults(chatMessages()), labels = isPlainObject(project.clue.labels) ? project.clue.labels : {}, board = trpgCheckBoard({ state: c.state, snap: c.snap, prog: c.prog, checks, labels, messages: chatMessages(), raw });
+    return checkSectionHtml(board);
+  }
+  function checkSectionHtml(board) {
     if (!board.rows.length && !board.problems.length) return "";
     let live2 = board.rows.filter((r) => !r.done), done = board.rows.filter((r) => r.done);
     return `<div class="pi-ck"><div class="pi-ck-hd">判定</div>
@@ -18849,6 +18977,91 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
+  // src/trpg/mod/run-card.js
+  function renderModRun(view, project) {
+    let mod = project.trpg.module, prog = view.runtime.progress(), chat = chatMessages(), st10 = { ...modState(mod, prog, chat), table: modTableGot(project, mod) }, b = currentBeat(mod, st10), scene = moduleScene(mod, st10.scene) || (b && b.kind === "fixed" ? moduleScene(mod, b.scene) : null), checks = trpgCheckResults(chat), n = clueCounts(mod, allGot(mod, st10, checks)), clock = clockText3(b), floors = aiFloorCount2(chat), kp = kpState(view), pulseOk = kp.pulse && kp.pulse.facts === n.got;
+    pulseOk || Promise.resolve().then(() => {
+      let now = kpState(view).pulse;
+      (!now || now.facts !== n.got) && saveKp(view, { pulse: { facts: n.got, floor: floors } });
+    });
+    let stuck = pulseOk ? floors - kp.pulse.floor : 0, push = kp.push && kp.push.floor === floors ? kp.push : null, pushLabel = push ? push.kind === "steer" ? "按建议拉回" : (KP_LEVELS.find((x) => x.level === push.level) || {}).label : "", mine = shown && shown.projectId === project.id && shown.floor === floors ? shown : null, thinking = !!view.busy["kp-health"], ai = mine && mine.ai, level = mine && ai && AI_LEVEL[ai.verdict] || "ok", spoils = ai && ai.spoil || [], advice = ai && ai.advice, row3 = (label, text6) => `<div class="pi-row"><b>${label}</b><span class="pi-meta pi-grow">${esc(text6)}</span></div>`;
+    return `<div class="pi-card"><h3>KP<span class="pi-spacer"></span>
+        <button type="button" class="pi-btn is-sm is-ghost" data-act="mod-prev"${st10.trail.length ? "" : " disabled"} title="回到上一幕：已获线索不变">回到上一幕</button>
+        ${st10.ended ? "" : '<button type="button" class="pi-btn is-sm" data-act="mod-next" title="手动推进到下一幕">下一幕</button>'}
+        <button type="button" class="pi-btn is-sm is-ghost" data-act="mod-health" title="让 AI 读最近的正文，判断是不是卡住了，并可以推一把；只给结论，展开才剧透">卡住了吗</button>
+        ${thinking ? '<span class="pi-spin"></span>' : `<button type="button" class="pi-icon-btn" data-act="kp-menu" title="更多" aria-label="更多">${ICONS.more}</button>`}</h3>
+        ${st10.ended ? '<p class="pi-hint"><span class="pi-badge is-ok">已到结局</span></p>' : st10.pendingBranch ? '<p class="pi-hint">这一幕之后有多条走向，等待选择。</p>' : ""}
+        ${b ? row3("日程", `${clock}${b.kind === "free" ? `，剩余${st10.roundsLeft}个回合` : ""}`) : '<p class="pi-hint">这个模组没有日程，只有场景池，由KP按玩家行动主持。</p>'}
+        ${row3("当前场景", scene ? scene.name : "尚未确定")}
+        ${row3("已获线索", `${n.got}条${n.keyTotal ? `，关键线索${n.keyGot}/${n.keyTotal}` : ""}`)}
+        <p class="pi-hint">未获线索的内容不在这里显示，避免剧透。</p>
+        ${checkSectionHtml(modCheckBoard({ mod, st: st10, checks, labels: project.clue && project.clue.labels || {}, messages: chat }))}${lastCheckHtml(kp)}${steerResultHtml(project)}
+        ${view.busy["kp-verify"] ? '<p class="pi-hint"><span class="pi-badge">核实中</span> KP 正在读最近的正文，重新判断线索、信息和这一幕有没有演完…</p>' : ""}
+        ${mine ? `<p class="pi-hint">${thinking ? '<span class="pi-badge">判断中</span>' : `<span class="pi-badge ${BADGE[level][0]}">${BADGE[level][1]}</span>`} ${esc(
+      ai && ai.plain.length ? ai.plain.join("；") : thinking ? "AI 正在读最近的正文…" : mine.aiError ? `AI 判断失败（${mine.aiError}）。` : ai ? "AI 没有给出说明。" : ""
+    )}${spoils.length && !thinking ? ` <button type="button" class="pi-btn is-sm is-ghost" data-act="mod-spoil">${mine.open ? "收起" : "展开（会剧透）"}</button>` : ""}${thinking ? "" : ' <button type="button" class="pi-btn is-sm is-ghost" data-act="mod-health-clear">清除</button>'}</p>${mine.open && !thinking ? spoils.map((t) => `<p class="pi-hint">${esc(t)}</p>`).join("") : ""}${advice && advice !== "不用推" && !push ? `<p class="pi-hint">AI 建议：${esc(advice)}</p>` : ""}${mine.fact && !push && !thinking ? `<div class="pi-tools is-c3">${KP_LEVELS.map((x) => `<button type="button" class="pi-btn is-sm${advice === x.label ? " is-primary" : ""}" data-act="mod-push" data-level="${x.level}">${esc(x.label)}</button>`).join("")}</div>` : mine.fact || push ? "" : '<p class="pi-hint">眼下没有能推的线索。</p>'}` : ""}
+        ${push ? `<p class="pi-hint">下一轮：${esc(pushLabel)} <button type="button" class="pi-btn is-sm is-ghost" data-act="kp-cancel">取消</button></p>` : ""}
+        ${stuck >= KP_STUCK_ROUNDS && !push ? `<p class="pi-hint is-warn">已经${stuck}轮没拿到新线索。</p>` : ""}</div>`;
+  }
+  var shown, BADGE, AI_LEVEL, kpState, saveKp, save2, modActions, init_run_card = __esm({
+    "src/trpg/mod/run-card.js"() {
+      init_dom();
+      init_styles();
+      init_ai();
+      init_st();
+      init_trpg();
+      init_trpg_kp();
+      init_trpg_steer();
+      init_trpg_kp_log_ui();
+      init_module();
+      init_run_state();
+      init_run_push();
+      init_run_table();
+      init_run_check();
+      init_trpg_check_card();
+      shown = null, BADGE = { ok: ["is-ok", "顺利进行"], loop: ["is-warn", "在打转"], bad: ["is-warn", "卡住了"] }, AI_LEVEL = { 顺利进行: "ok", 在打转: "loop", 卡住了: "bad" }, kpState = (view) => (view.runtime.progress() || {}).trpgKp || {}, saveKp = (view, patch) => {
+        let prog = view.runtime.progress();
+        view.runtime.setProgress({ ...prog, trpgKp: { ...prog.trpgKp || {}, ...patch } }, "trpg-kp");
+      };
+      save2 = (view, next) => view.runtime.setProgress({ ...view.runtime.progress(), trpgMod: next }, "trpg-mod"), modActions = {
+        async "mod-next"(view) {
+          let mod = view.project().trpg.module, st10 = modState(mod, view.runtime.progress(), chatMessages()), cands = st10.ended ? [] : nextBeats(mod, st10.beat), pick = "";
+          cands.length > 1 && (!await confirmDialog({ title: "选择下一幕", body: "接下来会列出各条走向的时段和进入条件，属于 KP 视角，会剧透。", okLabel: "展开" }) || (pick = await menuDialog({ title: "选择下一幕（会剧透）", items: cands.map((x) => ({ label: `${clockText3(x) || x.id}${x.cond ? `：${x.cond}` : ""}`, value: x.id })) }), !pick)) || (save2(view, advanceBeat(mod, st10, pick)), view.renderBody());
+        },
+        "mod-prev"(view) {
+          let mod = view.project().trpg.module;
+          save2(view, prevBeat(mod, modState(mod, view.runtime.progress(), chatMessages()))), view.renderBody();
+        },
+        // 「卡住了吗」：AI 读最近的正文判断（旧版没有推演，新结构只有这一步）
+        async "mod-health"(view) {
+          if (view.busy["kp-health"]) return;
+          let project = view.project(), ctx2 = modKpContext(project, view.runtime.progress(), chatMessages()), target = modPushTarget(project.trpg.module, ctx2.st, trpgCheckResults(chatMessages())), mine = { projectId: view.projectId, floor: aiFloorCount2(chatMessages()), fact: target ? target.fact : "", open: !1, ai: null, aiError: "" };
+          shown = mine;
+          try {
+            let reply2 = await runTask(view, "kp-health", () => ask(view, "outline", stuckMessages({ ...ctx2, health: [] })));
+            if (reply2 == null || shown !== mine) return;
+            mine.ai = parseStuckReply(reply2), mine.ai.verdict || (mine.aiError = "没有认出结论");
+          } catch (error) {
+            shown === mine && (mine.aiError = error && error.message || String(error));
+          }
+          view.renderBody();
+        },
+        "mod-health-clear"(view) {
+          shown = null, view.renderBody();
+        },
+        "mod-spoil"(view) {
+          shown && (shown.open = !shown.open), view.renderBody();
+        },
+        // 推的目标按点击时重新选（体检之后可能已经拿到了那条线索）
+        "mod-push"(view, target) {
+          let project = view.project(), st10 = { ...modState(project.trpg.module, view.runtime.progress(), chatMessages()), table: modTableGot(project, project.trpg.module) }, t = modPushTarget(project.trpg.module, st10, trpgCheckResults(chatMessages()));
+          if (!t) return toast("info", "眼下没有能推的线索。"), view.renderBody();
+          saveKp(view, { push: { fact: t.fact, level: Number(target.dataset.level), floor: aiFloorCount2(chatMessages()) } }), view.renderBody();
+        }
+      };
+    }
+  });
+
   // src/trpg/trpg-kp-card.js
   function npcImportHtml(project) {
     if (typeof window > "u" || typeof (window.IGS && window.IGS.stats && window.IGS.stats.importNpcCocText) != "function" || !kpSectionText(project.setting && project.setting.text, "NPC与敌人数据")) return "";
@@ -18856,12 +19069,12 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     return `<div class="pi-tools"><button type="button" class="pi-btn is-sm" data-act="kp-npc-igs"${mine && mine.busy ? " disabled" : ""} title="把剧本里的NPC和敌人数据交给IGS，建成调查员档">${mine && mine.busy ? "正在交给IGS…" : "交给IGS建立NPC档"}</button></div>${mine && mine.msg ? `<p class="pi-hint">${esc(mine.msg)}</p>` : ""}`;
   }
   function shownLevel(mine) {
-    return mine.level === "bad" ? "bad" : mine.ai && AI_LEVEL[mine.ai.verdict] || mine.level;
+    return mine.level === "bad" ? "bad" : mine.ai && AI_LEVEL2[mine.ai.verdict] || mine.level;
   }
-  function kpState(view) {
+  function kpState2(view) {
     return (view.runtime.progress() || {}).trpgKp || {};
   }
-  function saveKp(view, patch) {
+  function saveKp2(view, patch) {
     let prog = view.runtime.progress();
     view.runtime.setProgress({ ...prog, trpgKp: { ...prog.trpgKp || {}, ...patch } }, "trpg-kp");
   }
@@ -18888,31 +19101,25 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
       return `<div class="pi-ck-nudge"><span class="pi-hint is-warn">${esc(g.next)}已经开始，${esc(g.prev)}尚有${names2}未完成</span>${lagTarget(g.left, snap2, prog) ? '<button type="button" class="pi-btn is-sm" data-act="kp-lag-push">推一把</button>' : ""}<button type="button" class="pi-icon-btn" data-act="kp-lag-menu" title="更多" aria-label="更多">${ICONS.more}</button></div>`;
     }).join("");
   }
-  function lastCheckHtml(kp) {
-    let log = Array.isArray(kp.log) ? kp.log : [], last = log[log.length - 1];
-    if (!last) return "";
-    let row3 = (ok, text6, why) => `<p class="pi-hint"><span class="pi-badge ${ok ? "is-ok" : "is-warn"}">${ok ? "通过" : "没通过"}</span> ${esc(text6)}${why ? `：${esc(why)}` : ""}</p>`, items = [...last.facts.map((x) => row3(x.ok, x.label, x.check ? CHECK_WHY[x.check] : x.why)), ...last.conds.map((x) => row3(x.ok, x.text, x.why))];
-    return `<details class="pi-fold"><summary><b>上轮检测</b><span>${esc(kpSummary(last))}</span></summary>${items.join("") || '<p class="pi-hint">这一轮没有要判断的线索和条件。</p>'}${last.off ? `<p class="pi-hint is-warn">${esc(kpOffText(last.offKind))}</p>${last.offReason ? `<details class="pi-fold"><summary>查看原因（可能剧透）</summary><p class="pi-hint">${esc(last.offReason)}</p></details>` : ""}` : ""}</details>`;
-  }
   function kpCard(view, project, c, d) {
-    let floors = aiFloorCount2(chatMessages()), kp = kpState(view), confirmed = chatFactSets({ snap: c.snap, prog: c.prog }).known.length;
+    let floors = aiFloorCount2(chatMessages()), kp = kpState2(view), confirmed = chatFactSets({ snap: c.snap, prog: c.prog }).known.length;
     (!kp.pulse || kp.pulse.facts !== confirmed) && Promise.resolve().then(() => {
-      let now = kpState(view).pulse;
-      (!now || now.facts !== confirmed) && saveKp(view, { pulse: { facts: confirmed, floor: floors } });
+      let now = kpState2(view).pulse;
+      (!now || now.facts !== confirmed) && saveKp2(view, { pulse: { facts: confirmed, floor: floors } });
     });
-    let stuck = kp.pulse && kp.pulse.facts === confirmed ? floors - kp.pulse.floor : 0, push = kp.push && kp.push.floor === floors ? kp.push : null, mine = shown && shown.projectId === project.id && shown.floor === floors ? shown : null, leaks = d && d.lastAudit ? (d.lastAudit.leaks || []).filter((l) => l.level === "leak").length : 0, pushLabel = push ? push.kind === "steer" ? "按建议拉回" : (KP_LEVELS.find((x) => x.level === push.level) || {}).label : "", busy = view.busy["kp-steer"] || view.busy["kp-health"] || view.busy["kp-verify"], thinking = !!view.busy["kp-health"], ai = mine && mine.ai, spoils = mine ? [...ai && ai.spoil || [], ...mine.spoil] : [], advice = ai && ai.advice, bind = project.clue.bindings.time;
+    let stuck = kp.pulse && kp.pulse.facts === confirmed ? floors - kp.pulse.floor : 0, push = kp.push && kp.push.floor === floors ? kp.push : null, mine = shown2 && shown2.projectId === project.id && shown2.floor === floors ? shown2 : null, leaks = d && d.lastAudit ? (d.lastAudit.leaks || []).filter((l) => l.level === "leak").length : 0, pushLabel = push ? push.kind === "steer" ? "按建议拉回" : (KP_LEVELS.find((x) => x.level === push.level) || {}).label : "", busy = view.busy["kp-steer"] || view.busy["kp-health"] || view.busy["kp-verify"], thinking = !!view.busy["kp-health"], ai = mine && mine.ai, spoils = mine ? [...ai && ai.spoil || [], ...mine.spoil] : [], advice = ai && ai.advice, bind = project.clue.bindings.time;
     return `<div class="pi-card"><h3>KP<span class="pi-spacer"></span>
         <button type="button" class="pi-btn is-sm is-ghost" data-act="kp-health" title="推演凭已经拿到的线索，主线还能不能走通，并可以推一把；只给结论，展开才剧透">卡住了吗</button>
         ${busy ? '<span class="pi-spin"></span>' : `<button type="button" class="pi-icon-btn" data-act="kp-menu" title="更多" aria-label="更多">${ICONS.more}</button>`}</h3>
         ${checkSection(project, c, view.runtime.progress())}${stageLagHtml(c.state, c.snap, c.prog)}${timelineHintHtml(project, readGameClock(c.snap.tables, bind && bind.路径))}${lastCheckHtml(kp)}${steerResultHtml(project)}
         ${view.busy["kp-verify"] ? `<p class="pi-hint"><span class="pi-badge">核实中</span> KP 正在读最近${verifyFloors ? ` ${verifyFloors} ` : ""}楼的正文，重新判断进行中阶段的线索和条件…</p>` : ""}
-        ${mine ? `<p class="pi-hint">${thinking ? '<span class="pi-badge">判断中</span>' : `<span class="pi-badge ${BADGE[shownLevel(mine)][0]}">${BADGE[shownLevel(mine)][1]}</span>`} ${esc(
+        ${mine ? `<p class="pi-hint">${thinking ? '<span class="pi-badge">判断中</span>' : `<span class="pi-badge ${BADGE2[shownLevel(mine)][0]}">${BADGE2[shownLevel(mine)][1]}</span>`} ${esc(
       ai && ai.plain.length ? ai.plain.join("；") : thinking ? "AI 正在读最近的正文…" : mine.aiError ? `AI 判断失败（${mine.aiError}），下面只是插件推演。` : ai ? "AI 没有给出说明。" : ""
     )}${spoils.length && !thinking ? ` <button type="button" class="pi-btn is-sm is-ghost" data-act="kp-spoil">${mine.open ? "收起" : "展开（会剧透）"}</button>` : ""}${thinking ? "" : ' <button type="button" class="pi-btn is-sm is-ghost" data-act="kp-health-clear">清除</button>'}</p><p class="pi-hint">插件推演：${esc(mine.lines.join("；"))}</p>${mine.open && !thinking ? spoils.map((t) => `<p class="pi-hint">${esc(t)}</p>`).join("") : ""}${leaks ? `<p class="pi-hint is-warn">最近一次请求里疑似提前写出了${leaks}处线索</p>` : ""}${advice && advice !== "不用推" && !push ? `<p class="pi-hint">AI 建议：${esc(advice)}</p>` : ""}${mine.fact && !push && !thinking ? `<div class="pi-tools is-c3">${KP_LEVELS.map((x) => `<button type="button" class="pi-btn is-sm${advice === x.label ? " is-primary" : ""}" data-act="kp-push" data-level="${x.level}">${esc(x.label)}</button>`).join("")}</div>` : mine.fact || push ? "" : '<p class="pi-hint">眼下没有能推的线索。</p>'}` : ""}
         ${push ? `<p class="pi-hint">下一轮：${esc(pushLabel)} <button type="button" class="pi-btn is-sm is-ghost" data-act="kp-cancel">取消</button></p>` : ""}
         ${stuck >= KP_STUCK_ROUNDS && !push ? `<p class="pi-hint is-warn">已经${stuck}轮没拿到新线索。</p>` : ""}${npcImportHtml(project)}</div>`;
   }
-  var shown, npcImport, verifyFloors, BADGE, AI_LEVEL, CHECK_WHY, kpActions, init_trpg_kp_card = __esm({
+  var shown2, npcImport, verifyFloors, BADGE2, AI_LEVEL2, kpActions, init_trpg_kp_card = __esm({
     "src/trpg/trpg-kp-card.js"() {
       init_dom();
       init_styles();
@@ -18925,13 +19132,15 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
       init_trpg_timeline();
       init_trpg_kp();
       init_ai();
+      init_trpg_kp_log_ui();
       init_trpg_kp_check();
       init_trpg_kp_verify_ui();
       init_trpg_check_card();
       init_run_card();
-      shown = null, npcImport = null, verifyFloors = 0;
-      BADGE = { ok: ["is-ok", "顺利进行"], warn: ["is-warn", "小心探索"], loop: ["is-warn", "在打转"], bad: ["is-warn", "卡住了"] }, AI_LEVEL = { 顺利进行: "ok", 在打转: "loop", 卡住了: "bad" };
-      CHECK_WHY = { roll: "判定未成功", text: "正文未写出" };
+      init_module();
+      init_run_state();
+      shown2 = null, npcImport = null, verifyFloors = 0;
+      BADGE2 = { ok: ["is-ok", "顺利进行"], warn: ["is-warn", "小心探索"], loop: ["is-warn", "在打转"], bad: ["is-warn", "卡住了"] }, AI_LEVEL2 = { 顺利进行: "ok", 在打转: "loop", 卡住了: "bad" };
       kpActions = {
         ...steerActions,
         ...modActions,
@@ -18971,7 +19180,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
           if (r) {
             if (r.error) return toast("info", `没法核实：${r.error}。`);
             if (r.empty) return toast("info", "进行中的阶段没有待核实的线索和条件。");
-            await confirmRecheck(r, { kp: view.runtime.kp, compute: () => view.runtime.clue.compute() }) && view.renderBody();
+            await confirmRecheck(r, { kp: view.runtime.kp, compute: () => r.mod ? null : view.runtime.clue.compute() }) && view.renderBody();
           }
         },
         // 每 N 层自动核实（用户 2026-11-24）：默认关，按聊天存；到点后台核实，有结果弹提示卡再确认
@@ -19006,14 +19215,14 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
           let c = view.runtime.clue.compute();
           if (!c) return;
           let project = view.project(), r = trpgHealth({ volumes: c.outline.volumes, state: c.state, snap: c.snap, prog: c.prog, checks: trpgCheckResults(chatMessages()), focus: c.state.focus }), target = kpPushTarget(c.state, c.snap, c.prog), mine = { ...r, fact: target ? target.fact : "", projectId: view.projectId, floor: aiFloorCount2(chatMessages()), open: !1, ai: null, aiError: "" };
-          shown = mine;
+          shown2 = mine;
           let messages = stuckMessages({ ...steerContext(project, c), pending: pendingDiscoveries(c.state, c.snap, c.prog, r.deadFacts), health: r.lines });
           try {
             let reply2 = await runTask(view, "kp-health", () => ask(view, "outline", messages));
-            if (reply2 == null || shown !== mine) return;
+            if (reply2 == null || shown2 !== mine) return;
             mine.ai = parseStuckReply(reply2), mine.ai.verdict || (mine.aiError = "没有认出结论");
           } catch (error) {
-            shown === mine && (mine.aiError = error && error.message || String(error));
+            shown2 === mine && (mine.aiError = error && error.message || String(error));
           }
           view.renderBody();
         },
@@ -19030,10 +19239,10 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
           mine.busy = !1, view.renderBody();
         },
         "kp-health-clear"(view) {
-          shown = null, view.renderBody();
+          shown2 = null, view.renderBody();
         },
         "kp-spoil"(view) {
-          shown && (shown.open = !shown.open), view.renderBody();
+          shown2 && (shown2.open = !shown2.open), view.renderBody();
         },
         // 推的目标按点击时重新选（体检之后可能已经拿到了那条线索）
         "kp-push"(view, target) {
@@ -19041,24 +19250,30 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
           if (!c) return;
           let t = kpPushTarget(c.state, c.snap, c.prog);
           if (!t) return toast("info", "眼下没有能推的线索。"), view.renderBody();
-          saveKp(view, { push: { fact: t.fact, level: Number(target.dataset.level), floor: aiFloorCount2(chatMessages()) } }), view.renderBody();
+          saveKp2(view, { push: { fact: t.fact, level: Number(target.dataset.level), floor: aiFloorCount2(chatMessages()) } }), view.renderBody();
         },
         // 判定那一行：正文两轮没出检定，下一轮提醒 AI 写（只说技能，不说线索内容）
         "kp-remind"(view, target) {
           let skill = (target.dataset.skill || "").trim() || "相应", c = view.runtime.clue.compute(), hit = c && target.dataset.fact ? kpFind(c.state, target.dataset.fact) : null, why = hit && hit.discovery.text ? `这项检定是为了查明：${hit.discovery.text}（出自「${hit.node.name || "当前场景"}」。这只用来判断检定落在哪个行动上，成败没定之前不要写出，也不要暗示。）` : "";
-          saveKp(view, { push: { kind: "steer", text: `这一轮正文里请按检定写法补上「${skill}」检定，让玩家掷骰，先不要写出结果。${why}`, floor: aiFloorCount2(chatMessages()) } }), toast("success", "下一轮将提醒正文提出这项检定。"), view.renderBody();
+          saveKp2(view, { push: { kind: "steer", text: `这一轮正文里请按检定写法补上「${skill}」检定，让玩家掷骰，先不要写出结果。${why}`, floor: aiFloorCount2(chatMessages()) } }), toast("success", "下一轮将提醒正文提出这项检定。"), view.renderBody();
         },
         // 判定成功了线索没确认：收进「⋯」的次要操作
         async "kp-fact-menu"(view, target) {
           let fact = target.dataset.fact;
-          !fact || await menuDialog({ title: "线索", items: [{ label: "手动确认已获得", value: "confirm" }] }) !== "confirm" || (view.runtime.clue.act({ kind: "fact", target: fact, value: "confirmed", note: "玩家手动确认（判定已成功）" }), toast("success", "已确认这条线索。"), view.renderBody());
+          if (!(!fact || await menuDialog({ title: "线索", items: [{ label: "手动确认已获得", value: "confirm" }] }) !== "confirm")) {
+            if (isModuleProject(view.project())) {
+              let prog = view.runtime.progress(), st10 = modState(view.project().trpg.module, prog, chatMessages());
+              return view.runtime.setProgress({ ...prog, trpgMod: { ...st10, got: { ...st10.got, [fact]: { floor: -1, by: "direct" } } } }, "trpg-mod"), toast("success", "已确认这条线索。"), view.renderBody();
+            }
+            view.runtime.clue.act({ kind: "fact", target: fact, value: "confirmed", note: "玩家手动确认（判定已成功）" }), toast("success", "已确认这条线索。"), view.renderBody();
+          }
         },
         // 阶段提醒的「推一把」：目标取前一阶段还差的节点里的线索，档位沿用 KP_LEVELS
         async "kp-lag-push"(view) {
           let c = view.runtime.clue.compute(), fact = "";
           if (!(c && stageLags(c.state).find((g) => fact = lagTarget(g.left, c.snap, c.prog)))) return toast("info", "目前没有可推进的线索。"), view.renderBody();
           let pick = await menuDialog({ title: "推一把", items: KP_LEVELS.map((x) => ({ label: x.label, value: String(x.level) })) });
-          pick && (saveKp(view, { push: { fact, level: Number(pick), floor: aiFloorCount2(chatMessages()) } }), view.renderBody());
+          pick && (saveKp2(view, { push: { fact, level: Number(pick), floor: aiFloorCount2(chatMessages()) } }), view.renderBody());
         },
         // 阶段提醒的「⋯」：手动把前一阶段还差的节点标完成
         async "kp-lag-menu"(view) {
@@ -19070,7 +19285,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
           note !== null && (clue.act({ kind: "done", target: pick, value: "force", note }), view.renderBody());
         },
         "kp-cancel"(view) {
-          saveKp(view, { push: null }), view.renderBody();
+          saveKp2(view, { push: null }), view.renderBody();
         }
       };
     }
@@ -23566,14 +23781,14 @@ ${yamlOf(k)}`).join(`
     let label = isEdit ? "审阅修改" : reopen ? "重新审阅保存" : "导入采用", prepare = () => {
       let p = view.project(), c = reopen && view.runtime.activeId() === projectId && isClueMode(p) ? view.runtime.clue.compute() : null;
       return prepareCommit(p, draft, { clue: c ? { snap: c.snap, prog: c.prog, config: normalizeClue(p.clue) } : null, label });
-    }, effects = (pr) => [...pr.guard ? [...pr.guard.diffs, ...pr.guard.notes] : [], ...pr.restored.length ? [`已经完成的节点会保留：${pr.restored.join("、")}（完成条件不变）`] : []], prep = prepare(), shown2 = effects(prep), stamp0 = reopen ? targetStamp(view.project(), savedIds) : "";
+    }, effects = (pr) => [...pr.guard ? [...pr.guard.diffs, ...pr.guard.notes] : [], ...pr.restored.length ? [`已经完成的节点会保留：${pr.restored.join("、")}（完成条件不变）`] : []], prep = prepare(), shown3 = effects(prep), stamp0 = reopen ? targetStamp(view.project(), savedIds) : "";
     if (reopen && (errs.length || prep.guard && prep.guard.diffs.length)) {
       let titleOf = (key) => lineTitle(draft.find((v) => v.id === key.split("/")[0]) || { key: "" }), changes = prep.changes.flatMap((c) => draft.length > 1 ? c.changes.map((t) => `${titleOf(c.key)}：${t}`) : c.changes);
       if (!await confirmDialog({
         title: "保存到大纲",
-        body: [`改动如下${shown2.length ? "；按这个聊天的进度：" : "。"}`, ...lines3].join(`
+        body: [`改动如下${shown3.length ? "；按这个聊天的进度：" : "。"}`, ...lines3].join(`
 `),
-        list: [...changes.slice(0, 12), ...shown2],
+        list: [...changes.slice(0, 12), ...shown3],
         okLabel: "保存",
         danger: !!errs.length || !!(prep.guard && prep.guard.diffs.length)
       }))
@@ -23583,7 +23798,7 @@ ${yamlOf(k)}`).join(`
     if (view.projectId !== projectId || !importJobOf(view, jobId)) return toast("warning", "确认期间已切换项目，未保存。");
     if (reopen && targetStamp(view.project(), savedIds) !== stamp0) return toast("warning", "确认期间大纲中这些线已被修改或删除，未保存。草稿和意见都保留，请重新确认。");
     let again = prepare();
-    if (JSON.stringify(effects(again)) !== JSON.stringify(shown2)) return toast("warning", "确认期间剧情进度已变化，影响与之前显示的不同，未保存。请重新确认。");
+    if (JSON.stringify(effects(again)) !== JSON.stringify(shown3)) return toast("warning", "确认期间剧情进度已变化，影响与之前显示的不同，未保存。请重新确认。");
     prep = again;
     let secretNames = isEdit ? null : importSecretNames(index), written = null;
     if (view.data.updateProject(projectId, (p) => {
@@ -26162,14 +26377,14 @@ ${b}`.trim();
     let label = isEdit ? "审阅修改" : reopen ? "重新审阅保存" : "导入采用", prepare = () => {
       let p = view.project(), c = reopen && view.runtime.activeId() === projectId && isClueMode2(p) ? view.runtime.clue.compute() : null;
       return prepareCommit(p, draft, { clue: c ? { snap: c.snap, prog: c.prog, config: normalizeClue2(p.clue) } : null, label });
-    }, effects = (pr) => [...pr.guard ? [...pr.guard.diffs, ...pr.guard.notes] : [], ...pr.restored.length ? [`已经完成的节点会保留：${pr.restored.join("、")}（完成条件不变）`] : []], prep = prepare(), shown2 = effects(prep), stamp0 = reopen ? targetStamp(view.project(), savedIds) : "";
+    }, effects = (pr) => [...pr.guard ? [...pr.guard.diffs, ...pr.guard.notes] : [], ...pr.restored.length ? [`已经完成的节点会保留：${pr.restored.join("、")}（完成条件不变）`] : []], prep = prepare(), shown3 = effects(prep), stamp0 = reopen ? targetStamp(view.project(), savedIds) : "";
     if (reopen && (errs.length || prep.guard && prep.guard.diffs.length)) {
       let titleOf = (key) => lineTitle2(draft.find((v) => v.id === key.split("/")[0]) || { key: "" }), changes = prep.changes.flatMap((c) => draft.length > 1 ? c.changes.map((t) => `${titleOf(c.key)}：${t}`) : c.changes);
       if (!await confirmDialog({
         title: "保存到模组",
-        body: [`改动如下${shown2.length ? "；按这个聊天的进度：" : "。"}`, ...lines3].join(`
+        body: [`改动如下${shown3.length ? "；按这个聊天的进度：" : "。"}`, ...lines3].join(`
 `),
-        list: [...changes.slice(0, 12), ...shown2],
+        list: [...changes.slice(0, 12), ...shown3],
         okLabel: "保存",
         danger: !!errs.length || !!(prep.guard && prep.guard.diffs.length)
       }))
@@ -26179,7 +26394,7 @@ ${b}`.trim();
     if (view.projectId !== projectId || !importJobOf2(view, jobId)) return toast("warning", "确认期间切换了项目，没有保存。");
     if (reopen && targetStamp(view.project(), savedIds) !== stamp0) return toast("warning", "确认期间模组里这些线又被改过（或删掉了），没有保存。草稿和意见都还在，请再点一次核对。");
     let again = prepare();
-    if (JSON.stringify(effects(again)) !== JSON.stringify(shown2)) return toast("warning", "确认期间剧情进度变了，对进度的影响和刚才显示的不同，没有保存。请再点一次核对。");
+    if (JSON.stringify(effects(again)) !== JSON.stringify(shown3)) return toast("warning", "确认期间剧情进度变了，对进度的影响和刚才显示的不同，没有保存。请再点一次核对。");
     prep = again;
     let secretNames = isEdit ? null : importSecretNames2(index), written = null;
     if (view.data.updateProject(projectId, (p) => {
@@ -26995,11 +27210,11 @@ ${r2.yaml}`,
   function playEditor(meta2, value, index) {
     let keys = PLAY_KEYS[meta2.kind];
     if (!keys) return "";
-    let shown2 = (key) => key === "步骤" ? hookSteps(value).join(`
+    let shown3 = (key) => key === "步骤" ? hookSteps(value).join(`
 `) : String(value[key] ?? ""), attrs = (key) => `data-node-field="${esc(meta2.field)}" data-i="${index}" data-k="${esc(key)}" data-play placeholder="${esc(PLAY_HINTS[key])}"`;
-    return `<details class="pi-play"${keys.some((key) => shown2(key).trim()) ? " open" : ""}><summary>玩法</summary>
+    return `<details class="pi-play"${keys.some((key) => shown3(key).trim()) ? " open" : ""}><summary>玩法</summary>
         ${keys.map((key) => {
-      let field3 = `<label class="pi-field"><span>${esc(key)}</span>${PLAY_LONG.has(key) ? `<textarea class="pi-ta" rows="2" ${attrs(key)}>${esc(shown2(key))}</textarea>` : `<input class="pi-inp" ${key === "进度钟" ? 'type="number" min="2" max="12" ' : ""}${attrs(key)} value="${esc(shown2(key))}">`}</label>`;
+      let field3 = `<label class="pi-field"><span>${esc(key)}</span>${PLAY_LONG.has(key) ? `<textarea class="pi-ta" rows="2" ${attrs(key)}>${esc(shown3(key))}</textarea>` : `<input class="pi-inp" ${key === "进度钟" ? 'type="number" min="2" max="12" ' : ""}${attrs(key)} value="${esc(shown3(key))}">`}</label>`;
       return PLAY_SHORT.has(key) ? `<div class="pi-pair">${field3}</div>` : field3;
     }).join("")}</details>`;
   }
@@ -27218,18 +27433,18 @@ ${extra.length ? `<p class="pi-hint">另有字段：${esc(extra.join("、"))}（
     let projectId = view.projectId, prepare = () => {
       let p = view.project(), cur = isClueMode(p) && view.runtime.activeId() === projectId ? view.runtime.clue.compute() : null;
       return prepareReplace(p, incoming, { clue: cur ? { snap: cur.snap, prog: cur.prog, config: normalizeClue(p.clue) } : null });
-    }, effects = (pr) => [...pr.guard ? [...pr.guard.diffs, ...pr.guard.notes] : [], ...pr.restored.length ? [`已经完成的节点会保留：${pr.restored.join("、")}（完成条件不变）`] : []], prep = prepare(), shown2 = effects(prep), lines3 = planLines(prep.plan);
+    }, effects = (pr) => [...pr.guard ? [...pr.guard.diffs, ...pr.guard.notes] : [], ...pr.restored.length ? [`已经完成的节点会保留：${pr.restored.join("、")}（完成条件不变）`] : []], prep = prepare(), shown3 = effects(prep), lines3 = planLines(prep.plan);
     if (!await confirmDialog({
       title: "替换当前模组",
-      body: `${lines3.length ? "" : "内容没有变化，"}当前模组换成这份文件的内容，对得上的剧情线和阶段保留原来的编号和进度${shown2.length ? "；按这个聊天的进度：" : "。"}`,
-      list: [...lines3.slice(0, 40), ...lines3.length > 40 ? [`……另有${lines3.length - 40}项`] : [], ...shown2],
+      body: `${lines3.length ? "" : "内容没有变化，"}当前模组换成这份文件的内容，对得上的剧情线和阶段保留原来的编号和进度${shown3.length ? "；按这个聊天的进度：" : "。"}`,
+      list: [...lines3.slice(0, 40), ...lines3.length > 40 ? [`……另有${lines3.length - 40}项`] : [], ...shown3],
       okLabel: "替换",
       danger: !0
     }))
       return;
     if (view.projectId !== projectId) return toast("warning", "确认期间切换了项目，没有替换。");
     let again = prepare();
-    if (JSON.stringify(effects(again)) !== JSON.stringify(shown2)) return toast("warning", "确认期间剧情进度变了，对进度的影响和刚才显示的不同，没有替换。请再点一次核对。");
+    if (JSON.stringify(effects(again)) !== JSON.stringify(shown3)) return toast("warning", "确认期间剧情进度变了，对进度的影响和刚才显示的不同，没有替换。请再点一次核对。");
     prep = again;
     let written = !1;
     if (view.data.updateProject(projectId, (p) => {
@@ -28255,11 +28470,11 @@ ${yaml}
             let head = incoming[0], { volumes: put } = putVolume([volume], volume.id, { ...head, key: volume.key, line: void 0 }, { allowLine: [] }), prepare = () => {
               let p = view.project(), cur = isClueMode(p) && view.runtime.activeId() === projectId ? view.runtime.clue.compute() : null;
               return prepareCommit(p, [put[0]], { clue: cur ? { snap: cur.snap, prog: cur.prog, config: normalizeClue(p.clue) } : null, label: "AI替换剧情线" });
-            }, effects = (pr) => [...pr.guard ? [...pr.guard.diffs, ...pr.guard.notes] : [], ...pr.restored.length ? [`已经完成的节点会保留：${pr.restored.join("、")}（完成条件不变）`] : []], prep = prepare(), shown2 = effects(prep), stamp0 = targetStamp(view.project(), [volume.id]);
+            }, effects = (pr) => [...pr.guard ? [...pr.guard.diffs, ...pr.guard.notes] : [], ...pr.restored.length ? [`已经完成的节点会保留：${pr.restored.join("、")}（完成条件不变）`] : []], prep = prepare(), shown3 = effects(prep), stamp0 = targetStamp(view.project(), [volume.id]);
             if (!await confirmDialog({
               title: `替换「${volumeName(volume.key)}」`,
-              body: `这条剧情线的阶段换成AI写的内容（编号和线头保留）${shown2.length ? "；按这个聊天的进度：" : "。"}`,
-              list: [...prep.changes.flatMap((c) => c.changes).slice(0, 12), ...shown2],
+              body: `这条剧情线的阶段换成AI写的内容（编号和线头保留）${shown3.length ? "；按这个聊天的进度：" : "。"}`,
+              list: [...prep.changes.flatMap((c) => c.changes).slice(0, 12), ...shown3],
               okLabel: "替换",
               danger: !0
             }))
@@ -28267,7 +28482,7 @@ ${yaml}
             if (view.projectId !== projectId) return toast("warning", "确认期间已切换项目，未替换。");
             if (targetStamp(view.project(), [volume.id]) !== stamp0) return toast("warning", "确认期间这条剧情线已被修改或删除，未替换。请重新确认。");
             let again = prepare();
-            if (JSON.stringify(effects(again)) !== JSON.stringify(shown2)) return toast("warning", "确认期间剧情进度已变化，影响与之前显示的不同，未替换。请重新确认。");
+            if (JSON.stringify(effects(again)) !== JSON.stringify(shown3)) return toast("warning", "确认期间剧情进度已变化，影响与之前显示的不同，未替换。请重新确认。");
             prep = again;
             let written = !1;
             return view.data.updateProject(projectId, (p) => {
@@ -28738,14 +28953,14 @@ ${yaml}
     let rows2 = [], label = (s) => {
       let k = s.line.units.findIndex((u) => u.id === s.at);
       return s.state === "暂停" && k >= 0 ? `暂停在第${k + 1}段` : s.state === "可开启" ? "可开始" : s.state === "未触发" ? "未开始" : s.state;
-    }, others = (lineStates || []).filter((s) => s !== current), shown2 = 0, hidden = 0;
+    }, others = (lineStates || []).filter((s) => s !== current), shown3 = 0, hidden = 0;
     for (let s of others) {
       let capped = ["暂停", "完成", "放弃", "已过"].includes(s.state);
-      if (capped && shown2 >= 5) {
+      if (capped && shown3 >= 5) {
         hidden++;
         continue;
       }
-      capped && shown2++, rows2.push(`- ${s.line.id} ${s.line.name}：${label(s)}`);
+      capped && shown3++, rows2.push(`- ${s.line.id} ${s.line.name}：${label(s)}`);
     }
     return hidden && rows2.push(`- 另有 ${hidden} 条已暂停或已结束`), rows2.length ? ["【其他剧情线】", ...rows2].join(`
 `) : "";
@@ -28781,9 +28996,40 @@ ${body}` : body;
   init_st();
   init_llm();
   init_store();
-  init_dom();
   init_outline();
   init_trpg_clue_rules();
+
+  // src/trpg/trpg-kp-off.js
+  init_dom();
+  init_st();
+  init_trpg_kp();
+  init_trpg_kp_check();
+  function offerOffTrack({ result: result2, stage }, deps) {
+    let { notice, saveKp: saveKp3 } = deps, actions13 = [], steer = (text6) => (saveKp3({ push: { kind: "steer", text: text6, floor: aiFloorCount2(chatMessages()) } }), notice.hide("kp-offtrack"));
+    result2.pullBack && (actions13.push({ label: "按建议拉回", primary: !0, run: () => steer(result2.pullBack) }), actions13.push({
+      label: "先看再改（可能剧透）",
+      run: async () => {
+        let text6 = await promptDialog({ title: "按建议拉回", label: "下一轮正文会这样把剧情引回来，可以修改", value: result2.pullBack, multiline: !0 });
+        if (text6 == null || !String(text6).trim()) return offerOffTrack({ result: result2, stage }, deps);
+        steer(String(text6).trim());
+      }
+    })), result2.offReason && actions13.push({
+      label: "查看原因（可能剧透）",
+      run: async () => {
+        await openDialog({ title: "偏离原因", html: `<p class="pi-hint">${esc(result2.offReason)}</p>` }), offerOffTrack({ result: result2, stage }, deps);
+      }
+    }), actions13.push({
+      label: "给点线索",
+      run: async () => {
+        let target = deps.pushTarget();
+        if (!target) return notice.show({ id: "kp-offtrack", title: "眼下没有能推的线索", body: "", timeout: 4e3 });
+        let pick = await menuDialog({ title: "给点线索", items: KP_LEVELS.map((x) => ({ label: x.label, value: String(x.level) })) });
+        pick && (saveKp3({ push: { fact: target.fact, level: Number(pick), floor: aiFloorCount2(chatMessages()) } }), notice.hide("kp-offtrack"));
+      }
+    }), actions13.push({ label: "这次不管", run: () => notice.hide("kp-offtrack") }), stage && actions13.push({ label: "本阶段不再提醒", run: () => (saveKp3({ offMuted: stage }), notice.hide("kp-offtrack")) }), notice.show({ id: "kp-offtrack", title: "剧情偏离模组", body: kpOffText(result2.offKind), actions: actions13 });
+  }
+
+  // src/trpg/trpg-kp-run.js
   init_trpg_clue_tables();
   init_trpg_clue_runtime();
   init_trpg();
@@ -28799,21 +29045,29 @@ ${body}` : body;
   init_st();
   init_llm();
   init_store();
+  init_outline();
   init_trpg();
+  init_trpg_kp();
   init_trpg_kp_check();
   init_module();
   init_run_state();
-  var RETRIES = 2, RETRY_GAP_MS = 2e3, strip = (s) => String(s || "").replace(/[\s　"'“”‘’「」『』]/g, "");
-  function candidates(mod, st10) {
-    let b = currentBeat(mod, st10), scenes = [.../* @__PURE__ */ new Set([st10.scene, b && b.kind === "fixed" ? b.scene : ""])].map((id) => sceneAt(mod, id, st10.beat)).filter(Boolean);
+  init_run_push();
+  init_run_table();
+  var RETRIES = 2, RETRY_GAP_MS = 2e3, strip = (s) => String(s || "").replace(/[\s　"'“”‘’「」『』]/g, ""), BEAT_DONE_TEXT = "这一幕已经演完";
+  function candidates(mod, st10, pushed = []) {
+    let b = currentBeat(mod, st10), scenes = [.../* @__PURE__ */ new Set([st10.scene, b && b.kind === "fixed" ? b.scene : ""])].map((id) => sceneAt(mod, id, st10.beat)).filter(Boolean), has = (id) => st10.got[id] || st10.table && st10.table[id];
     return {
       scene: sceneAt(mod, st10.scene, st10.beat),
-      direct: scenes.flatMap((s) => s.clues).filter((c) => !c.check && !st10.got[c.id]),
+      direct: scenes.flatMap((s) => s.clues).filter((c) => (!c.check || pushed.includes(c.id)) && !has(c.id)),
       reveals: [...new Set(scenes.flatMap((s) => s.reveals))].filter((r) => !st10.revealed.includes(r))
     };
   }
-  function modCheckMessages({ mod, st: st10, recent }) {
-    let b = currentBeat(mod, st10), { scene, direct, reveals } = candidates(mod, st10), whens = whenEvents(mod, st10), cands = b ? nextBeats(mod, b.id) : [], beat = b ? `${clockText3(b)}，${b.kind === "fixed" ? `固定幕：${b.what || ""}${moduleScene(mod, b.scene) ? `（${moduleScene(mod, b.scene).name}）` : ""}` : `自由探索，剩${st10.roundsLeft}回合，可去：${placesOf(mod, b).map((s) => s.name).join("、")}`}` : "（没有日程）";
+  function pushedClues(prog, floors) {
+    let p = prog && prog.trpgKp && prog.trpgKp.push;
+    return p && p.kind !== "steer" && p.level === 3 && p.fact && (p.floor === floors - 1 || p.floor === floors) ? [p.fact] : [];
+  }
+  function modCheckMessages({ mod, st: st10, recent, pushed = [] }) {
+    let b = currentBeat(mod, st10), { scene, direct, reveals } = candidates(mod, st10, pushed), whens = whenEvents(mod, st10), cands = b ? nextBeats(mod, b.id) : [], beat = b ? `${clockText3(b)}，${b.kind === "fixed" ? `固定幕：${b.what || ""}${moduleScene(mod, b.scene) ? `（${moduleScene(mod, b.scene).name}）` : ""}` : `自由探索，剩${st10.roundsLeft}回合，可去：${placesOf(mod, b).map((s) => s.name).join("、")}`}` : "（没有日程）";
     return [
       {
         role: "system",
@@ -28827,9 +29081,9 @@ ${body}` : body;
           "5. beatDone：当前是固定幕时，这一幕的事情本轮是否已经演完；不是固定幕填 false。",
           "6. events：「待判断的情况」里本轮已经成立的，填序号。",
           "7. next：只在【候选的下一幕】存在、且本幕已经结束时填，写其中一个 id；还不能判断就留空。",
-          "8. off：正文明显偏离了模组（编了模组里没有的重要人物、地点、线索，或提前说破了真相）才写一句话说明，否则留空。玩家做了计划外的小事不算。",
+          "8. off：正文明显偏离了模组（编了模组里没有的重要人物、地点、线索，或提前说破了真相）才写一句玩家看得到的说明，不写具体真相，否则留空。玩家做了计划外的小事不算。偏离时 offKind 从 stray（离开了当前场景，去做模组外的事）、invent（编了模组里没有的重要人物、地点、线索）、skip（跳过了该进行的内容）、reveal（提前说破了后面的真相）里选一种，pullBack 写一小段给正文的拉回建议，只引用最近正文里已经写出来的内容，不提玩家还没得知的东西。没偏离时 offKind、pullBack 留空。",
           "严格输出一个 JSON，不要写别的：",
-          '{"scene":"","clues":[{"id":"","quote":""}],"reveals":[{"n":1,"quote":""}],"freeRound":false,"beatDone":false,"events":[],"next":"","off":""}'
+          '{"scene":"","clues":[{"id":"","quote":""}],"reveals":[{"n":1,"quote":""}],"freeRound":false,"beatDone":false,"events":[],"next":"","off":"","offKind":"","pullBack":""}'
         ].join(`
 `)
       },
@@ -28867,47 +29121,93 @@ ${mod.truth}` : ""
       }
     ];
   }
-  function parseModReply(text6, { mod, st: st10, haystack }) {
+  var jsonOf = (text6) => {
     let raw = String(text6 || ""), a = raw.indexOf("{"), b = raw.lastIndexOf("}");
     if (a < 0 || b <= a) throw new Error("检测结果不是 JSON");
-    let v;
     try {
-      v = JSON.parse(raw.slice(a, b + 1));
+      return JSON.parse(raw.slice(a, b + 1));
     } catch {
       throw new Error("检测结果 JSON 无法解析");
     }
-    let hay = strip(haystack), quoted = (q) => strip(q).length >= 4 && hay.includes(strip(q)), list3 = (x) => Array.isArray(x) ? x.filter((i) => i && typeof i == "object") : [], cand = candidates(mod, st10), direct = new Set(cand.direct.map((c) => c.id)), reveals = cand.reveals, whens = new Set(whenEvents(mod, st10).map((x) => x.i)), cb = currentBeat(mod, st10), nexts = cb ? nextBeats(mod, cb.id).map((x) => x.id) : [];
+  };
+  function parseModReply(text6, { mod, st: st10, haystack, pushed = [] }) {
+    let v = jsonOf(text6), hay = strip(haystack), quoted = (q) => strip(q).length >= 4 && hay.includes(strip(q)), list3 = (x) => Array.isArray(x) ? x.filter((i) => i && typeof i == "object") : [], cand = candidates(mod, st10, pushed), direct = new Set(cand.direct.map((c) => c.id)), reveals = cand.reveals, whens = new Set(whenEvents(mod, st10).map((x) => x.i)), cb = currentBeat(mod, st10), nexts = cb ? nextBeats(mod, cb.id).map((x) => x.id) : [], okClues = list3(v.clues).filter((c) => direct.has(String(c.id)) && quoted(c.quote)), okReveals = list3(v.reveals).filter((r) => reveals[Number(r.n) - 1] && quoted(r.quote)), offKind = typeof v.offKind == "string" && Object.hasOwn(KP_OFF_KINDS, v.offKind.trim()) ? v.offKind.trim() : "";
     return {
       scene: typeof v.scene == "string" ? v.scene.trim() : "",
-      clues: list3(v.clues).filter((c) => direct.has(String(c.id)) && quoted(c.quote)).map((c) => String(c.id)),
-      reveals: list3(v.reveals).filter((r) => reveals[Number(r.n) - 1] && quoted(r.quote)).map((r) => reveals[Number(r.n) - 1]),
+      clues: okClues.map((c) => String(c.id)),
+      quotes: Object.fromEntries(okClues.map((c) => [String(c.id), String(c.quote).trim()])),
+      reveals: okReveals.map((r) => reveals[Number(r.n) - 1]),
+      revealQuotes: Object.fromEntries(okReveals.map((r) => [reveals[Number(r.n) - 1], String(r.quote).trim()])),
+      viaPush: okClues.map((c) => String(c.id)).filter((id) => pushed.includes(id)),
       freeUsed: v.freeRound === !0,
       beatDone: v.beatDone === !0,
       events: (Array.isArray(v.events) ? v.events : []).map(Number).filter((i) => whens.has(i)),
       next: typeof v.next == "string" && nexts.length > 1 && nexts.includes(v.next.trim()) ? v.next.trim() : "",
-      off: typeof v.off == "string" ? v.off.trim() : ""
+      off: typeof v.off == "string" ? v.off.trim() : "",
+      offKind,
+      pullBack: typeof v.pullBack == "string" ? v.pullBack.trim() : ""
     };
   }
+  function modRecheckMessages({ mod, st: st10, recent, direct, reveals, fixed }) {
+    return [
+      {
+        role: "system",
+        content: [
+          "你是跑团模组的 KP 助手。玩家觉得进度卡住了，请回头读下面这几楼正文，逐条判断列出的线索、信息是不是已经在这段正文里发生过。只判断，不续写。",
+          "规则：",
+          "1. 只判断列出来的条目，不要判断别的，也不要补充没列出来的。",
+          "2. clues、reveals 每条必须给 quote：从正文里原样抄下来的一句话作为证据；抄不出原句就不要列。只是暗示、猜测、路过、还没真正到手的不算。",
+          fixed ? "3. beatDone：当前这一幕的事情在这段正文里是否已经演完。" : "3. beatDone：填 false。",
+          "严格输出一个 JSON，不要写别的：",
+          '{"clues":[{"id":"","quote":""}],"reveals":[{"n":1,"quote":""}],"beatDone":false}'
+        ].join(`
+`)
+      },
+      {
+        role: "user",
+        content: [
+          `【正文（第${recent.length ? recent[0].floor : 0}–${recent.length ? recent[recent.length - 1].floor : 0}楼）】
+${recent.map((m) => `[第${m.floor}楼] ${m.user ? "玩家" : "正文"}：${m.text}`).join(`
+
+`) || "（没有）"}`,
+          `【直接线索】
+${direct.map((c) => `- id ${c.id}：${c.content}`).join(`
+`) || "（没有）"}`,
+          `【应让玩家得知的信息】
+${reveals.map((r, i) => `- ${i + 1}：${r}`).join(`
+`) || "（没有）"}`,
+          fixed ? `【当前这一幕】
+${clockText3(currentBeat(mod, st10))}：${currentBeat(mod, st10).what || ""}` : ""
+        ].filter(Boolean).join(`
+
+`)
+      }
+    ];
+  }
   function createModKp(deps) {
-    let running2 = !1, again = !1, lastKey = "";
+    let running2 = !1, again = !1, lastKey = "", labelsOf = (project) => isPlainObject(project.clue && project.clue.labels) ? project.clue.labels : {}, stateOf = (project, mod, chat) => ({ ...modState(mod, deps.getProgress(), chat), table: modTableGot(project, mod) });
+    function mirrorItems(project, mod, before, next) {
+      let index = moduleClueIndex(mod), labels = labelsOf(project);
+      return Object.keys(next.got).filter((id) => !before.got[id] && !before.table[id] && index.has(id)).map((id) => ({ id, text: index.get(id).content, label: kpFactLabel(labels, id, index.get(id).content), create: !0 }));
+    }
     async function run({ floor = -1, manual = !1 } = {}) {
       let project = deps.getProject();
       if (!project || !kpAutoOn(deps.data.settings())) return null;
-      if (running2) return again = !0, null;
+      if (running2) return again = !0, deps.log("跑团检测：上一次还没结束，结束后再检测"), null;
       let chat = chatMessages(), at = floor >= 0 && chat[floor] && !chat[floor].is_user ? floor : chat.length - 1, msg = chat[at];
       if (!msg || msg.is_user || msg.is_system) return null;
       let key = `${deps.ticket().chat}:${at}:${Number(msg.swipe_id) || 0}:${msg.send_date ?? ""}`;
       if (!manual && key === lastKey) return null;
-      let mod = project.trpg.module, st10 = modState(mod, deps.getProgress()), t = deps.ticket();
+      let mod = project.trpg.module, st10 = stateOf(project, mod, chat), t = deps.ticket(), iso0 = deps.clue.opScope().iso;
       running2 = !0;
       try {
         lastKey = key;
-        let recent = recentTwo(chat), messages = modCheckMessages({ mod, st: st10, recent }), parsed = null;
+        let recent = recentTwo(chat), pushed = pushedClues(deps.getProgress(), aiFloorCount2(chat)), messages = modCheckMessages({ mod, st: st10, recent, pushed }), parsed = null;
         deps.log(`跑团检测（场景池）：第 ${at} 楼`);
         for (let attempt = 0; ; attempt += 1)
           try {
             if (!deps.ticketValid(t)) return null;
-            parsed = parseModReply(await requestLlm(messages, resolveLlm(deps.data.settings(), "check"), { timeoutMs: 12e4 }), { mod, st: st10, haystack: `${msg.mes || ""}
+            parsed = parseModReply(await requestLlm(messages, resolveLlm(deps.data.settings(), "check"), { timeoutMs: 12e4 }), { mod, st: st10, pushed, haystack: `${msg.mes || ""}
 ${recent.map((m) => m.text).join(`
 `)}` });
             break;
@@ -28919,9 +29219,18 @@ ${recent.map((m) => m.text).join(`
         let now = chatMessages()[at];
         if (!now || now.send_date !== msg.send_date || (Number(now.swipe_id) || 0) !== (Number(msg.swipe_id) || 0)) return null;
         deps.notice.hide("checkfail");
-        let prog = deps.getProgress(), next = applyDetection(mod, modState(mod, prog), parsed, { floor: at, checks: trpgCheckResults(chatMessages()) });
-        return prog && deps.setProgress({ ...prog, trpgMod: next }, "trpg-mod"), parsed.off && deps.notice.show({ id: "kp-offtrack", title: "剧情偏离模组", body: parsed.off, actions: [{ label: "知道了", run: () => {
-        } }], timeout: 8e3 }), deps.log(`跑团检测（场景池）完成：拿到 ${parsed.clues.length} 条直接线索${parsed.beatDone || parsed.freeUsed ? "，推进日程" : ""}${parsed.off ? "，偏离模组" : ""}`), parsed;
+        let chatNow = chatMessages(), checks = trpgCheckResults(chatNow), before = stateOf(project, mod, chatNow), prog = deps.getProgress(), next = applyDetection(mod, before, parsed, { floor: at, checks, chat: chatNow }), items = mirrorItems(project, mod, before, next), labels = labelsOf(project), labelOf2 = (id) => kpFactLabel(labels, id, (moduleClueIndex(mod).get(id) || {}).content), sc = moduleScene(mod, parsed.scene), kp = deps.kpOf(), stage = st10.beat, muted = !!stage && kp.offMuted === stage, result2 = {
+          facts: parsed.clues.map((id) => ({ id, ok: !0, why: "", quote: parsed.quotes[id] || "", note: "" })),
+          conds: parsed.reveals.map((text6) => ({ text: text6, ok: !0, why: "", quote: parsed.revealQuotes[text6] || "", note: "" })),
+          sceneName: sc ? sc.name : "",
+          offTrack: !!parsed.off,
+          offKind: parsed.offKind,
+          offReason: parsed.off,
+          pullBack: parsed.pullBack
+        };
+        prog && deps.setProgress({ ...prog, trpgMod: next }, "trpg-mod");
+        let tables = items.length ? await deps.mirrorTables(items, project, t, iso0) : [];
+        return deps.ticketValid(t) ? (deps.saveKp({ log: pushLog(deps.kpOf().log, { ...kpLogEntry({ floor: at, result: result2, labelOf: labelOf2, off: result2.offTrack, failed: modFailedChecks(mod, before, checks) }), ...tables.length ? { tables } : {} }) }), parsed.off && !muted && deps.offerOffTrack({ result: result2, stage }), deps.log(`跑团检测（场景池）完成：拿到 ${parsed.clues.length} 条直接线索${parsed.beatDone || parsed.freeUsed ? "，推进日程" : ""}${parsed.off ? "，偏离模组" : ""}`), parsed) : (deps.log("跑团检测写表后聊天或项目已切换，不再保存日志"), null);
       } catch (error) {
         return deps.ticketValid(t) && (lastKey = "", deps.log(`跑团检测失败：${error.message}`), deps.notice.show({
           id: "checkfail",
@@ -28937,24 +29246,92 @@ ${recent.map((m) => m.text).join(`
         running2 = !1, again && (again = !1, deps.setTimeout(() => run({ floor: -1 }), 0));
       }
     }
-    return { run, reset: () => (again = !1, lastKey = "") };
+    async function recheck({ floors = 10 } = {}) {
+      let project = deps.getProject();
+      if (!project) return { error: "没有启用的跑团项目" };
+      if (running2) return { error: "上一次检测还没结束，稍后再试" };
+      let mod = project.trpg.module, chat = chatMessages(), recent = recentFloors(chat, floors);
+      if (!recent.length) return { error: "聊天里还没有正文" };
+      let st10 = stateOf(project, mod, chat), { direct, reveals } = candidates(mod, st10), b = currentBeat(mod, st10), fixed = !!b && b.kind === "fixed" && !st10.ended;
+      if (!direct.length && !reveals.length && !fixed) return { empty: !0 };
+      let messages = modRecheckMessages({ mod, st: st10, recent, direct, reveals, fixed }), t = deps.ticket(), iso0 = deps.clue.opScope().iso, labels = labelsOf(project), labelOf2 = (id) => kpFactLabel(labels, id, (moduleClueIndex(mod).get(id) || {}).content);
+      running2 = !0, deps.log(`重新核实阶段：第 ${recent[0].floor}–${recent[recent.length - 1].floor} 楼，${direct.length} 条线索、${reveals.length} 条信息`);
+      try {
+        let v = null, hay = recent.filter((m) => !m.user).map((m) => m.text).join(`
+`);
+        for (let attempt = 0; ; attempt += 1)
+          try {
+            if (!deps.ticketValid(t)) return null;
+            v = jsonOf(await requestLlm(messages, resolveLlm(deps.data.settings(), "check"), { timeoutMs: 18e4 }));
+            break;
+          } catch (error) {
+            if (!deps.ticketValid(t) || attempt >= RETRIES) throw error;
+            deps.log(`重新核实请求失败：${error.message}，${RETRY_GAP_MS / 1e3} 秒后第 ${attempt + 1} 次重试`), await new Promise((resolve) => deps.setTimeout(resolve, RETRY_GAP_MS));
+          }
+        if (!deps.ticketValid(t)) return null;
+        let h = strip(hay), quoted = (q) => strip(q).length >= 4 && h.includes(strip(q)), list3 = (x) => Array.isArray(x) ? x.filter((i) => i && typeof i == "object") : [], cl = list3(v.clues), rv = list3(v.reveals);
+        return { mod: !0, result: {
+          facts: direct.map((c) => {
+            let r = cl.find((x) => String(x.id) === c.id), ok = !!r && quoted(r.quote);
+            return { id: c.id, ok, why: "", quote: ok ? String(r.quote).trim() : "", note: ok ? "" : r ? "给出的原句在正文里找不到" : "正文里没有拿到" };
+          }),
+          conds: [
+            ...reveals.map((text6, i) => {
+              let r = rv.find((x) => Number(x.n) === i + 1), ok = !!r && quoted(r.quote);
+              return { text: text6, ok, why: "", quote: ok ? String(r.quote).trim() : "", note: ok ? "" : "还没得知" };
+            }),
+            ...fixed ? [{ text: BEAT_DONE_TEXT, ok: v.beatDone === !0, why: "", quote: "", note: v.beatDone === !0 ? "" : "还没演完" }] : []
+          ],
+          sceneName: ""
+        }, labelOf: labelOf2, from: recent[0].floor, to: recent[recent.length - 1].floor, t, iso0 };
+      } finally {
+        running2 = !1, again && (again = !1, deps.setTimeout(() => run({ floor: -1 }), 0));
+      }
+    }
+    async function applyRecheck(r, pick) {
+      let project = deps.getProject();
+      if (!r || !project || !deps.ticketValid(r.t)) return null;
+      let mod = project.trpg.module, chat = chatMessages(), facts = new Set(pick.facts || []), condSet = new Set(pick.conds || []), before = stateOf(project, mod, chat), okFacts = r.result.facts.filter((f) => f.ok && facts.has(f.id)).map((f) => f.id), okReveals = r.result.conds.filter((x) => x.ok && x.text !== BEAT_DONE_TEXT && condSet.has(x.text)).map((x) => x.text), beatDone = r.result.conds.some((x) => x.ok && x.text === BEAT_DONE_TEXT) && condSet.has(BEAT_DONE_TEXT), checks = trpgCheckResults(chat), next = applyDetection(mod, before, { clues: okFacts, reveals: okReveals, beatDone }, { floor: r.to, checks, chat }), items = mirrorItems(project, mod, before, next), prog = deps.getProgress();
+      prog && deps.setProgress({ ...prog, trpgMod: next }, "trpg-mod");
+      let tables = items.length ? await deps.mirrorTables(items, project, r.t, r.iso0) : [];
+      if (!deps.ticketValid(r.t)) return null;
+      let applied = {
+        ...r.result,
+        facts: r.result.facts.map((f) => f.ok && !facts.has(f.id) ? { ...f, ok: !1, note: "没选写入" } : f),
+        conds: r.result.conds.map((x) => x.ok && !condSet.has(x.text) ? { ...x, ok: !1, note: "没选写入" } : x)
+      };
+      return deps.saveKp({ log: pushLog(deps.kpOf().log, { ...kpLogEntry({ floor: r.to, result: applied, labelOf: r.labelOf, off: !1 }), recheck: r.from, ...tables.length ? { tables } : {} }) }), deps.log(`重新核实写入：${okFacts.length} 条线索、${okReveals.length + (beatDone ? 1 : 0)} 个条件`), { facts: okFacts.length, conds: okReveals.length + (beatDone ? 1 : 0) };
+    }
+    function clearDetected() {
+      let prog = deps.getProgress(), raw = prog && prog.trpgMod, got2 = raw && raw.got || {}, keep = Object.fromEntries(Object.entries(got2).filter(([, g]) => !g || g.by !== "direct")), n = Object.keys(got2).length - Object.keys(keep).length;
+      return n && deps.setProgress({ ...prog, trpgMod: { ...raw, got: keep } }, "trpg-mod"), lastKey = "", n;
+    }
+    return { run, recheck, applyRecheck, clearDetected, reset: () => (again = !1, lastKey = "") };
   }
 
   // src/trpg/trpg-kp-run.js
+  init_run_push();
+  init_run_state();
+  init_run_table();
   init_trpg_kp_check();
   var CHECK_RETRIES = 3, RETRY_GAP_MS2 = 2e3;
   function createKpRunner(deps) {
-    let { data, notice, log } = deps, running2 = !1, again = !1, lastKey = "", modKp = createModKp(deps);
+    let { data, notice, log } = deps, running2 = !1, again = !1, lastKey = "", modKp = createModKp({ ...deps, mirrorTables: (...a) => mirrorTables(...a), offerOffTrack: (...a) => offerOffTrack2(...a), saveKp: (patch) => saveKp3(patch), kpOf: () => kpOf() });
     function kpOf() {
       return (deps.getProgress() || {}).trpgKp || {};
     }
-    function saveKp2(patch) {
+    function saveKp3(patch) {
       let prog = deps.getProgress();
       prog && deps.setProgress({ ...prog, trpgKp: { ...prog.trpgKp || {}, ...patch } }, "trpg-kp");
     }
     async function run({ floor = -1, manual = !1 } = {}) {
       let project = deps.getProject();
-      if (isModuleProject(project)) return modKp.run({ floor, manual });
+      if (isModuleProject(project))
+        try {
+          return await modKp.run({ floor, manual });
+        } finally {
+          deps.setTimeout(() => autoVerify(), 0);
+        }
       if (!project || !kpAutoOn(data.settings())) return project && deps.setTimeout(() => autoVerify(), 0), null;
       if (running2) return again = !0, log("跑团检测：上一次还没结束，结束后再检测"), null;
       let chat = chatMessages(), at = floor >= 0 && chat[floor] && !chat[floor].is_user ? floor : chat.length - 1, msg = chat[at];
@@ -29004,7 +29381,7 @@ ${recent.map((m) => m.text).join(`
         let seedsDone = { ...kp.seeds || {} };
         for (let x of result2.seeds || []) x.ok && (seedsDone[x.id] = { floor: at, swipe: Number(msg.swipe_id) || 0, stamp: String(msg.send_date ?? ""), quote: x.quote });
         let tables = await mirrorTables(recorded, project, t, iso0);
-        return deps.ticketValid(t) ? (saveKp2({ conds, ...result2.seeds ? { seeds: seedsDone } : {}, log: pushLog(kp.log, { ...kpLogEntry({ floor: at, result: result2, labelOf: labelOf2, off: result2.offTrack, checkOf: (id) => !!(kpFind(c.state, id) || {}).discovery?.check, failed: kpFailedChecks({ state: c.state, snap: c.snap, effective: (id, snap2) => effectiveFact(id, snap2, c.prog), checks }) }), ...tables.length ? { tables } : {} }) }), deps.clue.invalidate("kp-check"), result2.offTrack && !muted && offerOffTrack({ result: result2, stage }), log(`跑团检测完成：拿到 ${result2.facts.filter((x) => x.ok).length} 条线索，${result2.conds.filter((x) => x.ok).length} 个条件成立${result2.offTrack ? "，偏离模组" : ""}`), result2) : (log("跑团检测写表后聊天或项目已切换，不再保存日志"), null);
+        return deps.ticketValid(t) ? (saveKp3({ conds, ...result2.seeds ? { seeds: seedsDone } : {}, log: pushLog(kp.log, { ...kpLogEntry({ floor: at, result: result2, labelOf: labelOf2, off: result2.offTrack, checkOf: (id) => !!(kpFind(c.state, id) || {}).discovery?.check, failed: kpFailedChecks({ state: c.state, snap: c.snap, effective: (id, snap2) => effectiveFact(id, snap2, c.prog), checks }) }), ...tables.length ? { tables } : {} }) }), deps.clue.invalidate("kp-check"), result2.offTrack && !muted && offerOffTrack2({ result: result2, stage }), log(`跑团检测完成：拿到 ${result2.facts.filter((x) => x.ok).length} 条线索，${result2.conds.filter((x) => x.ok).length} 个条件成立${result2.offTrack ? "，偏离模组" : ""}`), result2) : (log("跑团检测写表后聊天或项目已切换，不再保存日志"), null);
       } catch (error) {
         return deps.ticketValid(t) && (lastKey = "", log(`跑团检测失败：${error.message}`), notice.show({
           id: "checkfail",
@@ -29025,16 +29402,16 @@ ${recent.map((m) => m.text).join(`
       return a && Number(a.every) > 0 ? Number(a.every) : 0;
     }
     function setAutoVerify(every) {
-      saveKp2({ autoVerify: every > 0 ? { every, last: chatMessages().length } : null });
+      saveKp3({ autoVerify: every > 0 ? { every, last: chatMessages().length } : null });
     }
     let autoBusy = !1;
     async function autoVerify() {
       let every = autoVerifyEvery();
       if (!every || autoBusy || running2) return;
       let floors = chatMessages().length, last = Number((kpOf().autoVerify || {}).last) || 0;
-      if (floors < last) return saveKp2({ autoVerify: { every, last: floors } });
+      if (floors < last) return saveKp3({ autoVerify: { every, last: floors } });
       if (!(floors - last < every)) {
-        autoBusy = !0, saveKp2({ autoVerify: { every, last: floors } });
+        autoBusy = !0, saveKp3({ autoVerify: { every, last: floors } });
         try {
           let r = await recheck({ floors: every + 2 });
           if (!r || r.error || r.empty) return r && r.error && log(`自动核实没做：${r.error}`);
@@ -29045,7 +29422,7 @@ ${recent.map((m) => m.text).join(`
             title: "自动核实阶段",
             body: `第${r.from}–${r.to}楼里找到${r.result.facts.filter((f) => f.ok).length}条线索、${r.result.conds.filter((x) => x.ok).length}个条件，确认后写入`,
             actions: [
-              { label: "查看并写入", primary: !0, run: () => confirmRecheck(r, { kp: api, compute: () => deps.clue.compute(), title: "自动核实阶段" }) },
+              { label: "查看并写入", primary: !0, run: () => confirmRecheck(r, { kp: api, compute: () => isModuleProject(deps.getProject()) ? null : deps.clue.compute(), title: "自动核实阶段" }) },
               { label: "忽略", run: () => {
               } }
             ]
@@ -29063,10 +29440,18 @@ ${recent.map((m) => m.text).join(`
         deps.clue.invalidate();
         let now = deps.clue.compute(), sh = findSheet(now && now.snap.tables || {}, name);
         return sh.error ? null : { sheet: sh.sheet, col: sheetRows(sh.sheet).col };
-      }, writeRow = async (name, find, data2) => {
+      }, writeRow = async (name, find, data2, make = null) => {
         if (!live2()) return "写表前切换了聊天、项目或数据隔离";
         let t0 = tableNow(name), at = t0 ? find(t0) : -1;
         if (at === -2) return "表里有多行同一个编号，没写";
+        if (at < 1 && make && t0 && typeof api2.insertRow == "function") {
+          let row3 = make(t0);
+          if (Object.keys(row3).some((k) => t0.col(k) < 0)) return `表里缺少列：${Object.keys(row3).filter((k) => t0.col(k) < 0).join("、")}`;
+          if (await Promise.resolve(api2.insertRow({ tableName: name, data: row3, skipNotify: !0 })).catch(() => -1) < 0) return "表里没有这一行，补行也失败了";
+          if (!live2()) return "补行途中切换了聊天、项目或数据隔离，没法确认结果";
+          let t4 = tableNow(name), at4 = t4 ? find(t4) : -1;
+          return at4 >= 1 && Object.entries(data2).every(([k, v]) => cellText(t4.sheet.content[at4][t4.col(k)]) === cellText(v)) ? "ok" : "补了行但回读对不上";
+        }
         if (at < 1) return "表里还没有这一行，没写";
         if (Object.keys(data2).some((k) => t0.col(k) < 0)) return `表里缺少列：${Object.keys(data2).filter((k) => t0.col(k) < 0).join("、")}`;
         if (typeof api2.updateRow == "function") await Promise.resolve(api2.updateRow(name, at, data2)).catch(() => !1);
@@ -29092,10 +29477,12 @@ ${recent.map((m) => m.text).join(`
         for (let x of items) {
           let data2 = { [fb.状态列]: first(fb.已核实值, "已核实") };
           fb.内容列 && x.text && (data2[fb.内容列] = x.text);
-          let entry = { label: x.label, fact: await writeRow(fb.表, findBy([fb.编号列], ([c]) => c === x.id), data2) };
+          let makeFact = x.create ? (t0) => ({ [fb.编号列]: x.id, ...t0.col("标签") >= 0 ? { 标签: x.label } : {}, ...t0.col("登记口径") >= 0 ? { 登记口径: x.text || "" } : {}, ...data2 }) : null, entry = { label: x.label, fact: await writeRow(fb.表, findBy([fb.编号列], ([c]) => c === x.id), data2, makeFact) };
           if (kb && kb.方式列 && kb.事实列 && kb.角色列 && entry.fact === "ok") {
             let kd = { [kb.方式列]: first(kb.有效值, "亲见") };
-            kb.可信度列 && (kd[kb.可信度列] = first(kb.已核实值, "已核实")), entry.know = await writeRow(kb.表, findBy([kb.事实列, kb.角色列], ([f, a]) => f === x.id && SELF_KEYS.includes(a.toLowerCase())), kd);
+            kb.可信度列 && (kd[kb.可信度列] = first(kb.已核实值, "已核实"));
+            let makeKnow = x.create ? (t0) => ({ ...t0.col("键") >= 0 ? { 键: `${x.id}@主角` } : {}, [kb.事实列]: x.id, [kb.角色列]: "主角", ...kd }) : null;
+            entry.know = await writeRow(kb.表, findBy([kb.事实列, kb.角色列], ([f, a]) => f === x.id && SELF_KEYS.includes(a.toLowerCase())), kd, makeKnow);
           }
           out.push(entry);
         }
@@ -29104,33 +29491,20 @@ ${recent.map((m) => m.text).join(`
       }
       return out;
     }
-    function offerOffTrack({ result: result2, stage }) {
-      let actions13 = [], steer = (text6) => (saveKp2({ push: { kind: "steer", text: text6, floor: aiFloorCount2(chatMessages()) } }), notice.hide("kp-offtrack"));
-      result2.pullBack && (actions13.push({ label: "按建议拉回", primary: !0, run: () => steer(result2.pullBack) }), actions13.push({
-        label: "先看再改（可能剧透）",
-        run: async () => {
-          let text6 = await promptDialog({ title: "按建议拉回", label: "下一轮正文会这样把剧情引回来，可以修改", value: result2.pullBack, multiline: !0 });
-          if (text6 == null || !String(text6).trim()) return offerOffTrack({ result: result2, stage });
-          steer(String(text6).trim());
+    function offerOffTrack2({ result: result2, stage }) {
+      offerOffTrack({ result: result2, stage }, {
+        notice,
+        saveKp: saveKp3,
+        pushTarget: () => {
+          let c = deps.clue.compute();
+          return c && kpPushTarget(c.state, c.snap, c.prog);
         }
-      })), result2.offReason && actions13.push({
-        label: "查看原因（可能剧透）",
-        run: async () => {
-          await openDialog({ title: "偏离原因", html: `<p class="pi-hint">${esc(result2.offReason)}</p>` }), offerOffTrack({ result: result2, stage });
-        }
-      }), actions13.push({
-        label: "给点线索",
-        run: async () => {
-          let c = deps.clue.compute(), target = c && kpPushTarget(c.state, c.snap, c.prog);
-          if (!target) return notice.show({ id: "kp-offtrack", title: "眼下没有能推的线索", body: "", timeout: 4e3 });
-          let pick = await menuDialog({ title: "给点线索", items: KP_LEVELS.map((x) => ({ label: x.label, value: String(x.level) })) });
-          pick && (saveKp2({ push: { fact: target.fact, level: Number(pick), floor: aiFloorCount2(chatMessages()) } }), notice.hide("kp-offtrack"));
-        }
-      }), actions13.push({ label: "这次不管", run: () => notice.hide("kp-offtrack") }), stage && actions13.push({ label: "本阶段不再提醒", run: () => (saveKp2({ offMuted: stage }), notice.hide("kp-offtrack")) }), notice.show({ id: "kp-offtrack", title: "剧情偏离模组", body: kpOffText(result2.offKind), actions: actions13 });
+      });
     }
     async function recheck({ floors = 10 } = {}) {
       let project = deps.getProject();
       if (!project) return { error: "没有启用的跑团项目" };
+      if (isModuleProject(project)) return modKp.recheck({ floors });
       if (running2) return { error: "上一次检测还没结束，稍后再试" };
       let c = deps.clue.compute();
       if (!c || !c.snap.api) return { error: "数据库还没就绪" };
@@ -29158,6 +29532,7 @@ ${recent.map((m) => m.text).join(`
     }
     async function applyRecheck(r, pick) {
       if (!r || !deps.ticketValid(r.t)) return null;
+      if (r.mod) return modKp.applyRecheck(r, pick);
       let c = deps.clue.compute(), prog0 = c && c.prog.factOverrides || {}, facts = new Set(pick.facts || []), condSet = new Set(pick.conds || []), recorded = [];
       for (let f of r.result.facts)
         if (!(!f.ok || !facts.has(f.id) || prog0[f.id]))
@@ -29177,19 +29552,25 @@ ${recent.map((m) => m.text).join(`
         facts: r.result.facts.map((f) => f.ok && !facts.has(f.id) ? { ...f, ok: !1, note: "没选写入" } : f),
         conds: r.result.conds.map((x) => x.ok && !condSet.has(x.text) ? { ...x, ok: !1, note: "没选写入" } : x)
       };
-      return saveKp2({ conds, log: pushLog(kp.log, { ...kpLogEntry({ floor: r.to, result: applied, labelOf: r.labelOf, off: !1 }), recheck: r.from, ...tables.length ? { tables } : {} }) }), deps.clue.invalidate("kp-recheck"), log(`重新核实写入：${recorded.length} 条线索、${nConds} 个条件`), { facts: recorded.length, conds: nConds };
+      return saveKp3({ conds, log: pushLog(kp.log, { ...kpLogEntry({ floor: r.to, result: applied, labelOf: r.labelOf, off: !1 }), recheck: r.from, ...tables.length ? { tables } : {} }) }), deps.clue.invalidate("kp-recheck"), log(`重新核实写入：${recorded.length} 条线索、${nConds} 个条件`), { facts: recorded.length, conds: nConds };
     }
     function clearKp() {
+      if (isModuleProject(deps.getProject())) {
+        let n = modKp.clearDetected();
+        return saveKp3({ conds: {}, log: [], offMuted: "" }), lastKey = "", n;
+      }
       let c = deps.clue.compute(), ids2 = Object.entries(c && c.prog.factOverrides || {}).filter(([, v]) => v && v.by === "kp").map(([id]) => id);
       for (let id of ids2) deps.clue.act({ kind: "fact", target: id, value: "", note: "清空KP记录" });
-      return saveKp2({ conds: {}, log: [], offMuted: "" }), lastKey = "", deps.clue.invalidate("kp-clear"), ids2.length;
+      return saveKp3({ conds: {}, log: [], offMuted: "" }), lastKey = "", deps.clue.invalidate("kp-clear"), ids2.length;
     }
     function rollNotice() {
-      if (!deps.getProject()) return;
+      let project = deps.getProject();
+      if (!project) return;
       let chat = chatMessages(), checks = trpgCheckResults(chat), at = checks.lastUser, msg = chat[at];
       if (!msg) return;
-      let c = deps.clue.compute(), known = /* @__PURE__ */ new Set(), seen = Array.isArray(kpOf().rollSeen) ? kpOf().rollSeen : [], stamp = `${at}:${msg.send_date ?? ""}`, fresh = [];
-      if (c) for (let ns of c.state.nodeStates) for (let d of discoveryList(isPlainObject(ns.node.item) ? ns.node.item : {})) d.fact && known.add(d.fact);
+      let mod = isModuleProject(project) ? project.trpg.module : null, c = mod ? { mod } : deps.clue.compute(), findOf = (id) => mod ? modFind(mod, id) : c && kpFind(c.state, id), gotOf = (id) => mod ? !!allGot(mod, { ...modState(mod, deps.getProgress(), chat), table: modTableGot(project, mod) }, checks)[id] : effectiveFact(id, c.snap, c.prog).confirmed, known = /* @__PURE__ */ new Set(), seen = Array.isArray(kpOf().rollSeen) ? kpOf().rollSeen : [], stamp = `${at}:${msg.send_date ?? ""}`, fresh = [];
+      if (mod) for (let id of moduleClueIndex(mod).keys()) known.add(id);
+      else if (c) for (let ns of c.state.nodeStates) for (let d of discoveryList(isPlainObject(ns.node.item) ? ns.node.item : {})) d.fact && known.add(d.fact);
       for (let [code, r] of Object.entries(checks)) r.fresh && !seen.includes(`${stamp}:${code}`) && fresh.push([code, r]);
       let probs = checkProblems(checks, c ? known : null).filter((p) => p.at === at && !seen.includes(`${stamp}:!${p.kind}`));
       if (c) {
@@ -29197,19 +29578,19 @@ ${recent.map((m) => m.text).join(`
         bad.length && !probs.some((p) => p.kind === "badcode") && probs.push({ at, kind: "badcode", skill: bad[0][1].skill, code: bad[0][0] }), fresh = fresh.filter(([code]) => isKnownCode(code, known) && !/^SAN$/i.test(code));
       }
       if (!fresh.length && !probs.length) return;
-      if (saveKp2({ rollSeen: [...seen, ...Object.keys(checks).filter((code) => checks[code].fresh).map((code) => `${stamp}:${code}`), ...probs.map((p) => `${stamp}:!${p.kind}`)].slice(-40) }), probs.length && !fresh.length)
+      if (saveKp3({ rollSeen: [...seen, ...Object.keys(checks).filter((code) => checks[code].fresh).map((code) => `${stamp}:${code}`), ...probs.map((p) => `${stamp}:!${p.kind}`)].slice(-40) }), probs.length && !fresh.length)
         return notice.show({ id: "kp-roll", title: "判定未生效", body: probs.map(problemText).join("；"), actions: [{ label: "关闭", run: () => {
         } }], timeout: 8e3 });
       let parts = fresh.map(([code, r]) => {
-        let rescue = /-KP$/.test(code), base = code.replace(/-KP$/, ""), hit = c && kpFind(c.state, base), check = hit && hit.discovery.check;
+        let rescue = /-KP$/.test(code), base = code.replace(/-KP$/, ""), hit = c && findOf(base), check = hit && hit.discovery.check;
         return { base, ...rollNoticeText(r, { hidden: !!(check && check.hidden), rescue, anyway: !!(check && check.fail && GOT_ANYWAY.test(check.fail)) }) };
-      }), rescueOf = parts.find((p) => p.canRescue && !(c && effectiveFact(p.base, c.snap, c.prog).confirmed)), body = [...parts.map((p) => p.body), ...probs.map(problemText)].join("；"), actions13 = [];
+      }), rescueOf = parts.find((p) => p.canRescue && !(c && gotOf(p.base))), body = [...parts.map((p) => p.body), ...probs.map(problemText)].join("；"), actions13 = [];
       rescueOf && actions13.push({
         label: "补救检定",
         primary: !0,
         run: () => {
           let now = chatMessages(), tail = now[now.length - 1];
-          saveKp2({ push: { fact: rescueOf.base, level: 2, floor: aiFloorCount2(now) + (tail && tail.is_user ? 1 : 0) } });
+          saveKp3({ push: { fact: rescueOf.base, level: 2, floor: aiFloorCount2(now) + (tail && tail.is_user ? 1 : 0) } });
         }
       }), actions13.push({ label: "关闭", run: () => {
       } }), notice.show({ id: "kp-roll", title: parts.length === 1 ? parts[0].title : "判定结果", body, actions: actions13, ...rescueOf ? {} : { timeout: 8e3 } });
@@ -29226,11 +29607,15 @@ ${recent.map((m) => m.text).join(`
   init_trpg();
   init_trpg_kp();
   init_trpg_slices();
+  init_st();
+  init_trpg_kp();
   init_run_state();
-  function modSettingText(mod) {
+  init_run_push();
+  init_run_table();
+  function modSettingText(mod, settingText = "") {
     let parts = [mod.premise && `【开场前提】
 ${mod.premise}`, mod.lore && `【世界百科】
-${mod.lore}`].filter(Boolean);
+${mod.lore}`, kpRulesBlock(settingText)].filter(Boolean);
     return parts.length ? trpgSettingText(parts.join(`
 
 `), null) : "";
@@ -29247,7 +29632,7 @@ ${mod.lore}`].filter(Boolean);
     }
     return out;
   }
-  function modStoryText(mod, st10, checks, settings) {
+  function modStoryText(mod, st10, checks, settings, kp = null) {
     let b = currentBeat(mod, st10), scene = sceneAt(mod, st10.scene, st10.beat) || (b && b.kind === "fixed" ? sceneAt(mod, b.scene, st10.beat) : null), got2 = allGot(mod, st10, checks), out = [...beatLines(mod, b, st10)], skills = [];
     if (b && (b.end || st10.ended) ? out.push("这是结局，演完后收尾。") : b && nextBeats(mod, b.id).length > 1 && out.push("这一幕的走向取决于玩家此刻的选择与行动，不要替玩家决定。"), scene) {
       out.push("", `当前场景：${scene.name}`, scene.desc || scene.entry);
@@ -29273,9 +29658,11 @@ ${mod.lore}`].filter(Boolean);
     let seen = /* @__PURE__ */ new Set(), known = [];
     for (let c of moduleClues(mod)) {
       if (!got2[c.id] || seen.has(c.id)) continue;
-      seen.add(c.id), c.check && checks && checks[c.id] && checks[c.id].fresh && scene && scene.clues.includes(c) || known.push(`- ${c.content}`);
+      seen.add(c.id), c.check && checks && checks[c.id] && checks[c.id].fresh && scene && scene.clues.includes(c) || checks && checks[`${c.id}-KP`] && checks[`${c.id}-KP`].fresh || known.push(`- ${c.content}`);
     }
     known.length && out.push("", "玩家已经得知的线索（可以直接引用，不必再当新发现写）：", ...known);
+    let arrange = modKpLines({ mod, st: st10, checks, settings, push: kp && kp.push, floors: kp ? kp.floors : -1 }).lines;
+    arrange.length && out.push("", "KP 的安排（只管这一轮）：", ...arrange);
     let events = dueEvents2(mod, st10).map((i) => mod.timeline[i]);
     events.length && out.push("", "到点的时间线事件（这一轮自然发生）：", ...events.map((t) => `- ${t.event}${t.effect ? `（影响：${t.effect}）` : ""}`));
     let rule = skills.length ? checkRule(settings, skills) : "";
@@ -29295,7 +29682,7 @@ ${mod.lore}`].filter(Boolean);
     return pool.length ? sliceLines(pickSlices(pool, { sceneUid: sceneId, activeUids: /* @__PURE__ */ new Set([sceneId]), held: heldSlices(pool, secrets), planted: /* @__PURE__ */ new Set(), counts: /* @__PURE__ */ new Map() })) : [];
   }
   function modEntries(project, prog, { settingSlot, defaults, pick, settings, checks }) {
-    let mod = project.trpg.module, out = [], setting = modSettingText(mod), st10 = modState(mod, prog), slices = modSliceLines(project, mod, st10, checks), story = [modStoryText(mod, st10, checks, settings), slices.join(`
+    let mod = project.trpg.module, out = [], setting = modSettingText(mod, project.setting && project.setting.text), chat = chatMessages(), st10 = { ...modState(mod, prog, chat), table: modTableGot(project, mod) }, slices = modSliceLines(project, mod, st10, checks), kp = { push: prog.trpgKp && prog.trpgKp.push, floors: aiFloorCount2(chat) }, story = [modStoryText(mod, st10, checks, settings, kp), slices.join(`
 `)].filter(Boolean).join(`
 
 `);
@@ -34018,7 +34405,7 @@ ${suffix.trim()}` : body;
       allBookNames().includes(name) && (name = await promptDialog({ title: "导入世界书", label: `已有「${name}」，请换一个名字`, value: `${name}-导入` }), name == null) || (await openBook(view, await createBook(name, data)), toast("success", `已导入「${name.trim()}」，${Object.keys(data.entries).length}条。`));
     },
     async "book-open"(view) {
-      let shown2 = new Set(listedBooks(st9(view)).map((book) => book.name)), names2 = allBookNames().filter((name2) => !shown2.has(name2));
+      let shown3 = new Set(listedBooks(st9(view)).map((book) => book.name)), names2 = allBookNames().filter((name2) => !shown3.has(name2));
       if (!names2.length) return toast("info", "没有其他世界书。");
       let name = await menuDialog({ title: "打开其他世界书", items: names2.map((item) => ({ label: item, value: item, icon: ICONS.book })) });
       name && await openBook(view, name);
@@ -34505,12 +34892,12 @@ ${suffix.trim()}` : body;
       let q = view.search.trim().toLowerCase();
       listBox.classList.toggle("is-searching", !!q);
       for (let group of listBox.querySelectorAll(".pi-group")) {
-        let shown2 = 0;
+        let shown3 = 0;
         for (let item of group.querySelectorAll(".pi-pitem")) {
           let hit = !q || item.dataset.name.includes(q);
-          item.hidden = !hit, hit && (shown2 += 1);
+          item.hidden = !hit, hit && (shown3 += 1);
         }
-        group.hidden = !!q && !shown2;
+        group.hidden = !!q && !shown3;
       }
     }
     function topHtml() {
@@ -35019,7 +35406,7 @@ ${suffix.trim()}` : body;
   }
 
   // src/index.js
-  var VERSION = "0.4.24", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  var VERSION = "0.4.25", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")

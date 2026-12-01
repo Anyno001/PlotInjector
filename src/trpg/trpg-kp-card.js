@@ -10,10 +10,13 @@ import { steerActions, timelineHintHtml, steerResultHtml, steerContext } from '.
 import { readGameClock } from './trpg-timeline.js';
 import { trpgHealth, kpFind, kpPushTarget, aiFloorCount, KP_LEVELS, KP_STUCK_ROUNDS, kpSectionText, npcImportMessage, stuckMessages, parseStuckReply, pendingDiscoveries } from './trpg-kp.js';
 import { ask, runTask } from '../ui/ai.js';
-import { kpSummary, kpOffText, RECHECK_FLOORS, RECHECK_MAX, AUTO_VERIFY_STEPS } from './trpg-kp-check.js';
+import { lastCheckHtml } from './trpg-kp-log-ui.js';
+import { RECHECK_FLOORS, RECHECK_MAX, AUTO_VERIFY_STEPS } from './trpg-kp-check.js';
 import { confirmRecheck } from './trpg-kp-verify-ui.js';
 import { checkSection } from './trpg-check-card.js';
 import { modActions } from './mod/run-card.js';
+import { isModuleProject } from './mod/module.js';
+import { modState } from './mod/run-state.js';
 
 // 体检结果只留在内存里，换项目就丢
 let shown = null;
@@ -46,9 +49,6 @@ function saveKp(view, patch) {
     let prog = view.runtime.progress();
     view.runtime.setProgress({ ...prog, trpgKp: { ...(prog.trpgKp || {}), ...patch } }, 'trpg-kp');
 }
-
-// 带判定的线索没通过的原因
-const CHECK_WHY = { roll: '判定未成功', text: '正文未写出' };
 
 // 阶段提醒（用户 2026-11-24）：后一阶段已经开始、前一阶段还有必需节点没完成。不自动把前一阶段算完成。
 // 返回 [{ prev, next, left: [node 状态] }]，阶段名用「阶段一」这样的短名
@@ -84,20 +84,6 @@ function stageLagHtml(state, snap, prog) {
             }<button type="button" class="pi-icon-btn" data-act="kp-lag-menu" title="更多" aria-label="更多">${ICONS.more}</button></div>`;
         })
         .join('');
-}
-
-// 上轮检测：一句话概览，点开看每条线索和条件的通过情况与理由
-function lastCheckHtml(kp) {
-    let log = Array.isArray(kp.log) ? kp.log : [],
-        last = log[log.length - 1];
-    if (!last) return '';
-    let row = (ok, text, why) => `<p class="pi-hint"><span class="pi-badge ${ok ? 'is-ok' : 'is-warn'}">${ok ? '通过' : '没通过'}</span> ${esc(text)}${why ? `：${esc(why)}` : ''}</p>`,
-        items = [...last.facts.map((x) => row(x.ok, x.label, x.check ? CHECK_WHY[x.check] : x.why)), ...last.conds.map((x) => row(x.ok, x.text, x.why))];
-    return `<details class="pi-fold"><summary><b>上轮检测</b><span>${esc(kpSummary(last))}</span></summary>${items.join('') || '<p class="pi-hint">这一轮没有要判断的线索和条件。</p>'}${
-        last.off
-            ? `<p class="pi-hint is-warn">${esc(kpOffText(last.offKind))}</p>${last.offReason ? `<details class="pi-fold"><summary>查看原因（可能剧透）</summary><p class="pi-hint">${esc(last.offReason)}</p></details>` : ''}`
-            : ''
-    }</details>`;
 }
 
 export function kpCard(view, project, c, d) {
@@ -191,7 +177,7 @@ export const kpActions = {
         if (!r) return;
         if (r.error) return toast('info', `没法核实：${r.error}。`);
         if (r.empty) return toast('info', '进行中的阶段没有待核实的线索和条件。');
-        (await confirmRecheck(r, { kp: view.runtime.kp, compute: () => view.runtime.clue.compute() })) && view.renderBody();
+        (await confirmRecheck(r, { kp: view.runtime.kp, compute: () => (r.mod ? null : view.runtime.clue.compute()) })) && view.renderBody();
     },
     // 每 N 层自动核实（用户 2026-11-24）：默认关，按聊天存；到点后台核实，有结果弹提示卡再确认
     async 'kp-auto-verify'(view) {
@@ -290,6 +276,13 @@ export const kpActions = {
         if (!fact) return;
         let pick = await menuDialog({ title: '线索', items: [{ label: '手动确认已获得', value: 'confirm' }] });
         if (pick !== 'confirm') return;
+        if (isModuleProject(view.project())) {
+            // 新结构：手动确认记进 trpgMod（不带楼层锚点，不会被回滚撤掉）
+            let prog = view.runtime.progress(),
+                st = modState(view.project().trpg.module, prog, chatMessages());
+            view.runtime.setProgress({ ...prog, trpgMod: { ...st, got: { ...st.got, [fact]: { floor: -1, by: 'direct' } } } }, 'trpg-mod');
+            return (toast('success', '已确认这条线索。'), view.renderBody());
+        }
         view.runtime.clue.act({ kind: 'fact', target: fact, value: 'confirmed', note: '玩家手动确认（判定已成功）' });
         (toast('success', '已确认这条线索。'), view.renderBody());
     },

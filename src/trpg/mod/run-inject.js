@@ -5,10 +5,14 @@ import { trpgSettingText } from '../trpg-changes.js';
 import { checkLine, checkRule } from '../trpg.js';
 import { KP_HOST_RULE } from '../trpg-kp.js';
 import { heldSlices, pickSlices, sliceLines } from '../trpg-slices.js';
+import { chatMessages } from '../../host/st.js';
+import { aiFloorCount } from '../trpg-kp.js';
 import { allGot, currentBeat, clockText, dueEvents, placesOf, modState } from './run-state.js';
+import { modKpLines, kpRulesBlock } from './run-push.js';
+import { modTableGot } from './run-table.js';
 
-export function modSettingText(mod) {
-    let parts = [mod.premise && `【开场前提】\n${mod.premise}`, mod.lore && `【世界百科】\n${mod.lore}`].filter(Boolean);
+export function modSettingText(mod, settingText = '') {
+    let parts = [mod.premise && `【开场前提】\n${mod.premise}`, mod.lore && `【世界百科】\n${mod.lore}`, kpRulesBlock(settingText)].filter(Boolean);
     return parts.length ? trpgSettingText(parts.join('\n\n'), null) : '';
 }
 
@@ -27,7 +31,8 @@ function beatLines(mod, b, st) {
 }
 
 // st = 进度（modState），checks = trpgCheckResults(chat)，settings = 注入器设置（取检定写法）
-export function modStoryText(mod, st, checks, settings) {
+// kp = { push, floors }：progress.trpgKp.push 和当前 AI 楼数（push.floor 对得上才生效）
+export function modStoryText(mod, st, checks, settings, kp = null) {
     let b = currentBeat(mod, st),
         scene = sceneAt(mod, st.scene, st.beat) || (b && b.kind === 'fixed' ? sceneAt(mod, b.scene, st.beat) : null),
         got = allGot(mod, st, checks),
@@ -74,9 +79,13 @@ export function modStoryText(mod, st, checks, settings) {
         if (!got[c.id] || seen.has(c.id)) continue;
         seen.add(c.id);
         const fresh = c.check && checks && checks[c.id] && checks[c.id].fresh && scene && scene.clues.includes(c);
-        fresh || known.push(`- ${c.content}`);
+        // 补救检定刚掷成功的，内容在下面「KP 的安排」里写
+        fresh || (checks && checks[`${c.id}-KP`] && checks[`${c.id}-KP`].fresh) || known.push(`- ${c.content}`);
     }
     known.length && out.push('', '玩家已经得知的线索（可以直接引用，不必再当新发现写）：', ...known);
+    // 推一把、拉回、补救检定（旧版 kpInject 的新结构版）
+    let arrange = modKpLines({ mod, st, checks, settings, push: kp && kp.push, floors: kp ? kp.floors : -1 }).lines;
+    arrange.length && out.push('', 'KP 的安排（只管这一轮）：', ...arrange);
     let events = dueEvents(mod, st).map((i) => mod.timeline[i]);
     events.length && out.push('', '到点的时间线事件（这一轮自然发生）：', ...events.map((t) => `- ${t.event}${t.effect ? `（影响：${t.effect}）` : ''}`));
     let rule = skills.length ? checkRule(settings, skills) : '';
@@ -108,10 +117,13 @@ export function modSliceLines(project, mod, st, checks) {
 export function modEntries(project, prog, { settingSlot, defaults, pick, settings, checks }) {
     let mod = project.trpg.module,
         out = [],
-        setting = modSettingText(mod),
-        st = modState(mod, prog),
+        setting = modSettingText(mod, project.setting && project.setting.text),
+        chat = chatMessages(),
+        // 表格里已核实的线索也算拿到（同旧版：表格确认或进度确认都行）；删楼、重 roll 后对不上的进度记录已在 modState 里去掉
+        st = { ...modState(mod, prog, chat), table: modTableGot(project, mod) },
         slices = modSliceLines(project, mod, st, checks),
-        story = [modStoryText(mod, st, checks, settings), slices.join('\n')].filter(Boolean).join('\n\n');
+        kp = { push: prog.trpgKp && prog.trpgKp.push, floors: aiFloorCount(chat) },
+        story = [modStoryText(mod, st, checks, settings, kp), slices.join('\n')].filter(Boolean).join('\n\n');
     setting && out.push({ slotId: settingSlot, kind: 'setting', title: '设定', content: setting, ...pick(defaults.setting, prog.slots[settingSlot]) });
     story && out.push({ slotId: MOD_SLOT, kind: 'detail', title: '剧情场景', content: story, ...pick(defaults.detail, prog.slots[MOD_SLOT]) });
     return out;

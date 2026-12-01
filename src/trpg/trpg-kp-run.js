@@ -3,20 +3,23 @@
 import { chatMessages } from '../host/st.js';
 import { requestLlm } from '../host/llm.js';
 import { resolveLlm } from '../core/store.js';
-import { menuDialog, promptDialog, openDialog, esc } from '../ui/dom.js';
 import { isPlainObject } from '../core/outline.js';
 import { effectiveFact } from './trpg-clue-rules.js';
+import { offerOffTrack as offOffer } from './trpg-kp-off.js';
 import { findSheet, sheetRows, cellText, SELF_KEYS } from './trpg-clue-tables.js';
 import { acuApi } from './trpg-clue-runtime.js';
 import { trpgCheckResults, GOT_ANYWAY } from './trpg.js';
-import { aiFloorCount, KP_LEVELS, kpPushTarget, kpFind } from './trpg-kp.js';
+import { aiFloorCount, kpPushTarget, kpFind } from './trpg-kp.js';
 import { discoveryList } from './trpg-clue-project.js';
 import { checkProblems, problemText, rollNoticeText, isKnownCode } from './trpg-check-board.js';
 import { steerContext } from './trpg-steer.js';
 import { seedCandidates, plantedSeeds } from './trpg-slices.js';
 import { confirmRecheck, recheckHits } from './trpg-kp-verify-ui.js';
-import { isModuleProject } from './mod/module.js';
+import { isModuleProject, moduleClueIndex } from './mod/module.js';
 import { createModKp } from './mod/run-kp.js';
+import { modFind } from './mod/run-push.js';
+import { modState, allGot } from './mod/run-state.js';
+import { modTableGot } from './mod/run-table.js';
 import {
     KP_NOTE,
     kpAutoOn,
@@ -31,7 +34,6 @@ import {
     kpLogEntry,
     kpFailedChecks,
     pushLog,
-    kpOffText,
     recentFloors,
     kpRecheckCandidates,
     kpRecheckMessages,
@@ -46,8 +48,8 @@ export function createKpRunner(deps) {
     let running = false,
         again = false,
         lastKey = '';
-    // 新结构（场景池）项目的每轮检测走 mod/run-kp.js
-    const modKp = createModKp(deps);
+    // 新结构（场景池）项目的每轮检测、核实走 mod/run-kp.js；写表、偏离提醒、保存 KP 记录沿用这里的函数
+    const modKp = createModKp({ ...deps, mirrorTables: (...a) => mirrorTables(...a), offerOffTrack: (...a) => offerOffTrack(...a), saveKp: (patch) => saveKp(patch), kpOf: () => kpOf() });
 
     function kpOf() {
         return (deps.getProgress() || {}).trpgKp || {};
@@ -60,7 +62,13 @@ export function createKpRunner(deps) {
     // floor：刚收到的那一楼；manual：手动重试时不看「已经检测过这一楼」
     async function run({ floor = -1, manual = false } = {}) {
         let project = deps.getProject();
-        if (isModuleProject(project)) return modKp.run({ floor, manual });
+        // 新结构：检测走 modKp，结束后同样排一次自动核实
+        if (isModuleProject(project))
+            try {
+                return await modKp.run({ floor, manual });
+            } finally {
+                deps.setTimeout(() => autoVerify(), 0);
+            }
         // 每轮检测关着也照样数层数做自动核实
         if (!project || !kpAutoOn(data.settings())) return (project && deps.setTimeout(() => autoVerify(), 0), null);
         if (running) return ((again = true), log('跑团检测：上一次还没结束，结束后再检测'), null);
@@ -198,7 +206,7 @@ export function createKpRunner(deps) {
                 title: '自动核实阶段',
                 body: `第${r.from}–${r.to}楼里找到${r.result.facts.filter((f) => f.ok).length}条线索、${r.result.conds.filter((x) => x.ok).length}个条件，确认后写入`,
                 actions: [
-                    { label: '查看并写入', primary: !0, run: () => confirmRecheck(r, { kp: api, compute: () => deps.clue.compute(), title: '自动核实阶段' }) },
+                    { label: '查看并写入', primary: !0, run: () => confirmRecheck(r, { kp: api, compute: () => (isModuleProject(deps.getProject()) ? null : deps.clue.compute()), title: '自动核实阶段' }) },
                     { label: '忽略', run: () => {} },
                 ],
             });
@@ -212,6 +220,7 @@ export function createKpRunner(deps) {
     // 判定通过的线索写回数据库表格（写法照 trpg-clue-run.js 的改线索标签）：
     // 每条写之前按编号重新找行号、核对作用域，优先官方 updateRow，旧版逐格 updateCell，写完回读核对；
     // 表里没有对应行不新建；写不进去不影响判断，只返回说明记进日志。
+    // items 带 create 时（新结构）：行不存在就补建，补行的写法同 fillRows（编号、标签、登记口径、状态）
     async function mirrorTables(items, project, t, iso0) {
         if (!items.length) return [];
         let api = acuApi(),
@@ -227,11 +236,21 @@ export function createKpRunner(deps) {
                 return { sheet: sh.sheet, col: sheetRows(sh.sheet).col };
             },
             // 写一行：find(t) 返回行号（content 下标，0 是表头）；多于一行匹配也不写
-            writeRow = async (name, find, data) => {
+            writeRow = async (name, find, data, make = null) => {
                 if (!live()) return '写表前切换了聊天、项目或数据隔离';
                 let t0 = tableNow(name),
                     at = t0 ? find(t0) : -1;
                 if (at === -2) return '表里有多行同一个编号，没写';
+                // 新结构（make 有值）：表里没有这一行就按旧版补行的写法建一行，已核实状态直接写进去
+                if (at < 1 && make && t0 && typeof api.insertRow == 'function') {
+                    let row = make(t0);
+                    if (Object.keys(row).some((k) => t0.col(k) < 0)) return `表里缺少列：${Object.keys(row).filter((k) => t0.col(k) < 0).join('、')}`;
+                    if ((await Promise.resolve(api.insertRow({ tableName: name, data: row, skipNotify: !0 })).catch(() => -1)) < 0) return '表里没有这一行，补行也失败了';
+                    if (!live()) return '补行途中切换了聊天、项目或数据隔离，没法确认结果';
+                    let t4 = tableNow(name),
+                        at4 = t4 ? find(t4) : -1;
+                    return at4 >= 1 && Object.entries(data).every(([k, v]) => cellText(t4.sheet.content[at4][t4.col(k)]) === cellText(v)) ? 'ok' : '补了行但回读对不上';
+                }
                 if (at < 1) return '表里还没有这一行，没写';
                 if (Object.keys(data).some((k) => t0.col(k) < 0)) return `表里缺少列：${Object.keys(data).filter((k) => t0.col(k) < 0).join('、')}`;
                 if (typeof api.updateRow == 'function') await Promise.resolve(api.updateRow(name, at, data)).catch(() => !1);
@@ -262,11 +281,15 @@ export function createKpRunner(deps) {
             for (let x of items) {
                 let data = { [fb.状态列]: first(fb.已核实值, '已核实') };
                 fb.内容列 && x.text && (data[fb.内容列] = x.text);
-                let entry = { label: x.label, fact: await writeRow(fb.表, findBy([fb.编号列], ([c]) => c === x.id), data) };
+                let makeFact = x.create
+                        ? (t0) => ({ [fb.编号列]: x.id, ...(t0.col('标签') >= 0 ? { 标签: x.label } : {}), ...(t0.col('登记口径') >= 0 ? { 登记口径: x.text || '' } : {}), ...data })
+                        : null,
+                    entry = { label: x.label, fact: await writeRow(fb.表, findBy([fb.编号列], ([c]) => c === x.id), data, makeFact) };
                 if (kb && kb.方式列 && kb.事实列 && kb.角色列 && entry.fact === 'ok') {
                     let kd = { [kb.方式列]: first(kb.有效值, '亲见') };
                     kb.可信度列 && (kd[kb.可信度列] = first(kb.已核实值, '已核实'));
-                    entry.know = await writeRow(kb.表, findBy([kb.事实列, kb.角色列], ([f, a]) => f === x.id && SELF_KEYS.includes(a.toLowerCase())), kd);
+                    let makeKnow = x.create ? (t0) => ({ ...(t0.col('键') >= 0 ? { 键: `${x.id}@主角` } : {}), [kb.事实列]: x.id, [kb.角色列]: '主角', ...kd }) : null;
+                    entry.know = await writeRow(kb.表, findBy([kb.事实列, kb.角色列], ([f, a]) => f === x.id && SELF_KEYS.includes(a.toLowerCase())), kd, makeKnow);
                 }
                 out.push(entry);
             }
@@ -276,43 +299,16 @@ export function createKpRunner(deps) {
         return out;
     }
 
-    // 偏离提醒：写法照大纲模式的偏离提醒
+    // 偏离提醒：写在 trpg-kp-off.js（新结构共用）
     function offerOffTrack({ result, stage }) {
-        let actions = [],
-            steer = (text) => (saveKp({ push: { kind: 'steer', text, floor: aiFloorCount(chatMessages()) } }), notice.hide('kp-offtrack'));
-        if (result.pullBack) {
-            actions.push({ label: '按建议拉回', primary: !0, run: () => steer(result.pullBack) });
-            // 预览里可能带剧透，所以单独放一个按钮；取消就把提示卡放回去
-            actions.push({
-                label: '先看再改（可能剧透）',
-                run: async () => {
-                    let text = await promptDialog({ title: '按建议拉回', label: '下一轮正文会这样把剧情引回来，可以修改', value: result.pullBack, multiline: !0 });
-                    if (text == null || !String(text).trim()) return offerOffTrack({ result, stage });
-                    steer(String(text).trim());
-                },
-            });
-        }
-        result.offReason &&
-            actions.push({
-                label: '查看原因（可能剧透）',
-                run: async () => {
-                    await openDialog({ title: '偏离原因', html: `<p class="pi-hint">${esc(result.offReason)}</p>` });
-                    offerOffTrack({ result, stage });
-                },
-            });
-        actions.push({
-            label: '给点线索',
-            run: async () => {
-                let c = deps.clue.compute(),
-                    target = c && kpPushTarget(c.state, c.snap, c.prog);
-                if (!target) return notice.show({ id: 'kp-offtrack', title: '眼下没有能推的线索', body: '', timeout: 4e3 });
-                let pick = await menuDialog({ title: '给点线索', items: KP_LEVELS.map((x) => ({ label: x.label, value: String(x.level) })) });
-                pick && (saveKp({ push: { fact: target.fact, level: Number(pick), floor: aiFloorCount(chatMessages()) } }), notice.hide('kp-offtrack'));
+        offOffer({ result, stage }, {
+            notice,
+            saveKp,
+            pushTarget: () => {
+                let c = deps.clue.compute();
+                return c && kpPushTarget(c.state, c.snap, c.prog);
             },
         });
-        actions.push({ label: '这次不管', run: () => notice.hide('kp-offtrack') });
-        stage && actions.push({ label: '本阶段不再提醒', run: () => (saveKp({ offMuted: stage }), notice.hide('kp-offtrack')) });
-        notice.show({ id: 'kp-offtrack', title: '剧情偏离模组', body: kpOffText(result.offKind), actions });
     }
 
     // 重新核实阶段（用户 2026-11-24）：读最近 floors 楼，重判进行中阶段没完成的线索和条件。
@@ -320,6 +316,7 @@ export function createKpRunner(deps) {
     async function recheck({ floors = 10 } = {}) {
         let project = deps.getProject();
         if (!project) return { error: '没有启用的跑团项目' };
+        if (isModuleProject(project)) return modKp.recheck({ floors });
         if (running) return { error: '上一次检测还没结束，稍后再试' };
         let c = deps.clue.compute();
         if (!c || !c.snap.api) return { error: '数据库还没就绪' };
@@ -361,6 +358,7 @@ export function createKpRunner(deps) {
     // 写入用户勾选的核实结果：pick = { facts: [编号], conds: [条件原文] }。已有人工记录的线索不覆盖
     async function applyRecheck(r, pick) {
         if (!r || !deps.ticketValid(r.t)) return null;
+        if (r.mod) return modKp.applyRecheck(r, pick);
         let c = deps.clue.compute(),
             prog0 = (c && c.prog.factOverrides) || {},
             facts = new Set(pick.facts || []),
@@ -397,6 +395,12 @@ export function createKpRunner(deps) {
 
     // 清空本聊天的 KP 记录：撤销 KP 判的线索（人工确认的不动）、清掉一句话条件、检测日志和「本阶段不再提醒」。表格里已写回的不动（删楼或重 roll 会跟着退回）。
     function clearKp() {
+        if (isModuleProject(deps.getProject())) {
+            let n = modKp.clearDetected();
+            saveKp({ conds: {}, log: [], offMuted: '' });
+            lastKey = '';
+            return n;
+        }
         let c = deps.clue.compute(),
             ids = Object.entries((c && c.prog.factOverrides) || {})
                 .filter(([, v]) => v && v.by === 'kp')
@@ -417,12 +421,17 @@ export function createKpRunner(deps) {
             at = checks.lastUser,
             msg = chat[at];
         if (!msg) return;
-        let c = deps.clue.compute(),
+        // 新结构：线索、已获情况来自 module 和 trpgMod；有这套数据时按「有 c」同样处理
+        let mod = isModuleProject(project) ? project.trpg.module : null,
+            c = mod ? { mod } : deps.clue.compute(),
+            findOf = (id) => (mod ? modFind(mod, id) : c && kpFind(c.state, id)),
+            gotOf = (id) => (mod ? !!allGot(mod, { ...modState(mod, deps.getProgress(), chat), table: modTableGot(project, mod) }, checks)[id] : effectiveFact(id, c.snap, c.prog).confirmed),
             known = new Set(),
             seen = Array.isArray(kpOf().rollSeen) ? kpOf().rollSeen : [],
             stamp = `${at}:${msg.send_date ?? ''}`,
             fresh = [];
-        if (c) for (let ns of c.state.nodeStates) for (let d of discoveryList(isPlainObject(ns.node.item) ? ns.node.item : {})) d.fact && known.add(d.fact);
+        if (mod) for (let id of moduleClueIndex(mod).keys()) known.add(id);
+        else if (c) for (let ns of c.state.nodeStates) for (let d of discoveryList(isPlainObject(ns.node.item) ? ns.node.item : {})) d.fact && known.add(d.fact);
         for (let [code, r] of Object.entries(checks)) r.fresh && !seen.includes(`${stamp}:${code}`) && fresh.push([code, r]);
         let probs = checkProblems(checks, c ? known : null).filter((p) => p.at === at && !seen.includes(`${stamp}:!${p.kind}`));
         // 掷的是编号对不上模组的检定：不报成败（报了成功也没有线索可给），只说编号不对
@@ -438,11 +447,11 @@ export function createKpRunner(deps) {
         let parts = fresh.map(([code, r]) => {
                 let rescue = /-KP$/.test(code),
                     base = code.replace(/-KP$/, ''),
-                    hit = c && kpFind(c.state, base),
+                    hit = c && findOf(base),
                     check = hit && hit.discovery.check;
                 return { base, ...rollNoticeText(r, { hidden: !!(check && check.hidden), rescue, anyway: !!(check && check.fail && GOT_ANYWAY.test(check.fail)) }) };
             }),
-            rescueOf = parts.find((p) => p.canRescue && !(c && effectiveFact(p.base, c.snap, c.prog).confirmed)),
+            rescueOf = parts.find((p) => p.canRescue && !(c && gotOf(p.base))),
             body = [...parts.map((p) => p.body), ...probs.map(problemText)].join('；'),
             actions = [];
         rescueOf &&

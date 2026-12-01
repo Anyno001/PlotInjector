@@ -40,6 +40,11 @@ export function checkSection(project, c, raw) {
     let checks = trpgCheckResults(chatMessages()),
         labels = isPlainObject(project.clue.labels) ? project.clue.labels : {},
         board = trpgCheckBoard({ state: c.state, snap: c.snap, prog: c.prog, checks, labels, messages: chatMessages(), raw });
+    return checkSectionHtml(board);
+}
+
+// 画「判定」区块；旧结构和新结构（mod/run-check.js）共用
+export function checkSectionHtml(board) {
     if (!board.rows.length && !board.problems.length) return '';
     let live = board.rows.filter((r) => !r.done),
         done = board.rows.filter((r) => r.done);
