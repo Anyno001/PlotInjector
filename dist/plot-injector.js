@@ -1,4 +1,4 @@
-// PlotInjector v0.4.25
+// PlotInjector v0.4.26
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -6353,10 +6353,7 @@ ${brief.join(`
       all.has(f) && facts.add(f);
     return { facts, future: new Set([...all].filter((f) => !facts.has(f))) };
   }
-  function nodeFrontier(compiled, state, snap2, prog, config, { cap = FRONTIER_CAP } = {}) {
-    if (!state || !state.nodeStates) return null;
-    let gives2 = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), out = /* @__PURE__ */ new Set(), have = /* @__PURE__ */ new Set();
-    for (let ns of state.nodeStates) ns.status !== "locked" && (out.add(ns.node), gives2(ns.node).forEach((f) => have.add(f)));
+  function assumeHave(compiled, snap2, config, have) {
     let knowAtoms = /* @__PURE__ */ new Set(), refs = (c) => conditionRefs2(c).knows.forEach((k) => knowAtoms.add(k));
     for (let u of compiled.units) u.clue && (refs(u.clue.enter), refs(u.clue.end));
     for (let n of compiled.nodes) nodeConds(n).forEach(refs);
@@ -6371,7 +6368,35 @@ ${brief.join(`
     ], assumedKnows = knowledge.slice((snap2 && snap2.knowledge || []).length), tables = patchClueView(snap2 && snap2.tables, config && config.bindings, {
       facts: new Map([...have].map((id) => [id, "yes"])),
       knows: new Map(assumedKnows.map((k) => [knowKey(k.fact, k.actor), "yes"]))
-    }), simSnap = { ...snap2 || {}, facts, knowledge, tables }, sims = [computeClueState2(compiled, simSnap, prog, config), computeClueState2(compiled, simSnap, prog, config, { timeAhead: !0 })], realStarted = startedLines(state) || /* @__PURE__ */ new Set(), byUid = new Map(compiled.nodes.filter((n) => n.uid).map((n) => [n.uid, n])), added = 0, take = (node) => {
+    });
+    return { ...snap2 || {}, facts, knowledge, tables };
+  }
+  function withdrawnFillPlan(compiled, snap2, prog, config, fact) {
+    let gives2 = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), base = computeClueState2(compiled, snap2, prog, config), done = new Set(base.nodeStates.filter((s) => s.status === "done").map((s) => s.node)), overs = prog && prog.overrides || {};
+    for (let p of compiled.nodes.filter((n) => gives2(n).includes(fact))) {
+      let at = compiled.nodes.indexOf(p), opens = (list3) => {
+        let ov = { ...overs };
+        for (let n of list3) ov[n.uid] = { ...ov[n.uid] || {}, done: "force" };
+        let have = new Set(list3.flatMap(gives2)), st10 = computeClueState2(compiled, assumeHave(compiled, snap2, config, have), { ...prog, overrides: ov }, config), s = st10.nodeStates.find((x) => x.node === p);
+        return !!s && !!s.open && s.open.v === TRI2.t;
+      };
+      if (opens([])) return [];
+      let need = compiled.nodes.slice(0, at).filter((n) => n.uid && n.unit.line === p.unit.line && !done.has(n) && (overs[n.uid] || {}).open !== "block");
+      if (!(!need.length || !opens(need))) {
+        for (let n of [...need].reverse()) {
+          let rest = need.filter((x) => x !== n);
+          opens(rest) && (need = rest);
+        }
+        return need.map((n) => n.uid);
+      }
+    }
+    return null;
+  }
+  function nodeFrontier(compiled, state, snap2, prog, config, { cap = FRONTIER_CAP } = {}) {
+    if (!state || !state.nodeStates) return null;
+    let gives2 = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), out = /* @__PURE__ */ new Set(), have = /* @__PURE__ */ new Set();
+    for (let ns of state.nodeStates) ns.status !== "locked" && (out.add(ns.node), gives2(ns.node).forEach((f) => have.add(f)));
+    let simSnap = assumeHave(compiled, snap2, config, have), sims = [computeClueState2(compiled, simSnap, prog, config), computeClueState2(compiled, simSnap, prog, config, { timeAhead: !0 })], realStarted = startedLines(state) || /* @__PURE__ */ new Set(), byUid = new Map(compiled.nodes.filter((n) => n.uid).map((n) => [n.uid, n])), added = 0, take = (node) => {
       if (!node || out.has(node)) return !1;
       let fresh = gives2(node).filter((f) => !have.has(f));
       return added + fresh.length > cap ? !1 : (added += fresh.length, out.add(node), !0);
@@ -9616,6 +9641,13 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       }
       return { ok: !0 };
     }
+    function withdrawnBlockers(id) {
+      let c = compute(), p = project();
+      return !c || !p ? [] : (withdrawnFillPlan(c.compiled, c.snap.cond || c.snap, c.prog, p.clue, id) || []).map((uid) => {
+        let s = c.state.nodeStates.find((x) => x.node.uid === uid);
+        return { uid, name: s && s.node.name || uid };
+      });
+    }
     function withdrawnList() {
       let chat = chatMessages();
       return ((getProgress() || {}).clueWithdrawn || []).filter((w) => w && anchorValid(w.at, chat));
@@ -10062,6 +10094,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       voidFact,
       settleWithdrawn,
       withdrawnList,
+      withdrawnBlockers,
       nodeFillIn,
       markNodeDone,
       clearNodeDone,
@@ -17613,8 +17646,8 @@ ${mainLines}`,
   function withdrawnRows(clue, project) {
     let labels = isPlainObject(project.clue.labels) ? project.clue.labels : {};
     return clue.withdrawnList().map((w) => {
-      let name = w.label || labels[w.f] && labels[w.f].label || factName(w.f) || "一条线索", was = [w.raw, w.text].filter(Boolean).join("："), head = w.table === "ok" ? "提前登记已撤回" : "提前登记，暂不算";
-      return `<div class="pi-row is-todo"><p class="pi-hint is-warn" title="${esc(w.f)}">${esc(head)}：${esc(name)}${was ? `（原登记：${esc(was.length > 40 ? `${was.slice(0, 40)}…` : was)}）` : ""}。前面的剧情还没走到这一步。</p><button type="button" class="pi-btn is-sm" data-act="clue-wd-keep" data-id="${esc(w.f)}" title="确实已经查到：按原来的登记恢复">保留这次登记</button><button type="button" class="pi-btn is-sm is-ghost" data-act="clue-wd-drop" data-id="${esc(w.f)}" title="不恢复，只从这里移走">不保留</button></div>`;
+      let name = w.label || labels[w.f] && labels[w.f].label || factName(w.f) || "一条线索", was = [w.raw, w.text].filter(Boolean).join("："), head = w.table === "ok" ? "提前登记已撤回" : "提前登记，暂不算", need = clue.withdrawnBlockers ? clue.withdrawnBlockers(w.f) : [], gap = need.length ? `前面还差：${need.map((n) => n.name).join("、")}` : "前面的剧情还没走到这一步", fill = need.length ? `<button type="button" class="pi-btn is-sm" data-act="clue-wd-fill" data-id="${esc(w.f)}" title="前面这几步其实已经发生了（比如主角不在场）：补记它们，再保留这次登记">补记前面的节点</button>` : "";
+      return `<div class="pi-row is-todo"><p class="pi-hint is-warn" title="${esc(w.f)}">${esc(head)}：${esc(name)}${was ? `（原登记：${esc(was.length > 40 ? `${was.slice(0, 40)}…` : was)}）` : ""}。${esc(gap)}。</p>${fill}<button type="button" class="pi-btn is-sm${fill ? " is-ghost" : ""}" data-act="clue-wd-keep" data-id="${esc(w.f)}" title="确实已经查到：按原来的登记恢复">保留这次登记</button><button type="button" class="pi-btn is-sm is-ghost" data-act="clue-wd-drop" data-id="${esc(w.f)}" title="不恢复，只从这里移走">不保留</button></div>`;
     });
   }
   function renderClueRun(view, project, st72) {
@@ -17974,6 +18007,45 @@ ${mainLines}`,
     if (!picked) return;
     let r = await clue.markNodeDone(uid, picked.picks, picked.knows, picked.note, s0);
     view.renderBody(), r.done ? toast("success", r.table === "ok" ? "已标记完成，表格已同步。" : "已标记完成（只改插件判断，表格没改）。") : toast("warning", `没有标记：${r.why}`);
+  }
+  async function fillBeforeDialog(view, id) {
+    let clue = view.runtime.clue, s0 = clue.opScope(), need = clue.withdrawnBlockers(id), infos = need.map((n) => clue.nodeFillIn(n.uid)).filter(Boolean);
+    if (!infos.length) return toast("info", "前面没有要补的节点了"), view.renderBody();
+    let fb = (view.project().clue.bindings.facts || [])[0] || {}, yes = cellText2(Array.isArray(fb.已核实值) ? fb.已核实值[0] : fb.已核实值) || "已核实", claim = cellText2(Array.isArray(fb.说法值) ? fb.说法值[0] : fb.说法值) || "存疑", name = (x) => x.label || factName(x.f) || "一条线索", block = (info, k2) => {
+      let rows2 = info.missing.map(
+        (x, i) => `<div class="pi-fi-row"><b>${esc(name(x))}</b><div class="pi-row">${[
+          [yes, "已核实"],
+          [claim, "存疑（只是说法）"],
+          ["", "没拿到"]
+        ].map(([v, label]) => `<label class="pi-check"><input type="radio" name="pi-fb-${k2}-${i}" value="${esc(v)}"${v === (x.claim ? claim : yes) ? " checked" : ""}><span>${label}</span></label>`).join("")}</div></div>`
+      ).join(""), gates = info.gates.map((g, i) => `<label class="pi-check"><input type="checkbox" data-fb-know="${k2}-${i}" checked><span>${esc(g.actor)}${g.verified ? "已核实" : "已获知"}「${esc(name({ f: g.fact, label: (info.missing.find((x) => x.f === g.fact) || {}).label }))}」（后面的条件要用）</span></label>`).join("");
+      return `<p class="pi-hint">「${esc(info.node.name)}」${rows2 || gates ? "这一步还没登记的线索：" : "这一步的线索都已登记，只标记完成。"}</p>${rows2}${gates}`;
+    }, html = `<p class="pi-hint">补上前面${infos.length > 1 ? `这${infos.length}步` : "这一步"}，这次登记就能保留。主角不在场、事后才得知的，也按已经发生补记。</p>${infos.map(block).join("")}${infos[0].sql ? "" : '<p class="pi-hint is-warn">数据库不是 SQLite 存储模式：只改插件判断，不改表格。</p>'}<label class="pi-field"><span>原因（可空）</span><input class="pi-inp" data-fb-note></label>`, picked = await openDialog({
+      title: "补记前面的节点",
+      html,
+      actions: [
+        { label: "取消", value: null },
+        {
+          label: "补记并保留",
+          primary: !0,
+          value: (root) => ({
+            nodes: infos.map((info, k2) => ({
+              uid: info.node.uid,
+              picks: info.missing.map((x, i) => ({ f: x.f, status: (root.querySelector(`input[name="pi-fb-${k2}-${i}"]:checked`) || {}).value || "" })),
+              knows: info.gates.filter((g, i) => root.querySelector(`[data-fb-know="${k2}-${i}"]`).checked)
+            })),
+            note: root.querySelector("[data-fb-note]").value.trim()
+          })
+        }
+      ]
+    });
+    if (!picked) return;
+    for (let n of picked.nodes) {
+      let r = await clue.markNodeDone(n.uid, n.picks, n.knows, picked.note || "补记前面的节点", s0);
+      if (!r.done) return view.renderBody(), toast("warning", `没有补完：${r.why}`);
+    }
+    let k = await clue.settleWithdrawn(id, !0, s0);
+    view.renderBody(), k && k.done ? toast("success", "已补记前面的节点，并保留了这次登记。") : toast("warning", `前面的节点已补记，这次登记没有恢复：${k && k.why || "原因未知"}`);
   }
   async function clearDone(view, uid) {
     let clue = view.runtime.clue, r = await clue.clearNodeDone(uid);
@@ -18808,6 +18880,9 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
         async "clue-wd-keep"(view, target) {
           let r = await view.runtime.clue.settleWithdrawn(target.dataset.id, !0);
           view.renderBody(), r && r.done ? toast("success", "已保留这次登记。") : toast("warning", `没有恢复：${r && r.why || "原因未知"}`);
+        },
+        "clue-wd-fill"(view, target) {
+          return fillBeforeDialog(view, target.dataset.id);
         },
         async "clue-wd-drop"(view, target) {
           let r = await view.runtime.clue.settleWithdrawn(target.dataset.id, !1);
@@ -35406,7 +35481,7 @@ ${suffix.trim()}` : body;
   }
 
   // src/index.js
-  var VERSION = "0.4.25", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  var VERSION = "0.4.26", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")

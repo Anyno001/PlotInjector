@@ -265,8 +265,14 @@ function withdrawnRows(clue, project) {
     return clue.withdrawnList().map((w) => {
         let name = w.label || (labels[w.f] && labels[w.f].label) || factName(w.f) || '一条线索',
             was = [w.raw, w.text].filter(Boolean).join('：'),
-            head = w.table === 'ok' ? '提前登记已撤回' : '提前登记，暂不算';
-        return `<div class="pi-row is-todo"><p class="pi-hint is-warn" title="${esc(w.f)}">${esc(head)}：${esc(name)}${was ? `（原登记：${esc(was.length > 40 ? `${was.slice(0, 40)}…` : was)}）` : ''}。前面的剧情还没走到这一步。</p><button type="button" class="pi-btn is-sm" data-act="clue-wd-keep" data-id="${esc(w.f)}" title="确实已经查到：按原来的登记恢复">保留这次登记</button><button type="button" class="pi-btn is-sm is-ghost" data-act="clue-wd-drop" data-id="${esc(w.f)}" title="不恢复，只从这里移走">不保留</button></div>`;
+            head = w.table === 'ok' ? '提前登记已撤回' : '提前登记，暂不算',
+            // D63：前面差哪几个节点；补上它们这条登记就合法（主角不在场、事件照样发生了的情况）
+            need = clue.withdrawnBlockers ? clue.withdrawnBlockers(w.f) : [],
+            gap = need.length ? `前面还差：${need.map((n) => n.name).join('、')}` : '前面的剧情还没走到这一步',
+            fill = need.length
+                ? `<button type="button" class="pi-btn is-sm" data-act="clue-wd-fill" data-id="${esc(w.f)}" title="前面这几步其实已经发生了（比如主角不在场）：补记它们，再保留这次登记">补记前面的节点</button>`
+                : '';
+        return `<div class="pi-row is-todo"><p class="pi-hint is-warn" title="${esc(w.f)}">${esc(head)}：${esc(name)}${was ? `（原登记：${esc(was.length > 40 ? `${was.slice(0, 40)}…` : was)}）` : ''}。${esc(gap)}。</p>${fill}<button type="button" class="pi-btn is-sm${fill ? ' is-ghost' : ''}" data-act="clue-wd-keep" data-id="${esc(w.f)}" title="确实已经查到：按原来的登记恢复">保留这次登记</button><button type="button" class="pi-btn is-sm is-ghost" data-act="clue-wd-drop" data-id="${esc(w.f)}" title="不恢复，只从这里移走">不保留</button></div>`;
     });
 }
 export function renderClueRun(view, project, st7) {
@@ -1561,6 +1567,9 @@ export const clueActions = {
         let r = await view.runtime.clue.settleWithdrawn(target.dataset.id, !0);
         (view.renderBody(), r && r.done ? toast('success', '已保留这次登记。') : toast('warning', `没有恢复：${(r && r.why) || '原因未知'}`));
     },
+    'clue-wd-fill'(view, target) {
+        return fillBeforeDialog(view, target.dataset.id);
+    },
     async 'clue-wd-drop'(view, target) {
         let r = await view.runtime.clue.settleWithdrawn(target.dataset.id, !1);
         (view.renderBody(), r && r.done || toast('info', (r && r.why) || '没有执行'));
@@ -1698,6 +1707,65 @@ async function markDoneDialog(view, uid) {
     let r = await clue.markNodeDone(uid, picked.picks, picked.knows, picked.note, s0);
     (view.renderBody(),
         r.done ? toast('success', r.table === 'ok' ? '已标记完成，表格已同步。' : '已标记完成（只改插件判断，表格没改）。') : toast('warning', `没有标记：${r.why}`));
+}
+// 补记前面的节点（D63）：撤回的登记前面差的几个节点，逐个列出表里还没登记的线索（默认已核实，主角不在场时也是事情已经发生），
+// 后面条件要用的知情默认勾上；确认后按「手动标记完成」补记这些节点，再保留这次登记。
+async function fillBeforeDialog(view, id) {
+    let clue = view.runtime.clue,
+        s0 = clue.opScope(),
+        need = clue.withdrawnBlockers(id),
+        infos = need.map((n) => clue.nodeFillIn(n.uid)).filter(Boolean);
+    if (!infos.length) return (toast('info', '前面没有要补的节点了'), view.renderBody());
+    let fb = (view.project().clue.bindings.facts || [])[0] || {},
+        yes = cellText(Array.isArray(fb.已核实值) ? fb.已核实值[0] : fb.已核实值) || '已核实',
+        claim = cellText(Array.isArray(fb.说法值) ? fb.说法值[0] : fb.说法值) || '存疑',
+        name = (x) => x.label || factName(x.f) || '一条线索',
+        block = (info, k) => {
+            let rows = info.missing
+                    .map(
+                        (x, i) => `<div class="pi-fi-row"><b>${esc(name(x))}</b><div class="pi-row">${[
+                            [yes, '已核实'],
+                            [claim, '存疑（只是说法）'],
+                            ['', '没拿到'],
+                        ]
+                            .map(([v, label]) => `<label class="pi-check"><input type="radio" name="pi-fb-${k}-${i}" value="${esc(v)}"${v === (x.claim ? claim : yes) ? ' checked' : ''}><span>${label}</span></label>`)
+                            .join('')}</div></div>`,
+                    )
+                    .join(''),
+                gates = info.gates
+                    .map((g, i) => `<label class="pi-check"><input type="checkbox" data-fb-know="${k}-${i}" checked><span>${esc(g.actor)}${g.verified ? '已核实' : '已获知'}「${esc(name({ f: g.fact, label: (info.missing.find((x) => x.f === g.fact) || {}).label }))}」（后面的条件要用）</span></label>`)
+                    .join('');
+            return `<p class="pi-hint">「${esc(info.node.name)}」${rows || gates ? '这一步还没登记的线索：' : '这一步的线索都已登记，只标记完成。'}</p>${rows}${gates}`;
+        },
+        html = `<p class="pi-hint">补上前面${infos.length > 1 ? `这${infos.length}步` : '这一步'}，这次登记就能保留。主角不在场、事后才得知的，也按已经发生补记。</p>${infos.map(block).join('')}${
+            infos[0].sql ? '' : '<p class="pi-hint is-warn">数据库不是 SQLite 存储模式：只改插件判断，不改表格。</p>'
+        }<label class="pi-field"><span>原因（可空）</span><input class="pi-inp" data-fb-note></label>`,
+        picked = await openDialog({
+            title: '补记前面的节点',
+            html,
+            actions: [
+                { label: '取消', value: null },
+                {
+                    label: '补记并保留',
+                    primary: !0,
+                    value: (root) => ({
+                        nodes: infos.map((info, k) => ({
+                            uid: info.node.uid,
+                            picks: info.missing.map((x, i) => ({ f: x.f, status: (root.querySelector(`input[name="pi-fb-${k}-${i}"]:checked`) || {}).value || '' })),
+                            knows: info.gates.filter((g, i) => root.querySelector(`[data-fb-know="${k}-${i}"]`).checked),
+                        })),
+                        note: root.querySelector('[data-fb-note]').value.trim(),
+                    }),
+                },
+            ],
+        });
+    if (!picked) return;
+    for (let n of picked.nodes) {
+        let r = await clue.markNodeDone(n.uid, n.picks, n.knows, picked.note || '补记前面的节点', s0);
+        if (!r.done) return (view.renderBody(), toast('warning', `没有补完：${r.why}`));
+    }
+    let k = await clue.settleWithdrawn(id, !0, s0);
+    (view.renderBody(), k && k.done ? toast('success', '已补记前面的节点，并保留了这次登记。') : toast('warning', `前面的节点已补记，这次登记没有恢复：${(k && k.why) || '原因未知'}`));
 }
 // 标为未完成（一次性）：清掉这一步的登记，之后按表格重新判断；完成条件不靠线索时，问要不要一直按未完成
 async function clearDone(view, uid) {

@@ -61,6 +61,7 @@ import {
     rowScope,
     nodeFrontier,
     timedEntries,
+    withdrawnFillPlan,
     admitRegistrations,
     withHeld,
     startedLines,
@@ -1238,6 +1239,17 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
         }
         return { ok: !0 };
     }
+    // 撤回的登记要先补哪几个节点（D63）：[{ uid, name }]；补不了（线没开始、前提不在前面的节点里）返回 []
+    function withdrawnBlockers(id) {
+        let c = compute(),
+            p = project();
+        if (!c || !p) return [];
+        let uids = withdrawnFillPlan(c.compiled, c.snap.cond || c.snap, c.prog, p.clue, id) || [];
+        return uids.map((uid) => {
+            let s = c.state.nodeStates.find((x) => x.node.uid === uid);
+            return { uid, name: (s && s.node.name) || uid };
+        });
+    }
     function withdrawnList() {
         let chat = chatMessages();
         return ((getProgress() || {}).clueWithdrawn || []).filter((w) => w && anchorValid(w.at, chat));
@@ -1871,6 +1883,7 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
         voidFact,
         settleWithdrawn,
         withdrawnList,
+        withdrawnBlockers,
         nodeFillIn,
         markNodeDone,
         clearNodeDone,

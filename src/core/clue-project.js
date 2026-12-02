@@ -413,15 +413,8 @@ export function rowScope(compiled, started, frontier = null) {
 // D59：往前看再推一遍，时间条件当作会到；可开启、还没走进去的线，入口节点也建（按状态里每条线自己的 entries）。
 // 推演里才开始的线、要建入口的线记在返回值的 .lines 上。
 export const FRONTIER_CAP = 30;
-export function nodeFrontier(compiled, state, snap, prog, config, { cap = FRONTIER_CAP } = {}) {
-    if (!state || !state.nodeStates) return null;
-    let gives = (n) =>
-            discoveryList(isPlainObject(n.item) ? n.item : {})
-                .map((d) => d.fact)
-                .filter(Boolean),
-        out = /* @__PURE__ */ new Set(),
-        have = /* @__PURE__ */ new Set();
-    for (let ns of state.nodeStates) ns.status !== 'locked' && (out.add(ns.node), gives(ns.node).forEach((f) => have.add(f)));
+// 推演用的快照：假设 have 里的线索都已核实，条件里要求知道它们的人也都亲见（往前看建行、补记前面的节点共用）
+function assumeHave(compiled, snap, config, have) {
     let knowAtoms = /* @__PURE__ */ new Set(),
         refs = (c) => conditionRefs(c).knows.forEach((k) => knowAtoms.add(k));
     for (let u of compiled.units) u.clue && (refs(u.clue.enter), refs(u.clue.end));
@@ -440,8 +433,55 @@ export function nodeFrontier(compiled, state, snap, prog, config, { cap = FRONTI
         tables = patchClueView(snap && snap.tables, config && config.bindings, {
             facts: new Map([...have].map((id) => [id, 'yes'])),
             knows: new Map(assumedKnows.map((k) => [knowKey(k.fact, k.actor), 'yes'])),
-        }),
-        simSnap = { ...(snap || {}), facts, knowledge, tables },
+        });
+    return { ...(snap || {}), facts, knowledge, tables };
+}
+
+// 越序撤回的登记，要先补哪几个节点才合法（D63，用户 2026-12-02 定的 A：撤回卡片上一键补记前面的节点）。
+// 只在产出它的节点所在的线里、大纲排在前面、还没完成的节点中找：假设这些节点完成、线索都拿到（补记默认已核实），
+// 产出节点就开放；再逐个去掉不需要的，留最少的几个。返回节点编号（大纲顺序）；补哪些都开不了时返回 null。
+// snap 用读条件的视图（撤回的这条已按未获得算）。
+export function withdrawnFillPlan(compiled, snap, prog, config, fact) {
+    let gives = (n) =>
+            discoveryList(isPlainObject(n.item) ? n.item : {})
+                .map((d) => d.fact)
+                .filter(Boolean),
+        base = computeClueState(compiled, snap, prog, config),
+        done = new Set(base.nodeStates.filter((s) => s.status === 'done').map((s) => s.node)),
+        overs = (prog && prog.overrides) || {};
+    for (let p of compiled.nodes.filter((n) => gives(n).includes(fact))) {
+        let at = compiled.nodes.indexOf(p),
+            opens = (list) => {
+                let ov = { ...overs };
+                for (let n of list) ov[n.uid] = { ...(ov[n.uid] || {}), done: 'force' };
+                let have = new Set(list.flatMap(gives)),
+                    st = computeClueState(compiled, assumeHave(compiled, snap, config, have), { ...prog, overrides: ov }, config),
+                    s = st.nodeStates.find((x) => x.node === p);
+                return !!s && !!s.open && s.open.v === TRI.t;
+            };
+        if (opens([])) return [];
+        let need = compiled.nodes
+            .slice(0, at)
+            .filter((n) => n.uid && n.unit.line === p.unit.line && !done.has(n) && (overs[n.uid] || {}).open !== 'block');
+        if (!need.length || !opens(need)) continue;
+        for (let n of [...need].reverse()) {
+            let rest = need.filter((x) => x !== n);
+            opens(rest) && (need = rest);
+        }
+        return need.map((n) => n.uid);
+    }
+    return null;
+}
+export function nodeFrontier(compiled, state, snap, prog, config, { cap = FRONTIER_CAP } = {}) {
+    if (!state || !state.nodeStates) return null;
+    let gives = (n) =>
+            discoveryList(isPlainObject(n.item) ? n.item : {})
+                .map((d) => d.fact)
+                .filter(Boolean),
+        out = /* @__PURE__ */ new Set(),
+        have = /* @__PURE__ */ new Set();
+    for (let ns of state.nodeStates) ns.status !== 'locked' && (out.add(ns.node), gives(ns.node).forEach((f) => have.add(f)));
+    let simSnap = assumeHave(compiled, snap, config, have),
         // D59（用户 2026-11-29：多建空行没事，别漏）：再推一遍，时间条件当作会到；别的线保持真实状态（GPT 审阅 R1：
         // 不能把所有可开启的线一起当作开始，互斥的入口、要求某条支线没进行的定时节点会被一起挡掉）
         sims = [computeClueState(compiled, simSnap, prog, config), computeClueState(compiled, simSnap, prog, config, { timeAhead: !0 })],
