@@ -137,7 +137,7 @@ const switchCell = (key, label, on) =>
     `<div class="pi-pace-cell"><span>${esc(label)}</span><button type="button" class="pi-switch${on ? ' is-on' : ''}" role="switch" aria-checked="${on}" data-act="thread-switch" data-key="${key}" title="${on ? '已开启' : '已关闭'}"></button></div>`;
 
 function switchRow(sw) {
-    return `<div class="pi-pace"><span class="pi-pace-label">启用</span><div class="pi-pace-wrap">${switchCell('sideOn', '可选事件', sw.sideOn)}${switchCell('worldOn', '世界动态', sw.worldOn)}${switchCell('worldSimOn', '动态世界', sw.worldSimOn)}</div></div>`;
+    return `<div class="pi-pace is-sw"><span class="pi-pace-label">启用</span><div class="pi-pace-grid">${switchCell('sideOn', '可选事件', sw.sideOn)}${switchCell('worldOn', '世界动态', sw.worldOn)}${switchCell('worldSimOn', '动态世界', sw.worldSimOn)}</div></div>`;
 }
 
 // carried：已过阶段中未演的支线与世界动态，标为已演即不再延续。关掉的一类已被遮罩，只留「已关闭」一行。
@@ -431,11 +431,19 @@ function worldSimCard(view, progress, settings, st) {
 
     const body = tab === 'schedules' ? renderSchedules() : tab === 'slices' ? renderSlices() : renderRipples();
     const statusMeta = sim.lastSimFloor > 0 ? (gap > 0 ? `${gap}楼或跨天后验算` : '下次扫描后验算') : '尚未验算';
+    const llmMode = settings.worldSimLlm || 'check';
+    const llmRole = llmMode === 'tavern' ? null : settings.llm && settings.llm[llmMode === 'outline' ? 'outline' : 'check'];
+    const llmTag =
+        llmMode === 'tavern'
+            ? '酒馆当前连接'
+            : llmRole && llmRole.source === 'custom' && llmRole.model
+              ? `${llmMode === 'outline' ? '写大纲' : '检测'}·${llmRole.model}`
+              : `${llmMode === 'outline' ? '写大纲' : '检测'}（酒馆连接）`;
 
     return `<div class="pi-card">
         <h3>动态世界<span class="pi-meta">${esc(clockText || statusMeta)}</span><span class="pi-spacer"></span>
             <button type="button" class="pi-btn is-sm" data-act="ws-run"${busy ? ' disabled' : ''}>${busy ? '<span class="pi-spin"></span>验算中' : '立刻验算'}</button></h3>
-        ${clockText ? `<p class="pi-hint">${esc(statusMeta)}${sim.seeds.length ? ` · 已捕捉 ${sim.seeds.length} 条新苗头待验算` : ''}</p>` : sim.seeds.length ? `<p class="pi-hint">已捕捉 ${sim.seeds.length} 条新苗头待验算</p>` : ''}
+        <p class="pi-hint">${esc(clockText ? `${statusMeta} · ` : '')}模型：${esc(llmTag)}${sim.seeds.length ? ` · 已捕捉 ${sim.seeds.length} 条新苗头待验算` : ''}</p>
         <div class="pi-seg">${WS_TABS.map(([k, label]) => `<button type="button" class="pi-seg-btn${k === tab ? ' is-sel' : ''}" data-act="ws-tab" data-tab="${k}">${label} ${counts[k]}</button>`).join('')}</div>
         <div>${body}</div>
         <div class="pi-ws-foot">

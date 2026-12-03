@@ -1,4 +1,4 @@
-// PlotInjector v0.4.28
+// PlotInjector v0.4.29
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -13366,7 +13366,12 @@ label.pi-wb-row{cursor:pointer}
 .pi-ws-next{margin:3px 0 0;font-size:12px;color:var(--pi-txt2)}
 .pi-ws-mask{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--pi-r-in);background:var(--pi-surf);font-size:12.5px;color:var(--pi-txt2)}
 .pi-ws-foot{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--pi-line);flex-wrap:wrap}
-.pi-pace-wrap{display:flex;flex-wrap:wrap;gap:6px 12px;flex:1}
+.pi-pace.is-sw{align-items:flex-start}
+.pi-pace.is-sw>.pi-pace-label{line-height:32px}
+.pi-pace-grid{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pi-pace-grid .pi-pace-cell{min-width:0}
+.pi-pace-grid .pi-pace-cell>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){.pi-pace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `, ICONS = {
         noticeCompass: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
         noticeCheck: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
@@ -34029,7 +34034,7 @@ ${suffix.trim()}` : body;
   }
   var switchCell = (key, label, on) => `<div class="pi-pace-cell"><span>${esc(label)}</span><button type="button" class="pi-switch${on ? " is-on" : ""}" role="switch" aria-checked="${on}" data-act="thread-switch" data-key="${key}" title="${on ? "已开启" : "已关闭"}"></button></div>`;
   function switchRow(sw) {
-    return `<div class="pi-pace"><span class="pi-pace-label">启用</span><div class="pi-pace-wrap">${switchCell("sideOn", "可选事件", sw.sideOn)}${switchCell("worldOn", "世界动态", sw.worldOn)}${switchCell("worldSimOn", "动态世界", sw.worldSimOn)}</div></div>`;
+    return `<div class="pi-pace is-sw"><span class="pi-pace-label">启用</span><div class="pi-pace-grid">${switchCell("sideOn", "可选事件", sw.sideOn)}${switchCell("worldOn", "世界动态", sw.worldOn)}${switchCell("worldSimOn", "动态世界", sw.worldSimOn)}</div></div>`;
   }
   function nodeList2(unit, progress, carried, live2, sw, expiredOpen) {
     let off = new Set(offNodes(progress, unit)), nodes = stageNodes(unit.stage.data).filter((node) => !isThreadNode(node)), alive = (hook) => hook.status !== "expired", own = live2.hooks.filter((hook) => !hook.carried && alive(hook)), later = live2.hooks.filter((hook) => hook.carried && alive(hook)), expired = live2.hooks.filter((hook) => !alive(hook)), closed = [...sw.sideOn ? [] : ["可选事件"], ...sw.worldOn ? [] : ["世界动态"]];
@@ -34195,11 +34200,11 @@ ${suffix.trim()}` : body;
                     ${item.next && !done ? `<p class="pi-ws-next">可能走向：${esc(item.next)}</p>` : ""}
                     ${item.outcome && done ? `<p class="pi-ws-next">落地结果：${esc(item.outcome)}</p>` : ""}
                 </div>`;
-    }).join("") : '<p class="pi-hint">暂无因果暗流。随着互动推进，周围人的私下议论和连锁反应会在这里慢慢发酵。</p>', statusMeta = sim.lastSimFloor > 0 ? gap > 0 ? `${gap}楼或跨天后验算` : "下次扫描后验算" : "尚未验算";
+    }).join("") : '<p class="pi-hint">暂无因果暗流。随着互动推进，周围人的私下议论和连锁反应会在这里慢慢发酵。</p>', statusMeta = sim.lastSimFloor > 0 ? gap > 0 ? `${gap}楼或跨天后验算` : "下次扫描后验算" : "尚未验算", llmMode = settings.worldSimLlm || "check", llmRole = llmMode === "tavern" ? null : settings.llm && settings.llm[llmMode === "outline" ? "outline" : "check"], llmTag = llmMode === "tavern" ? "酒馆当前连接" : llmRole && llmRole.source === "custom" && llmRole.model ? `${llmMode === "outline" ? "写大纲" : "检测"}·${llmRole.model}` : `${llmMode === "outline" ? "写大纲" : "检测"}（酒馆连接）`;
     return `<div class="pi-card">
         <h3>动态世界<span class="pi-meta">${esc(clockText4 || statusMeta)}</span><span class="pi-spacer"></span>
             <button type="button" class="pi-btn is-sm" data-act="ws-run"${busy ? " disabled" : ""}>${busy ? '<span class="pi-spin"></span>验算中' : "立刻验算"}</button></h3>
-        ${clockText4 ? `<p class="pi-hint">${esc(statusMeta)}${sim.seeds.length ? ` · 已捕捉 ${sim.seeds.length} 条新苗头待验算` : ""}</p>` : sim.seeds.length ? `<p class="pi-hint">已捕捉 ${sim.seeds.length} 条新苗头待验算</p>` : ""}
+        <p class="pi-hint">${esc(clockText4 ? `${statusMeta} · ` : "")}模型：${esc(llmTag)}${sim.seeds.length ? ` · 已捕捉 ${sim.seeds.length} 条新苗头待验算` : ""}</p>
         <div class="pi-seg">${WS_TABS.map(([k, label]) => `<button type="button" class="pi-seg-btn${k === tab ? " is-sel" : ""}" data-act="ws-tab" data-tab="${k}">${label} ${counts[k]}</button>`).join("")}</div>
         <div>${body}</div>
         <div class="pi-ws-foot">
@@ -36457,7 +36462,7 @@ ${suffix.trim()}` : body;
   }
 
   // src/index.js
-  var VERSION = "0.4.28", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  var VERSION = "0.4.29", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")
