@@ -12,6 +12,18 @@ import { createKpRunner } from '../trpg/trpg-kp-run.js';
 import { isModuleProject } from '../trpg/mod/module.js';
 import { modEntries } from '../trpg/mod/run-inject.js';
 
+import {
+    applyWorldSimCheck,
+    applyWorldSimResult,
+    buildWorldSimMessages,
+    checkWorldSimPayload,
+    extractClockFromText,
+    parseWorldSimReply,
+    pickSimAngles,
+    rollbackWorldSim,
+    shouldRunWorldSim,
+    worldSimState,
+} from '../core/world-sim.js';
 import { DEFAULT_PARAMS, pickParams, buildEntries, buildIndexText, carriedNodes, toWorldInfoEntry } from '../core/inject.js';
 import { buildPersonaCheckMessages, buildClueCheckMessages, buildCheckMessages, cleanFloorText, parseCheckReply } from '../core/check.js';
 import {
@@ -133,6 +145,7 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
         alignedOutline = null,
         alignedPersonas = null,
         checking = !1,
+        simulating = !1,
         fallbackTimer = 0,
         generating = !1,
         // 正在进行的生成类型（normal / swipe / regenerate / continue…），读剧情推进结果时用
@@ -474,6 +487,15 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
                   ...(inject ? { recentText: scanText(), globals: worldInfoMatchSettings() } : {}),
               }
             : {};
+        const worldSim =
+            !isInfinite(project) && !isClueMode(project) && threadSwitches(project).worldSimOn
+                ? {
+                      recentText: recentFloors(4)
+                          .map((f) => f.text)
+                          .join('\n'),
+                      floor: floorCount(),
+                  }
+                : null;
         return !project || !prog
             ? []
             : isClueMode(project)
@@ -486,7 +508,12 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
                     },
                     prog,
                     data.settings(),
-                    { ...persona, stayOf: (unit) => stayText(stayState(prog.stays, chatMessages(), outlineStay(prog, unit)), 'outline'), olView: olInfo(project, prog) },
+                    {
+                        ...persona,
+                        stayOf: (unit) => stayText(stayState(prog.stays, chatMessages(), outlineStay(prog, unit)), 'outline'),
+                        olView: olInfo(project, prog),
+                        worldSim,
+                    },
                 );
     }
     function outlineStay(prog, unit) {
@@ -1350,7 +1377,8 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
                 }),
                 pItems = personaCheckItems(floors),
                 fItems = olFactItems(project, prog, ov),
-                messages = buildCheckMessages(unit, index, floors, threadInfo, pItems, fItems);
+                wsPayload = sw.worldSimOn ? checkWorldSimPayload(prog) : null,
+                messages = buildCheckMessages(unit, index, floors, threadInfo, pItems, fItems, wsPayload);
             let result = null;
             for (let attempt = 0; ; attempt += 1)
                 try {
@@ -1379,8 +1407,25 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
                     next = uncheckByNames(next, item.unit.id, [item.node], result.done);
             const ov2 = ov && olInfo(project, next),
                 merged = applyCheck(next, liveThreads(own, ov2 ? ov2.states : unitStates(list, next), next, opts), result, { floor: floorCount() });
-            ((next = olApplyFacts({ ...merged.progress, lastCheckFloor: floorCount() }, result.facts, fItems, floors)), delete next.lastFailFloor, setProgress(next), olNotify());
+            next = olApplyFacts({ ...merged.progress, lastCheckFloor: floorCount() }, result.facts, fItems, floors);
+            let simTrigger = null;
+            if (wsPayload) {
+                const aiLast = latestAiFloor(),
+                    textClock = aiLast ? extractClockFromText(aiLast.text) : null,
+                    wsApplied = applyWorldSimCheck(next, wsPayload, result, { floor: floorCount(), textClock });
+                next = wsApplied.progress;
+                for (const ev of wsApplied.events) log(`动态世界：${ev}`);
+                const decision = shouldRunWorldSim(worldSimState(next), {
+                    floor: floorCount(),
+                    day: worldSimState(next).clock.day,
+                    every: settings.worldSimEvery,
+                    hasChat: floors.length > 0,
+                });
+                if (decision.run) simTrigger = decision.reason;
+            }
+            (delete next.lastFailFloor, setProgress(next), olNotify());
             for (const event of merged.events) log(threadEventText(event));
+            simTrigger && !simulating && view.setTimeout(() => runWorldSim({ manual: !1, reason: simTrigger }), 0);
             return (
                 log(
                     `检测完成：已演 ${result.done.length} 个节点${result.stageDone ? '，本阶段已演完' : ''}${result.offTrack ? '，偏离大纲' : ''}`,
@@ -1452,17 +1497,101 @@ ${finds.map((d) => `- ${d.text}`).join(`
               result)
             : (log('线索检测返回时项目、模式或聊天已切换，结果丢弃'), null);
     }
+    function worldSimLlmConfig(settings) {
+        const mode = settings.worldSimLlm || 'check';
+        if (mode === 'tavern') return { source: 'tavern' };
+        return resolveLlm(settings, mode === 'outline' ? 'outline' : 'check');
+    }
+    function buildStageSummary(project, prog) {
+        const list = flattenUnits(outlineVolumesView(project.outline.volumes));
+        if (!list.length) return '';
+        const ov = olInfo(project, prog),
+            states = ov ? ov.states : unitStates(list, prog),
+            own = ov ? list.filter((u) => ov.own.has(u.id)) : list,
+            cur = own.find((u) => states[u.id] === 'active'),
+            nxt = own.find((u) => states[u.id] === 'next'),
+            lines = [];
+        if (cur) {
+            const range = cur.stage.data && cur.stage.data.时间范围 ? `｜时间范围：${cur.stage.data.时间范围}` : '';
+            lines.push(`当前阶段：${placeOf(cur)}${range}`);
+            if (cur.stage.data && cur.stage.data.AI指令) lines.push(`阶段方向：${String(cur.stage.data.AI指令).trim()}`);
+        }
+        if (nxt) lines.push(`下一阶段：${placeOf(nxt)}`);
+        return lines.join('\n');
+    }
+    async function runWorldSim({ manual = !1, reason = '' } = {}) {
+        const project = activeProject(),
+            prog = currentProgress(),
+            settings = data.settings();
+        if (!project || !prog || isInfinite(project) || clueMode()) {
+            manual && toast('info', '动态世界验算只用于大纲模式。');
+            return null;
+        }
+        if (!threadSwitches(project).worldSimOn) {
+            manual && toast('info', '请先在执行页开启「动态世界」。');
+            return null;
+        }
+        if (simulating) {
+            manual && toast('info', '动态世界正在验算中，请稍候。');
+            return null;
+        }
+        const floors = recentFloors(settings.worldSimFloors || 10);
+        if (!floors.length) {
+            manual && toast('info', '暂无可验算的正文。');
+            return null;
+        }
+        const t = ticket(),
+            sim = worldSimState(prog),
+            aiLast = latestAiFloor(),
+            textClock = aiLast ? extractClockFromText(aiLast.text) : { day: '', time: '', place: '' },
+            nowClock = {
+                day: textClock.day || sim.clock.day,
+                time: textClock.time || sim.clock.time,
+                place: textClock.place || sim.clock.place,
+            },
+            angles = pickSimAngles(sim.lastAngles),
+            setting = stripAuthorBlocks(injectedSetting(project.setting)),
+            stageSummary = buildStageSummary(project, prog),
+            messages = buildWorldSimMessages({ setting, stageSummary, sim, floors, settings, angles, nowClock });
+        ((simulating = !0), log(`开始动态世界验算${reason ? `（${reason}）` : manual ? '（手动）' : ''}，读最近 ${floors.length} 楼`), emit('sim'));
+        try {
+            const raw = await requestLlm(messages, worldSimLlmConfig(settings), { timeoutMs: 12e4 });
+            if (!ticketValid(t)) return (log('动态世界验算返回时已切换聊天或项目，结果丢弃'), null);
+            const parsed = parseWorldSimReply(raw),
+                next = applyWorldSimResult(currentProgress(), parsed, {
+                    floor: floorCount(),
+                    sliceMode: settings.worldSimSlice,
+                    angles,
+                }),
+                after = worldSimState(next),
+                sCnt = after.schedules.filter((x) => x.status === 'pending').length,
+                iCnt = after.slices.filter((x) => x.status === 'ready').length,
+                rCnt = after.ripples.filter((x) => x.stage !== '了结' && x.stage !== '淡出').length;
+            setProgress(next);
+            log(`动态世界验算完成：日程 ${sCnt}、插曲 ${iCnt}、暗流 ${rCnt}`);
+            manual && toast('success', `世界验算完成：日程 ${sCnt} 条，插曲 ${iCnt} 条，暗流 ${rCnt} 条。`);
+            return after;
+        } catch (error) {
+            log(`动态世界验算失败：${error.message}`);
+            manual && toast('error', `世界验算失败：${error.message}`);
+            return null;
+        } finally {
+            ((simulating = !1), emit('sim'));
+        }
+    }
     function clampBase() {
         const prog = currentProgress();
         if (!prog) return null;
         const floors = floorCount(),
             threads = clampThreads(prog, floors),
+            rolled = rollbackWorldSim(threads, floors),
             failOver = Number(prog.lastFailFloor) > floors;
-        if (prog.lastCheckFloor <= floors && !failOver && threads === prog) return prog;
+        if (prog.lastCheckFloor <= floors && !failOver && threads === prog && rolled === threads) return prog;
         (prog.lastCheckFloor > floors && log(`上次检测楼层 ${prog.lastCheckFloor} 大于当前楼数 ${floors}，已改为 ${floors}`),
             failOver && log(`上次检测失败时的楼层 ${prog.lastFailFloor} 大于当前楼数 ${floors}，已改为 ${floors}`),
-            threads !== prog && log(`可选事件与进度钟记下的楼数大于当前楼数${floors}，已改为${floors}`));
-        const next = { ...threads, lastCheckFloor: Math.min(prog.lastCheckFloor, floors) };
+            threads !== prog && log(`可选事件与进度钟记下的楼数大于当前楼数${floors}，已改为${floors}`),
+            rolled !== threads && log(`动态世界状态已随楼层回退到第 ${floors} 楼`));
+        const next = { ...rolled, lastCheckFloor: Math.min(prog.lastCheckFloor, floors) };
         return (failOver && (next.lastFailFloor = floors), setProgress(next, 'floor'), next);
     }
     function resetBase() {
@@ -1772,6 +1901,8 @@ ${finds.map((d) => `- ${d.text}`).join(`
         backTo,
         checkNow,
         isChecking: () => checking,
+        runWorldSim,
+        isSimulating: () => simulating,
         switchProject,
         floorCount,
         recentFloors,

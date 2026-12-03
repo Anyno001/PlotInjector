@@ -15,6 +15,7 @@ import { buildPersonaEntries } from './personas.js';
 import { SETTING_SLOT, offNodes, unitStates } from './progress.js';
 import { injectedSetting } from './setting.js';
 import { isThreadNode, liveThreads, maskUnits, threadChangeLines, threadIndexLines, threadSwitches, threadsText } from './threads.js';
+import { WORLD_SIM_SLOT, buildWorldSimInjection, worldSimChangeLines } from './world-sim.js';
 import { stringifyYaml } from './yaml.js';
 
 // 位置编号与酒馆 world_info_position 一致。
@@ -36,6 +37,7 @@ export const ROLES = [
 export const DEFAULT_PARAMS = {
     setting: { position: 0, depth: 4, role: 0, order: 80, enabled: true },
     detail: { position: 0, depth: 4, role: 0, order: 100, enabled: true },
+    worldSim: { position: 4, depth: 3, role: 0, order: 105, enabled: true },
 };
 
 // v0.1.11 及以前新建项目时写进项目文件的默认值；读到原样未改的就换成现在的默认。
@@ -214,11 +216,12 @@ ${
 // 已演完阶段的状态变化，接在设定后面注入；live 给出时再接上已发生的世界动态后果与错过支线的后果。
 // 写明是当前的背景状态，免得正文模型当成新情节反复交代。
 export const CHANGES_HEAD = '已演完的剧情带来的变化（设定里对应的开局状态以这里为准；这些是当前状态，正文照此写即可，不必特意提起或复述）：';
-export function changesText(units, states, live = null) {
+export function changesText(units, states, live = null, progress = null) {
     const lines = units
         .filter((unit) => states[unit.id] === 'done')
         .flatMap((unit) => changeLines(unit.stage.data).map((text) => `- ${text}（${stagePlace(unit)}）`))
-        .concat(threadChangeLines(live));
+        .concat(threadChangeLines(live))
+        .concat(worldSimChangeLines(progress));
     return lines.length ? `${CHANGES_HEAD}\n${lines.join('\n')}` : '';
 }
 
@@ -226,7 +229,7 @@ export function changesText(units, states, live = null) {
 // options：人设的 recentText/globals/fame/stageStates，以及剧情承接 stayOf；也兼容开发版直接传入 stayOf 回调。
 export function buildEntries(project, progress, settings, personaOpts = {}) {
     const options = typeof personaOpts === 'function' ? { stayOf: personaOpts } : (personaOpts || {});
-    const base = buildOutlineEntries(project, progress, settings, options.stayOf, options.olView),
+    const base = buildOutlineEntries(project, progress, settings, options.stayOf, options.olView, options.worldSim),
         persona = project ? buildPersonaEntries(project, progress, options) : [];
     return persona.length ? [...base, ...persona] : base;
 }
@@ -238,13 +241,14 @@ function olCap(list, olView) {
     let start = ((olView.turn || 0) * OL_CARRY_CAP) % list.length;
     return [...list, ...list].slice(start, start + OL_CARRY_CAP);
 }
-function buildOutlineEntries(project, progress, settings, stayOf = () => '', olView = null) {
+function buildOutlineEntries(project, progress, settings, stayOf = () => '', olView = null, worldSimOpts = null) {
     const defaults = { ...DEFAULT_PARAMS, ...(project && project.defaults) };
     const entries = [];
     if (!project) return entries;
     const infinite = project.mode === 'infinite',
+        sw = threadSwitches(project),
         allUnits = infinite ? [] : flattenUnits(project.outline && project.outline.volumes),
-        units = maskUnits(allUnits, threadSwitches(project)),
+        units = maskUnits(allUnits, sw),
         links = infinite ? NO_LINKS : outlineLinks(project.outline, allUnits),
         states = olView ? olView.states : unitStates(units, progress, links),
         threadOpts = { carryOver: settings.carryOver !== !1, hookCap: settings.hookCap, links },
@@ -252,7 +256,7 @@ function buildOutlineEntries(project, progress, settings, stayOf = () => '', olV
         own = olView ? units.filter((u) => olView.own.has(u.id)) : units,
         live = infinite ? null : liveThreads(own, states, progress, threadOpts),
         done = infinite ? live : units === allUnits && !olView ? live : liveThreads(allUnits, states, progress, threadOpts),
-        settingText = [injectedSetting(project.setting), changesText(units, states, done)].filter(Boolean).join(`
+        settingText = [injectedSetting(project.setting), changesText(units, states, done, sw.worldSimOn ? progress : null)].filter(Boolean).join(`
 
 `);
     if (
@@ -304,6 +308,22 @@ function buildOutlineEntries(project, progress, settings, stayOf = () => '', olV
                 ...params,
             }),
                 params.enabled && ((threads = ''), (guided = true)));
+        }
+    }
+    if (!infinite && sw.worldSimOn) {
+        const wsText = buildWorldSimInjection(progress, {
+            recentText: (worldSimOpts && worldSimOpts.recentText) || '',
+            floor: (worldSimOpts && worldSimOpts.floor) || 0,
+            sliceMode: settings.worldSimSlice,
+        });
+        if (wsText) {
+            entries.push({
+                slotId: WORLD_SIM_SLOT,
+                kind: 'worldSim',
+                title: '动态世界',
+                content: wsText,
+                ...pickParams(defaults.worldSim || DEFAULT_PARAMS.worldSim, progress.slots[WORLD_SIM_SLOT]),
+            });
         }
     }
     return entries;

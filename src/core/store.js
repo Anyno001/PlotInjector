@@ -66,6 +66,11 @@ export const DEFAULT_SETTINGS = {
     newThreadMode: 'ask',
     checkEvery: 3,
     checkFloors: 3,
+    worldSimEvery: 10,
+    worldSimFloors: 10,
+    worldSimSlice: 'normal',
+    worldSimHideSecret: true,
+    worldSimLlm: 'check',
     // 写作基准：generic（通用，默认）/ fanfic（同人世界观速成）/ custom（用 guide 里的自定义文本）。
     guidePreset: 'generic',
     // 新手教程看过哪些页（41a_ui_tour.js）：{ revision, done: [页名] }。revision 不等于 TOUR_REVISION 时视为都没看过。
@@ -82,6 +87,8 @@ const HANDLE_MODES = ['ask', 'auto', 'nodes'];
 const OFF_MODES = ['ask', 'auto', 'off'];
 const THREAD_MODES = ['ask', 'auto', 'off'];
 const PERSONA_MODES = ['ask', 'auto', 'off'];
+const WORLD_SIM_SLICES = ['quiet', 'normal', 'lively'];
+const WORLD_SIM_LLMS = ['check', 'outline', 'tavern'];
 
 export function normalizeSettings(value) {
     const src = value && typeof value == 'object' ? value : {},
@@ -106,6 +113,11 @@ export function normalizeSettings(value) {
         newThreadMode: THREAD_MODES.includes(src.newThreadMode) ? src.newThreadMode : DEFAULT_SETTINGS.newThreadMode,
         checkEvery: Math.max(1, Math.min(50, Number(src.checkEvery) || DEFAULT_SETTINGS.checkEvery)),
         checkFloors: Math.max(1, Math.min(20, Number(src.checkFloors) || DEFAULT_SETTINGS.checkFloors)),
+        worldSimEvery: Math.max(2, Math.min(50, Number(src.worldSimEvery) || DEFAULT_SETTINGS.worldSimEvery)),
+        worldSimFloors: Math.max(4, Math.min(24, Number(src.worldSimFloors) || DEFAULT_SETTINGS.worldSimFloors)),
+        worldSimSlice: WORLD_SIM_SLICES.includes(src.worldSimSlice) ? src.worldSimSlice : DEFAULT_SETTINGS.worldSimSlice,
+        worldSimHideSecret: src.worldSimHideSecret !== false,
+        worldSimLlm: WORLD_SIM_LLMS.includes(src.worldSimLlm) ? src.worldSimLlm : DEFAULT_SETTINGS.worldSimLlm,
         persona: typeof src.persona == 'string' ? src.persona : '',
         paceText: Object.fromEntries(['slow', 'normal', 'fast'].map((key) => [key, String((src.paceText && src.paceText[key]) || '')])),
         llm,
@@ -196,7 +208,11 @@ export function normalizeProject(value, id) {
         genRefs: normalizeGenRefs(src.genRefs),
         ...(src.secretNames && typeof src.secretNames == 'object' && !Array.isArray(src.secretNames) ? { secretNames: normalizeSecretNames(src.secretNames) } : {}),
         personas: normalizePersonas(src.personas),
-        threads: { sideOn: !(src.threads && src.threads.sideOn === !1), worldOn: !(src.threads && src.threads.worldOn === !1) },
+        threads: {
+            sideOn: !(src.threads && src.threads.sideOn === !1),
+            worldOn: !(src.threads && src.threads.worldOn === !1),
+            ...(src.threads && src.threads.worldSimOn === !0 ? { worldSimOn: !0 } : {}),
+        },
         mode: src.mode === 'infinite' ? 'infinite' : 'normal',
         // 跑团模式（core/trpg.js）：只有开过的项目才有这个键
         ...(normalizeTrpg(src.trpg) ? { trpg: normalizeTrpg(src.trpg) } : {}),
@@ -242,7 +258,7 @@ function normalizeDefaults(value) {
         const saved = value && value[kind];
         if (!saved || typeof saved !== 'object') continue;
         const old = OLD_DEFAULT_PARAMS[kind];
-        const untouched = Object.keys(old).every((key) => Number(saved[key]) === old[key]);
+        const untouched = Boolean(old) && Object.keys(old).every((key) => Number(saved[key]) === old[key]);
         out[kind] = untouched ? { ...out[kind], enabled: saved.enabled !== false } : { ...out[kind], ...saved };
     }
     return out;

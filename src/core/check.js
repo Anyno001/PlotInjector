@@ -1,3 +1,5 @@
+import { worldSimCheckIndexLines } from './world-sim.js';
+
 // 检测只看正文：去掉思维链、代码块、状态栏一类的标签块。
 export function cleanFloorText(text, limit = 3000) {
     let out = String(text || '');
@@ -63,6 +65,16 @@ export function factLines(items) {
     return items.map((item) => `- ${item.id}：${item.text}`).join('\n');
 }
 
+// 大纲模式「动态世界」常规顺风车核对：worldSim 为空时不加，保持旧版提示逐字一致。
+const WORLD_SIM_KEYS = [
+    '"worldClock":{"day":"日期或第几天，未提留空","time":"时刻或时段，未提留空","place":"主角当前地点，未提留空"}',
+    '"worldDone":["已演出的日程或插曲编号，如S1、I1"]',
+    '"worldRipples":[{"id":"R1","stage":"起线/发酵/挑明/了结/淡出","desc":"已落地的新现状","playerKnows":false,"outcome":"若已了结写一句结果"}]',
+    '"worldSeeds":["这几楼主角或角色做出的、可能影响他人安排或引发旁人议论的新苗头（一句话，最多2条，没有留空数组）"]',
+];
+const WORLD_SIM_RULE =
+    'worldClock/worldDone/worldRipples/worldSeeds 对照【动态世界·待核对】：worldDone 只填最近正文里已经明确演出或发生过的日程/插曲编号（如 S1、I1）；worldRipples 只填正文里有明确新进展或已解决的暗流（没有变化就填空数组，不要凭空推进）；worldSeeds 只记录这几楼里真正值得后续发酵的新行为或新约会（日常寒暄不记，最多 2 条）。';
+
 // newThread 的占位值：AI 没有新线时常写成这些。比对前去掉首尾空白与末尾标点。
 const EMPTY_NAMES = /^(?:无|没有|暂无|空|none|null|nil|n\/a|na|undefined|-|—|无新线|没有新线|没有新的线)$/i;
 const isEmptyName = (name) =>
@@ -74,22 +86,30 @@ const isEmptyName = (name) =>
     );
 
 // index 是 buildIndexText 生成的剧情索引，里面已有当前段各节点的已演/未演。threads 见 threadRules。
-export function buildCheckMessages(unit, index, floors, threads = null, personas = null, facts = null) {
+export function buildCheckMessages(unit, index, floors, threads = null, personas = null, facts = null, worldSim = null) {
     const extra = threadRules(threads);
     const pItems = Array.isArray(personas) ? personas : [];
     const fItems = Array.isArray(facts) ? facts : [];
+    const wsLines = worldSim ? worldSimCheckIndexLines(worldSim) : [];
     const format =
         '{"done":["节点名"],"stageDone":true或false,"offTrack":true或false,"offReason":"偏离说明，没有就留空","reason":"一句话"}';
+    const extraKeys = [
+        ...(extra ? extra.keys : []),
+        ...(pItems.length ? [PERSONA_KEY] : []),
+        ...(fItems.length ? [FACT_KEY] : []),
+        ...(worldSim ? WORLD_SIM_KEYS : []),
+    ];
     const system = [
         '你是剧情进度核对员。根据最近的正文，对照剧情索引判断进度。',
         '只认正文里已经写出的事件，计划、预告、角色设想不算发生。',
         '若剧情走了某个节点的「偏转」分支，在 reason 里写明是哪个节点、怎么偏的。',
         '另外判断剧情是否严重偏离大纲：正文的走向已经和【当前】【下一段】冲突，照原计划写下去会接不上（例如关键人物已死、关键事件已不可能发生、地点或立场彻底改变）。普通的细节出入、走了偏转分支都不算严重偏离。',
-        `只输出一个 JSON 对象，不加说明：${extra || pItems.length || fItems.length ? `${format.slice(0, -1)}${[...(extra ? extra.keys : []), ...(pItems.length ? [PERSONA_KEY] : []), ...(fItems.length ? [FACT_KEY] : [])].map((key) => `,${key}`).join('')}}` : format}`,
+        `只输出一个 JSON 对象，不加说明：${extraKeys.length ? `${format.slice(0, -1)}${extraKeys.map((key) => `,${key}`).join('')}}` : format}`,
         `done 只填${extra && extra.hooks ? '【当前】或【支线钩子】' : '【当前】'}里出现过的节点名，原样照抄；stageDone 表示当前段所有主线节点都已发生、剧情已进入下一段。`,
         ...(extra ? extra.rules : []),
         ...(pItems.length ? [PERSONA_RULE] : []),
         ...(fItems.length ? [FACT_RULE] : []),
+        ...(worldSim ? [WORLD_SIM_RULE] : []),
     ].join('\n');
     // floor.index 是楼层下标，小于上次检测时楼数的楼上次已经读过。
     const readTo = extra ? extra.readTo : 0;
@@ -97,6 +117,7 @@ export function buildCheckMessages(unit, index, floors, threads = null, personas
         `【剧情索引】\n${index}`,
         ...(pItems.length ? ['', `【人设阶段】\n${personaLines(pItems)}`] : []),
         ...(fItems.length ? ['', `【待确认的事】\n${factLines(fItems)}`] : []),
+        ...(wsLines.length ? ['', wsLines.join('\n')] : []),
         '',
         '【最近正文】',
         ...floors.map((floor) => `【第 ${floor.index} 楼${readTo > 0 && floor.index < readTo ? '·已读' : ''}】\n${floor.text}`),
@@ -155,7 +176,32 @@ export function parseCheckReply(text) {
         newThread: parseThread(value.newThread),
         ...(Array.isArray(value.personas) ? { personas: parsePersonaMoves(value.personas) } : {}),
         ...(Array.isArray(value.facts) ? { facts: parseFactHits(value.facts) } : {}),
+        ...(value.worldClock && typeof value.worldClock === 'object' ? { worldClock: parseWorldClock(value.worldClock) } : {}),
+        ...(Array.isArray(value.worldDone) ? { worldDone: names(value.worldDone) } : {}),
+        ...(Array.isArray(value.worldRipples) ? { worldRipples: parseWorldRipples(value.worldRipples, flag) } : {}),
+        ...(Array.isArray(value.worldSeeds) ? { worldSeeds: names(value.worldSeeds).slice(0, 4) } : {}),
     };
+}
+
+function parseWorldClock(raw) {
+    return {
+        day: String(raw.day ?? raw.日期 ?? '').trim().slice(0, 32),
+        time: String(raw.time ?? raw.时间 ?? '').trim().slice(0, 32),
+        place: String(raw.place ?? raw.地点 ?? '').trim().slice(0, 48),
+    };
+}
+
+function parseWorldRipples(raw, flag) {
+    return (Array.isArray(raw) ? raw : [])
+        .filter((item) => item && typeof item === 'object')
+        .map((item) => ({
+            id: String(item.id ?? item.编号 ?? '').trim(),
+            stage: String(item.stage ?? item.阶段 ?? '').trim(),
+            desc: String(item.desc ?? item.现状 ?? '').trim(),
+            ...(item.playerKnows !== undefined || item.主角知情 !== undefined ? { playerKnows: flag(item.playerKnows ?? item.主角知情) } : {}),
+            outcome: String(item.outcome ?? item.结果 ?? '').trim(),
+        }))
+        .filter((item) => item.id);
 }
 
 const CLOCK_TICK_MAX = 2;

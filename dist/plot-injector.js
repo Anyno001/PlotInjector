@@ -1,4 +1,4 @@
-// PlotInjector v0.4.27
+// PlotInjector v0.4.28
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -427,15 +427,15 @@ ${body}
   function reidConflicts(incoming, existingVolumes) {
     let taken = new Set(
       clueNodes(existingVolumes).map((node) => node.uid).filter(Boolean)
-    ), own = clueNodes(incoming).map((node) => node.uid).filter(Boolean), dup = own.find((uid, i) => own.indexOf(uid) !== i);
+    ), own = clueNodes(incoming).map((node) => node.uid).filter(Boolean), dup = own.find((uid2, i) => own.indexOf(uid2) !== i);
     if (dup) throw new Error(`导入内容里节点ID「${dup}」重复，无法确定条件引用指向哪个节点，请先修正`);
     let map = /* @__PURE__ */ new Map();
-    for (let uid of own) taken.has(uid) && map.set(uid, makeId("n"));
+    for (let uid2 of own) taken.has(uid2) && map.set(uid2, makeId("n"));
     if (!map.size) return [incoming, []];
     let fixNode = (item) => {
       if (!isPlainObject(item)) return item;
-      let out = { ...item }, uid = nodeUid(item);
-      uid && map.has(uid) && (out.id = map.get(uid));
+      let out = { ...item }, uid2 = nodeUid(item);
+      uid2 && map.has(uid2) && (out.id = map.get(uid2));
       for (let key of NODE_COND_KEYS) key in out && (out[key] = remapNodeRefs(out[key], map));
       return out;
     };
@@ -935,9 +935,9 @@ ${body}
       for (let meta2 of NODE_FIELDS)
         Array.isArray(data[meta2.field]) && (data[meta2.field] = data[meta2.field].map((item, index) => {
           if (isPlainObject(item) && item.id) return item;
-          let node = stageNodes({ [meta2.field]: [item] })[0], uid = ids2.get(meta2.field + `
+          let node = stageNodes({ [meta2.field]: [item] })[0], uid2 = ids2.get(meta2.field + `
 ` + node.name);
-          return !uid || used.has(uid) ? item : (used.add(uid), isPlainObject(item) ? { ...item, id: uid } : { 名称: String(item), id: uid });
+          return !uid2 || used.has(uid2) ? item : (used.add(uid2), isPlainObject(item) ? { ...item, id: uid2 } : { 名称: String(item), id: uid2 });
         }));
       return { ...stage, data };
     });
@@ -1485,6 +1485,575 @@ ${value.name}`);
     }
   });
 
+  // src/core/world-sim.js
+  function uid(prefix) {
+    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  }
+  function normList(value, max = 8) {
+    let arr3 = Array.isArray(value) ? value : String(value ?? "").split(/[、,，;；\n]+/).map((s) => s.trim()), out = [];
+    for (let raw of arr3) {
+      let item = str(raw, 24);
+      if (item && !out.includes(item) && out.push(item), out.length >= max) break;
+    }
+    return out;
+  }
+  function normalizeRippleStage(value) {
+    let raw = str(value, 16);
+    return RIPPLE_STAGES.includes(raw) ? raw : STAGE_ALIAS[raw] || "起线";
+  }
+  function sliceProfile(mode2) {
+    return SLICE_PROFILES[mode2] || SLICE_PROFILES.normal;
+  }
+  function emptyWorldSim() {
+    return {
+      clock: { day: "", time: "", place: "", floor: 0 },
+      lastSimFloor: 0,
+      lastSimDay: "",
+      lastSliceFloor: 0,
+      lastAngles: [],
+      schedules: [],
+      slices: [],
+      ripples: [],
+      seeds: [],
+      history: []
+    };
+  }
+  function normSchedule(raw) {
+    if (!isObj3(raw)) return null;
+    let who = str(raw.who || raw.角色, 32), what = str(raw.what || raw.事件 || raw.安排, 160);
+    if (!who || !what) return null;
+    let status = ["pending", "done", "missed"].includes(raw.status) ? raw.status : "pending", tags = normList(raw.tags, 8);
+    return tags.includes(who) || tags.unshift(who), {
+      id: str(raw.id, 40) || uid("ws"),
+      who,
+      day: str(raw.day || raw.日期, 24) || "今天",
+      when: str(raw.when || raw.时间 || raw.时段, 40),
+      what,
+      place: str(raw.place || raw.地点, 40),
+      tags,
+      status,
+      pin: !!raw.pin,
+      floor: Math.max(0, int(raw.floor))
+    };
+  }
+  function normSlice(raw) {
+    if (!isObj3(raw)) return null;
+    let title2 = str(raw.title || raw.名称, 40), detail = str(raw.detail || raw.内容 || raw.描述, 200);
+    return !title2 && !detail ? null : {
+      id: str(raw.id, 40) || uid("wi"),
+      title: title2 || detail.slice(0, 16),
+      when: str(raw.when || raw.时机 || raw.条件, 48),
+      detail: detail || title2,
+      tags: normList(raw.tags || raw.场景, 8),
+      status: raw.status === "done" ? "done" : "ready",
+      pin: !!raw.pin,
+      floor: Math.max(0, int(raw.floor))
+    };
+  }
+  function normRipple(raw) {
+    if (!isObj3(raw)) return null;
+    let title2 = str(raw.title || raw.名称, 48), desc = str(raw.desc || raw.现状, 220);
+    if (!title2 && !desc) return null;
+    let stage = normalizeRippleStage(raw.stage || raw.阶段), who = normList(raw.who || raw.人物 || raw.牵扯, 8), tags = normList(raw.tags || raw.关键词, 10);
+    for (let w of who) !tags.includes(w) && tags.length < 10 && tags.push(w);
+    return {
+      id: str(raw.id, 40) || uid("wr"),
+      title: title2 || desc.slice(0, 20),
+      cause: str(raw.cause || raw.起因, 140),
+      stage,
+      who,
+      tags,
+      desc: desc || title2,
+      next: TERMINAL_RIPPLE_STAGES.has(stage) ? "" : str(raw.next || raw.下一步, 180),
+      playerKnows: !!(raw.playerKnows ?? raw.主角知情),
+      outcome: str(raw.outcome || raw.结果, 180),
+      pin: !!raw.pin,
+      floor: Math.max(0, int(raw.floor))
+    };
+  }
+  function normSeed(raw) {
+    if (typeof raw == "string") {
+      let text7 = str(raw, 140);
+      return text7 ? { text: text7, floor: 0 } : null;
+    }
+    if (!isObj3(raw)) return null;
+    let text6 = str(raw.text || raw.内容, 140);
+    return text6 ? { text: text6, floor: Math.max(0, int(raw.floor)) } : null;
+  }
+  function normSnapshotState(raw) {
+    let src = isObj3(raw) ? raw : {}, c = isObj3(src.clock) ? src.clock : {};
+    return {
+      clock: {
+        day: str(c.day, 32),
+        time: str(c.time, 32),
+        place: str(c.place, 48),
+        floor: Math.max(0, int(c.floor))
+      },
+      lastSimFloor: Math.max(0, int(src.lastSimFloor)),
+      lastSimDay: str(src.lastSimDay, 32),
+      lastSliceFloor: Math.max(0, int(src.lastSliceFloor)),
+      lastAngles: normList(src.lastAngles, 4),
+      schedules: (Array.isArray(src.schedules) ? src.schedules : []).map(normSchedule).filter(Boolean),
+      slices: (Array.isArray(src.slices) ? src.slices : []).map(normSlice).filter(Boolean),
+      ripples: (Array.isArray(src.ripples) ? src.ripples : []).map(normRipple).filter(Boolean),
+      seeds: (Array.isArray(src.seeds) ? src.seeds : []).map(normSeed).filter(Boolean).slice(-MAX_SEEDS)
+    };
+  }
+  function normalizeWorldSim(raw) {
+    if (!isObj3(raw)) return emptyWorldSim();
+    let state = normSnapshotState(raw), history = (Array.isArray(raw.history) ? raw.history : []).filter((h) => isObj3(h) && isObj3(h.state)).map((h) => ({ floor: Math.max(0, int(h.floor)), state: normSnapshotState(h.state) })).slice(-MAX_HISTORY);
+    return { ...state, history };
+  }
+  function worldSimState(progress) {
+    return progress && isObj3(progress.worldSim) ? normalizeWorldSim(progress.worldSim) : emptyWorldSim();
+  }
+  function stripHistory(sim) {
+    let { history: _drop, ...rest } = sim;
+    return rest;
+  }
+  function withWorldSim(progress, nextState, { floor = 0, recordHistory = !1 } = {}) {
+    let prev = worldSimState(progress), cleanNext = normSnapshotState(nextState), history = prev.history.slice();
+    if (recordHistory) {
+      let snapFloor = Math.max(0, int(floor)), entry = { floor: snapFloor, state: stripHistory(prev) };
+      history.length && history[history.length - 1].floor === snapFloor ? history[history.length - 1] = entry : history.push(entry), history.length > MAX_HISTORY && (history = history.slice(-MAX_HISTORY));
+    }
+    return { ...progress, worldSim: { ...cleanNext, history } };
+  }
+  function rollbackWorldSim(progress, floors) {
+    if (!progress || !isObj3(progress.worldSim)) return progress;
+    let sim = normalizeWorldSim(progress.worldSim), top = Math.max(0, int(floors));
+    if (!(sim.clock.floor > top || sim.lastSimFloor > top || sim.lastSliceFloor > top || sim.schedules.some((x) => x.floor > top) || sim.slices.some((x) => x.floor > top) || sim.ripples.some((x) => x.floor > top) || sim.seeds.some((x) => x.floor > top) || sim.history.some((h) => h.floor > top))) return progress;
+    let validHistory = sim.history.filter((h) => h.floor <= top), futureSnap = sim.history.find((h) => h.floor > top), base = futureSnap ? futureSnap.state : stripHistory(sim);
+    if (base.lastSimFloor > top || base.clock.floor > top) {
+      let fallback = [...validHistory].reverse().find((h) => h.state.lastSimFloor <= top && h.state.clock.floor <= top);
+      fallback && (base = fallback.state);
+    }
+    let clamped = {
+      ...base,
+      clock: {
+        ...base.clock,
+        floor: Math.min(base.clock.floor, top)
+      },
+      lastSimFloor: Math.min(base.lastSimFloor, top),
+      lastSliceFloor: Math.min(base.lastSliceFloor, top),
+      schedules: base.schedules.filter((x) => x.pin || x.floor <= top),
+      slices: base.slices.filter((x) => x.pin || x.floor <= top),
+      ripples: base.ripples.filter((x) => x.pin || x.floor <= top),
+      seeds: base.seeds.filter((x) => x.floor <= top),
+      history: validHistory
+    };
+    return { ...progress, worldSim: clamped };
+  }
+  function cnSmallInt(s) {
+    let t = String(s || "").trim();
+    if (/^\d+$/.test(t)) return Number(t);
+    if (t === "十") return 10;
+    let m = /^([一二两三四五六七八九])?十([一二三四五六七八九])?$/.exec(t);
+    return m ? (m[1] ? CN_DIGIT[m[1]] : 1) * 10 + (m[2] ? CN_DIGIT[m[2]] : 0) : t.length === 1 && CN_DIGIT[t] != null ? CN_DIGIT[t] : null;
+  }
+  function normalizeDayKey(day) {
+    let s = str(day, 40).replace(/\s+/g, "");
+    if (!s) return "";
+    let m = /^(?:\d{2,4}[-/年])?0?(\d{1,2})[-/月]0?(\d{1,2})日?/.exec(s);
+    if (m) return `${Number(m[1])}月${Number(m[2])}日`;
+    if (m = /^第([0-9一二两三四五六七八九十]+)[天日]/.exec(s), m) {
+      let n = cnSmallInt(m[1]);
+      if (n != null) return `第${n}天`;
+    }
+    return m = /^(?:周|星期|礼拜)([一二三四五六日天])/.exec(s), m ? `周${m[1] === "天" ? "日" : m[1]}` : s;
+  }
+  function didDayAdvance(prevDay, nextDay) {
+    let a = normalizeDayKey(prevDay), b = normalizeDayKey(nextDay);
+    return !!(a && b && a !== b);
+  }
+  function extractClockFromText(text6) {
+    let raw = String(text6 || "");
+    if (!raw) return { day: "", time: "", place: "" };
+    let head = raw.slice(0, 1200) + `
+` + raw.slice(-1200), day = "", time2 = "", place = "", md = /(?:(?:20\d{2}|19\d{2})[-/年]\s*)?(\d{1,2})\s*[-/月]\s*(\d{1,2})\s*日?/.exec(head);
+    if (md && Number(md[1]) >= 1 && Number(md[1]) <= 12 && Number(md[2]) >= 1 && Number(md[2]) <= 31 && (day = `${Number(md[1])}月${Number(md[2])}日`), !day) {
+      let dn = /第\s*([0-9一二两三四五六七八九十]{1,3})\s*[天日]/.exec(head);
+      dn && (day = normalizeDayKey(dn[0]));
+    }
+    if (!day) {
+      let wd = /(?:周|星期|礼拜)([一二三四五六日天])/.exec(head);
+      wd && (day = `周${wd[1] === "天" ? "日" : wd[1]}`);
+    }
+    let hm = /(?:^|[\s|｜,，：:(（])((?:凌晨|早上|上午|中午|下午|傍晚|晚上|深夜)?\s*(?:[01]?\d|2[0-3])\s*[:：]\s*[0-5]\d)(?=$|[\s|｜,，。)）\n])/.exec(head);
+    if (hm)
+      time2 = hm[1].replace(/\s+/g, "").replace("：", ":");
+    else {
+      let period = /(?:时间|时段)\s*[:：=]\s*([^\n|｜,，;；]{1,16})/.exec(head);
+      period && !/^[.…xX]+$/.test(period[1].trim()) && (time2 = str(period[1], 24));
+    }
+    let loc = /(?:当前地点|地点|位置|场景)\s*[:：=]\s*([^\n|｜,，;；<>]{1,24})/.exec(head);
+    return loc && !/^[.…xX]+$/.test(loc[1].trim()) && (place = str(loc[1], 32)), { day, time: time2, place };
+  }
+  function shouldRunWorldSim(sim, { floor = 0, day = "", every = 10, hasChat = !0 } = {}) {
+    if (!hasChat) return { run: !1, reason: "" };
+    let f = Math.max(0, int(floor)), step = Math.max(2, Math.min(50, int(every, 10)));
+    return sim.lastSimFloor === 0 && f >= 2 ? { run: !0, reason: "首次世界验算" } : didDayAdvance(sim.lastSimDay, day || sim.clock.day) ? { run: !0, reason: `故事进入新的一天（${day || sim.clock.day}）` } : f - sim.lastSimFloor >= step ? { run: !0, reason: `距上次世界验算已过 ${f - sim.lastSimFloor} 楼` } : { run: !1, reason: "" };
+  }
+  function checkWorldSimPayload(progress) {
+    let sim = worldSimState(progress), schedules = sim.schedules.filter((s) => s.status === "pending").map((s, i) => ({ code: `S${i + 1}`, item: s })), slices = sim.slices.filter((s) => s.status === "ready").map((s, i) => ({ code: `I${i + 1}`, item: s })), ripples = sim.ripples.filter((r) => !TERMINAL_RIPPLE_STAGES.has(r.stage)).map((r, i) => ({ code: `R${i + 1}`, item: r }));
+    return { clock: sim.clock, schedules, slices, ripples };
+  }
+  function worldSimCheckIndexLines(payload) {
+    if (!payload) return [];
+    let lines3 = ["【动态世界·待核对】"], c = payload.clock || {};
+    if ((c.day || c.time || c.place) && lines3.push(`  当前记录：${[c.day, c.time, c.place].filter(Boolean).join(" · ")}`), payload.schedules.length) {
+      lines3.push("  角色日程：");
+      for (let { code, item } of payload.schedules)
+        lines3.push(`  - [${code}] ${item.who}｜${[item.day, item.when].filter(Boolean).join(" ")}：${item.what}`);
+    }
+    if (payload.slices.length) {
+      lines3.push("  待触发生活插曲：");
+      for (let { code, item } of payload.slices)
+        lines3.push(`  - [${code}] ${item.title}${item.when ? `（${item.when}）` : ""}：${item.detail}`);
+    }
+    if (payload.ripples.length) {
+      lines3.push("  进行中因果暗流：");
+      for (let { code, item } of payload.ripples)
+        lines3.push(`  - [${code}] ${item.title}（${item.stage}｜${item.playerKnows ? "主角知情" : "主角不知情"}）：${item.desc}`);
+    }
+    return !payload.schedules.length && !payload.slices.length && !payload.ripples.length && lines3.push("  （暂无待核对条目，仅记录当前故事时间/地点与新苗头）"), lines3;
+  }
+  function applyWorldSimCheck(progress, payload, result2, { floor = 0, textClock = null } = {}) {
+    if (!payload || !result2) return { progress, events: [], dayChanged: !1 };
+    let sim = worldSimState(progress), f = Math.max(0, int(floor)), events = [], changed = !1, prevDay = sim.clock.day, rc = isObj3(result2.worldClock) ? result2.worldClock : {}, tc = isObj3(textClock) ? textClock : {}, nextClock = {
+      day: str(rc.day, 32) || str(tc.day, 32) || sim.clock.day,
+      time: str(rc.time, 32) || str(tc.time, 32) || sim.clock.time,
+      place: str(rc.place, 48) || str(tc.place, 48) || sim.clock.place,
+      floor: f || sim.clock.floor
+    };
+    (nextClock.day !== sim.clock.day || nextClock.time !== sim.clock.time || nextClock.place !== sim.clock.place) && (changed = !0);
+    let dayChanged = didDayAdvance(prevDay, nextClock.day) || didDayAdvance(sim.lastSimDay, nextClock.day), doneCodes = new Set((Array.isArray(result2.worldDone) ? result2.worldDone : []).map((x) => str(x, 16).toUpperCase())), schedIdByCode = new Map(payload.schedules.map((x) => [x.code, x.item.id])), sliceIdByCode = new Map(payload.slices.map((x) => [x.code, x.item.id])), doneSchedIds = /* @__PURE__ */ new Set(), doneSliceIds = /* @__PURE__ */ new Set();
+    for (let code of doneCodes)
+      schedIdByCode.has(code) && doneSchedIds.add(schedIdByCode.get(code)), sliceIdByCode.has(code) && doneSliceIds.add(sliceIdByCode.get(code));
+    let schedules = sim.schedules.map((s) => s.status === "pending" && doneSchedIds.has(s.id) ? (changed = !0, events.push(`角色日程「${s.who}·${s.what.slice(0, 14)}」已演出`), { ...s, status: "done", floor: f || s.floor }) : s), lastSliceFloor = sim.lastSliceFloor, slices = sim.slices.map((s) => s.status === "ready" && doneSliceIds.has(s.id) ? (changed = !0, lastSliceFloor = Math.max(lastSliceFloor, f), events.push(`生活插曲「${s.title}」已演出`), { ...s, status: "done", floor: f || s.floor }) : s), rippleIdByCode = new Map(payload.ripples.map((x) => [x.code, x.item.id])), ripplePatchById = /* @__PURE__ */ new Map();
+    for (let item of Array.isArray(result2.worldRipples) ? result2.worldRipples : []) {
+      if (!isObj3(item)) continue;
+      let id = rippleIdByCode.get(str(item.id, 16).toUpperCase());
+      id && ripplePatchById.set(id, item);
+    }
+    let ripples = sim.ripples.map((r) => {
+      let patch = ripplePatchById.get(r.id);
+      if (!patch) return r;
+      let stage = patch.stage ? normalizeRippleStage(patch.stage) : r.stage, finalStage = r.pin && stage === "淡出" ? r.stage : stage, desc = str(patch.desc, 220) || r.desc, playerKnows = typeof patch.playerKnows == "boolean" ? patch.playerKnows : r.playerKnows, outcome = finalStage === "了结" ? str(patch.outcome, 180) || desc : r.outcome;
+      return finalStage === r.stage && desc === r.desc && playerKnows === r.playerKnows && outcome === r.outcome ? r : (changed = !0, events.push(`因果暗流「${r.title}」→ ${finalStage}`), {
+        ...r,
+        stage: finalStage,
+        desc,
+        next: TERMINAL_RIPPLE_STAGES.has(finalStage) ? "" : r.next,
+        playerKnows,
+        outcome,
+        floor: f || r.floor
+      });
+    }), seeds = sim.seeds.slice();
+    for (let raw of Array.isArray(result2.worldSeeds) ? result2.worldSeeds : []) {
+      let text6 = str(raw, 140);
+      !text6 || seeds.some((s) => s.text === text6) || (seeds.push({ text: text6, floor: f }), changed = !0);
+    }
+    return changed ? { progress: withWorldSim(
+      progress,
+      { ...sim, clock: nextClock, lastSliceFloor, schedules, slices, ripples, seeds: seeds.slice(-MAX_SEEDS) },
+      { floor: f, recordHistory: !0 }
+    ), events, dayChanged } : { progress, events, dayChanged };
+  }
+  function pickSimAngles(lastAngles = [], random = Math.random) {
+    let avoid = new Set(Array.isArray(lastAngles) ? lastAngles : []), pool = SIM_ANGLES.filter((a) => !avoid.has(a.id)), source = pool.length >= 2 ? pool : SIM_ANGLES.slice(), picked = [], avail = source.slice();
+    for (let k = 0; k < 2 && avail.length; k += 1) {
+      let candidates2 = picked.some((p) => p.tone === "ripple") ? avail.filter((a) => a.tone !== "ripple") : avail, list3 = candidates2.length ? candidates2 : avail, total = list3.reduce((sum, item) => sum + (TONE_WEIGHT[item.tone] || 0.2), 0), r = random() * total, hit = list3[list3.length - 1];
+      for (let item of list3)
+        if (r -= TONE_WEIGHT[item.tone] || 0.2, r <= 0) {
+          hit = item;
+          break;
+        }
+      picked.push(hit);
+      let idx = avail.indexOf(hit);
+      idx >= 0 && avail.splice(idx, 1);
+    }
+    return picked;
+  }
+  function buildWorldSimMessages({ setting = "", stageSummary = "", sim, floors = [], settings = {}, angles = [], nowClock = null } = {}) {
+    let s = normalizeWorldSim(sim), prof = sliceProfile(settings.worldSimSlice), clock = nowClock || s.clock, activeSchedules = s.schedules.filter((x) => x.status === "pending"), readySlices = s.slices.filter((x) => x.status === "ready"), activeRipples = s.ripples.filter((x) => !TERMINAL_RIPPLE_STAGES.has(x.stage)), system = [
+      "你是故事的「后台动态世界验算员」。你的职责是推演主线之外、正在同时运转的真实生活与旁观者反应，让角色和世界活起来。",
+      "",
+      "【核心原则】",
+      "1. 角色有自己的生活：对象与配角不是围着主角 24 小时待命的工具人。按他们的职业、性格与人际关系，安排他们接下来半天到一两天的个人事务（上班、开会、外勤、聚餐、家务、临时被叫走等）。",
+      "2. 去主角中心化：因果暗流要站在旁观者、同事、邻居、亲友等第三方的视角验算——主角做过的事（如跟某异性走得近、爽约、当众表态）会在主角看不见的地方按常理慢慢发酵。",
+      "3. 严格防幻觉与反狗血：",
+      "   - 只能基于已有设定、人物和近期正文推演，不得凭空造反派阴谋、绑架、车祸、出轨实锤或极端灾难。",
+      "   - 旧条目里的「下一步(next)」只是之前的推演，绝不是既成事实；没有新依据时原地保持现状和入口，不要因为本次调用就硬把事情结算或强行推向爆发。",
+      "   - 绝不替主角做决定；普通日常互动或一次亲近不要夸大为彻底决裂或全员敌视。",
+      "   - 不要剧透或抢跑主线大纲里的未来大事件；动态世界只做主线之外的真实生活伴生变化。",
+      "4. 锁定保护：标有 [锁定] 的条目不可删除，也不可标为「淡出」。",
+      "5. 宁缺毋滥：没有新苗头就不要硬编暗流；生活插曲偏自然日常（物业上门、快递、天气、临时来电等），办完即走。",
+      "",
+      "【只输出一个 JSON 对象，不加任何解释或多余文字】",
+      "{",
+      '  "clock": {"day":"当前日期或第几天","time":"当前时刻或时段","place":"主角当前地点"},',
+      '  "schedules": [',
+      '    {"id":"已有id或留空新建","who":"角色名","day":"今天/明天/具体日期","when":"时段或钟点","what":"具体要做的事（一句话）","place":"地点（可选）","tags":["角色名","关键词"],"status":"pending或done或missed"}',
+      "  ],",
+      '  "slices": [',
+      '    {"id":"已有id或留空新建","title":"简短标题","when":"触发时机（如白天/在家时）","detail":"发生了什么（1-2句生活化描写，办完即走）","tags":["触发地点或场景词"],"status":"ready或done"}',
+      "  ],",
+      '  "ripples": [',
+      '    {"id":"已有id或留空新建","title":"暗流名称（不超过16字）","cause":"起因（基于正文事实）","stage":"起线/发酵/挑明/了结/淡出","who":["涉及人物或群体"],"tags":["命中正文的场景/人名关键词"],"desc":"此刻已经落地的真实状态（不含未发生猜测）","next":"若不管，下一步可能怎么演（了结/淡出时留空）","playerKnows":false,"outcome":"仅在stage为「了结」时写一句落地后果，其余留空"}',
+      "  ]",
+      "}",
+      `数量控制：待发生 schedules 保持 2–4 条（最多 ${MAX_ACTIVE_SCHEDULES} 条）；待触发 slices 保持 1–${prof.maxGen} 条（最多 ${MAX_READY_SLICES} 条）；进行中 ripples 按实际依据增减（最多 ${MAX_ACTIVE_RIPPLES} 条，新起线不能直接是「了结/淡出」）。`
+    ].join(`
+`), parts = [];
+    setting && parts.push(`【世界与人物设定（节选）】
+${setting.slice(0, 3200)}`), stageSummary && parts.push(`【当前大纲背景（只作边界参考，勿抢跑主线）】
+${stageSummary}`), clock && (clock.day || clock.time || clock.place) && parts.push(`【当前故事时间与地点】${[clock.day, clock.time, clock.place].filter(Boolean).join(" · ")}`), angles.length && parts.push(`【本轮生活取材参考方向（仅作灵感角度，贴合当前世界观才用，切勿生搬硬套）】
+${angles.map((a) => `- ${a.label}：${a.hint}`).join(`
+`)}`);
+    let curLines = [];
+    if (activeSchedules.length) {
+      curLines.push("◆ 现有角色日程：");
+      for (let item of activeSchedules)
+        curLines.push(`  - id=${item.id}${item.pin ? " [锁定]" : ""}｜${item.who}｜${[item.day, item.when].filter(Boolean).join(" ")}｜${item.what}`);
+    }
+    if (readySlices.length) {
+      curLines.push("◆ 现有待触发生活插曲：");
+      for (let item of readySlices)
+        curLines.push(`  - id=${item.id}${item.pin ? " [锁定]" : ""}｜${item.title}（${item.when || "不限"}）｜${item.detail}`);
+    }
+    if (activeRipples.length) {
+      curLines.push("◆ 现有因果暗流：");
+      for (let item of activeRipples)
+        curLines.push(
+          `  - id=${item.id}${item.pin ? " [锁定]" : ""}｜${item.title}（${item.stage}｜${item.playerKnows ? "主角知情" : "主角尚不知情"}）
+    现状：${item.desc}${item.next ? `
+    原推演下一步：${item.next}` : ""}`
+        );
+    }
+    if (s.seeds.length) {
+      curLines.push("◆ 近期正文捕捉到的苗头（可按需孵化为暗流或日程，无必要可忽略）：");
+      for (let seed of s.seeds) curLines.push(`  - 第${seed.floor}楼：${seed.text}`);
+    }
+    return parts.push(`【当前动态世界池】
+${curLines.length ? curLines.join(`
+`) : "（首次验算，池子为空）"}`), floors.length && parts.push(`【最近正文】
+${floors.map((f) => `【第 ${f.index} 楼】
+${f.text}`).join(`
+`)}`), [
+      { role: "system", content: system },
+      { role: "user", content: parts.join(`
+
+`) }
+    ];
+  }
+  function parseWorldSimReply(text6) {
+    let raw = String(text6 || "").replace(/<(think|thinking|reasoning)\b[^>]*>[\s\S]*?<\/\1>/gi, "").trim(), fenced = /```(?:json)?\s*\n([\s\S]*?)```/i.exec(raw);
+    fenced && (raw = fenced[1].trim());
+    let start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+    if (start < 0 || end <= start) throw new Error("世界验算结果不是 JSON");
+    let obj;
+    try {
+      obj = JSON.parse(raw.slice(start, end + 1));
+    } catch {
+      throw new Error("世界验算 JSON 无法解析");
+    }
+    if (!isObj3(obj)) throw new Error("世界验算结果格式无效");
+    return {
+      clock: isObj3(obj.clock) ? obj.clock : null,
+      schedules: Array.isArray(obj.schedules) ? obj.schedules : [],
+      slices: Array.isArray(obj.slices) ? obj.slices : [],
+      ripples: Array.isArray(obj.ripples) ? obj.ripples : []
+    };
+  }
+  function mergeByPinAndCap(prevList, incomingList, normFn, { isDone, maxActive, maxDone, floor, rejectNewDone = !1 }) {
+    let prevById = new Map(prevList.map((item) => [item.id, item])), kept = [], seenIds = /* @__PURE__ */ new Set();
+    for (let raw of incomingList) {
+      let prev = isObj3(raw) && raw.id ? prevById.get(str(raw.id, 40)) : null, item = normFn({
+        ...prev || {},
+        ...isObj3(raw) ? raw : {},
+        id: prev ? prev.id : uid(normFn === normSchedule ? "ws" : normFn === normSlice ? "wi" : "wr"),
+        pin: prev ? prev.pin : !1,
+        floor: floor || (prev ? prev.floor : 0)
+      });
+      item && (!prev && rejectNewDone && isDone(item) || (prev && prev.pin && item.stage === "淡出" && (item.stage = prev.stage), !seenIds.has(item.id) && (seenIds.add(item.id), kept.push(item))));
+    }
+    for (let prev of prevList)
+      seenIds.has(prev.id) || (prev.pin || isDone(prev)) && (seenIds.add(prev.id), kept.push(prev));
+    let active = kept.filter((x) => !isDone(x)), done = kept.filter((x) => isDone(x));
+    active.sort((a, b) => Number(b.pin) - Number(a.pin) || b.floor - a.floor);
+    let trimmedActive = active.filter((x) => x.pin).concat(active.filter((x) => !x.pin).slice(0, Math.max(0, maxActive - active.filter((x) => x.pin).length))), trimmedDone = done.slice(-maxDone);
+    return [...trimmedActive, ...trimmedDone];
+  }
+  function applyWorldSimResult(progress, parsed, { floor = 0, sliceMode = "normal", angles = [] } = {}) {
+    let sim = worldSimState(progress), f = Math.max(0, int(floor)), prof = sliceProfile(sliceMode), nextClock = {
+      day: str(parsed.clock && parsed.clock.day, 32) || sim.clock.day,
+      time: str(parsed.clock && parsed.clock.time, 32) || sim.clock.time,
+      place: str(parsed.clock && parsed.clock.place, 48) || sim.clock.place,
+      floor: f || sim.clock.floor
+    }, schedules = mergeByPinAndCap(sim.schedules, parsed.schedules, normSchedule, {
+      isDone: (x) => x.status !== "pending",
+      maxActive: MAX_ACTIVE_SCHEDULES,
+      maxDone: MAX_DONE_SCHEDULES,
+      floor: f
+    }), slices = mergeByPinAndCap(sim.slices, parsed.slices, normSlice, {
+      isDone: (x) => x.status === "done",
+      maxActive: Math.min(MAX_READY_SLICES, prof.maxGen),
+      maxDone: MAX_DONE_SLICES,
+      floor: f
+    }), ripples = mergeByPinAndCap(sim.ripples, parsed.ripples, normRipple, {
+      isDone: (x) => TERMINAL_RIPPLE_STAGES.has(x.stage),
+      maxActive: MAX_ACTIVE_RIPPLES,
+      maxDone: MAX_DONE_RIPPLES,
+      floor: f,
+      rejectNewDone: !0
+    }), nextState = {
+      clock: nextClock,
+      lastSimFloor: f || sim.lastSimFloor,
+      lastSimDay: nextClock.day || sim.lastSimDay,
+      lastSliceFloor: sim.lastSliceFloor,
+      lastAngles: angles.map((a) => typeof a == "string" ? a : a.id).filter(Boolean).slice(0, 4),
+      schedules,
+      slices,
+      ripples,
+      seeds: []
+      // 已在本次验算中消化
+    };
+    return withWorldSim(progress, nextState, { floor: f, recordHistory: !0 });
+  }
+  function hitScore(tags, haystack) {
+    if (!haystack || !tags || !tags.length) return 0;
+    let score = 0;
+    for (let tag of tags)
+      !tag || tag.length < 2 || GENERIC_TAGS.has(tag) || haystack.includes(tag) && (score += 1);
+    return score;
+  }
+  function selectWorldSimForInject(sim, { recentText = "", floor = 0, sliceMode = "normal" } = {}) {
+    let s = normalizeWorldSim(sim), prof = sliceProfile(sliceMode), f = Math.max(0, int(floor)), haystack = [s.clock.day, s.clock.time, s.clock.place, recentText].filter(Boolean).join(`
+`), pendingSchedules = s.schedules.filter((x) => x.status === "pending").map((item) => {
+      let hits = hitScore(item.tags, haystack) + (item.place && haystack.includes(item.place) ? 1 : 0), todayBoost = !item.day || item.day === "今天" || s.clock.day && normalizeDayKey(item.day) === normalizeDayKey(s.clock.day) ? 2 : 0;
+      return { item, score: (item.pin ? 10 : 0) + hits * 3 + todayBoost };
+    }).filter((x) => x.item.pin || x.score >= 2).sort((a, b) => b.score - a.score).slice(0, 3).map((x) => x.item), readySlices = s.slices.filter((x) => x.status === "ready"), inCooldown = s.lastSliceFloor > 0 && f > 0 && f - s.lastSliceFloor < prof.cooldown, pickedSlices = readySlices.map((item) => {
+      let hits = hitScore(item.tags, haystack), unlocated = !item.tags.length;
+      return { item, hits, score: (item.pin ? 10 : 0) + hits * 4 + (unlocated ? 1 : 0) };
+    }).filter((x) => x.item.pin ? !0 : inCooldown ? !1 : x.hits > 0 || !x.item.tags.length).sort((a, b) => b.score - a.score).slice(0, prof.maxInject).map((x) => x.item), activeRipples = s.ripples.filter((x) => !TERMINAL_RIPPLE_STAGES.has(x.stage)).map((item) => {
+      let hits = hitScore(item.tags, haystack), fresh = f > 0 && item.floor > 0 && f - item.floor <= 4, stageBoost = item.stage === "挑明" ? 5 : item.stage === "发酵" ? 2 : 0, salient = item.pin || item.stage === "挑明" || hits > 0 || fresh && item.stage !== "起线";
+      return { item, salient, score: (item.pin ? 10 : 0) + hits * 4 + stageBoost + (fresh ? 1 : 0) };
+    }).filter((x) => x.salient).sort((a, b) => b.score - a.score).slice(0, 3).map((x) => x.item);
+    return { clock: s.clock, schedules: pendingSchedules, slices: pickedSlices, ripples: activeRipples };
+  }
+  function buildWorldSimInjection(progress, { recentText = "", floor = 0, sliceMode = "normal" } = {}) {
+    let sim = worldSimState(progress), picked = selectWorldSimForInject(sim, { recentText, floor, sliceMode });
+    if (!picked.schedules.length && !picked.slices.length && !picked.ripples.length) return "";
+    let blocks = [
+      "<动态世界>",
+      "以下是独立于主线大纲的真实生活运转与旁观者动态，供正文自然穿插，切勿当成强制主线或强行扯进阴谋：",
+      "- 未发生的事不要写成既成事实，也不要替主角做决定。",
+      "- 标有「主角尚不知情」的暗流，正文只允许通过周围人的神态、言辞细节或侧面迹象隐约体现，不得让主角凭空得知。"
+    ];
+    if ((picked.clock.day || picked.clock.time || picked.clock.place) && blocks.push(`当前参考时点：${[picked.clock.day, picked.clock.time, picked.clock.place].filter(Boolean).join(" · ")}`), picked.schedules.length) {
+      blocks.push(`
+【角色各自日程（到点自然离场或处理，不必一直陪着主角）】`);
+      for (let s of picked.schedules) {
+        let when = [s.day, s.when].filter(Boolean).join(" ");
+        blocks.push(`- ${s.who}${when ? `（${when}）` : ""}：${s.what}${s.place ? `（地点：${s.place}）` : ""}`);
+      }
+    }
+    if (picked.slices.length) {
+      blocks.push(`
+【可自然穿插的生活插曲（时机合适时偶发，办完即走，不必强行发生）】`);
+      for (let s of picked.slices)
+        blocks.push(`- ${s.title}${s.when ? `（${s.when}）` : ""}：${s.detail}`);
+    }
+    if (picked.ripples.length) {
+      blocks.push(`
+【正在发酵的因果与旁观者反应】`);
+      for (let r of picked.ripples) {
+        let know = r.playerKnows ? "主角已知情" : "主角尚不知情·切勿直接点破";
+        blocks.push(`- ${r.title}（${r.stage}｜${know}）：${r.desc}${r.next ? `；若无干预可能走向：${r.next}` : ""}`);
+      }
+    }
+    return blocks.push("</动态世界>"), blocks.join(`
+`);
+  }
+  function worldSimChangeLines(progress) {
+    return !progress || !isObj3(progress.worldSim) ? [] : normalizeWorldSim(progress.worldSim).ripples.filter((r) => r.stage === "了结" && r.outcome).map((r) => `- ${r.outcome}（动态世界「${r.title}」）`);
+  }
+  function mutateList(progress, group, fn) {
+    let sim = worldSimState(progress);
+    return Array.isArray(sim[group]) ? withWorldSim(progress, { ...sim, [group]: fn(sim[group]) }) : progress;
+  }
+  function toggleWorldSimPin(progress, group, id) {
+    return mutateList(progress, group, (list3) => list3.map((x) => x.id === id ? { ...x, pin: !x.pin } : x));
+  }
+  function setWorldSimDone(progress, group, id, done) {
+    return mutateList(
+      progress,
+      group,
+      (list3) => list3.map((x) => x.id !== id ? x : group === "schedules" ? { ...x, status: done ? "done" : "pending" } : group === "slices" ? { ...x, status: done ? "done" : "ready" } : group === "ripples" ? { ...x, stage: done ? "了结" : "发酵", outcome: done ? x.outcome || x.desc : x.outcome } : x)
+    );
+  }
+  function setWorldSimKnows(progress, id, knows) {
+    return mutateList(progress, "ripples", (list3) => list3.map((x) => x.id === id ? { ...x, playerKnows: !!knows } : x));
+  }
+  function removeWorldSimItem(progress, group, id) {
+    return mutateList(progress, group, (list3) => list3.filter((x) => x.id !== id));
+  }
+  function addManualWorldSimItem(progress, group, raw, floor = 0) {
+    let item = (group === "schedules" ? normSchedule : group === "slices" ? normSlice : normRipple)({ ...raw, pin: !0, floor });
+    return item ? mutateList(progress, group, (list3) => [item, ...list3]) : progress;
+  }
+  var isObj3, str, int, WORLD_SIM_SLOT, RIPPLE_STAGES, TERMINAL_RIPPLE_STAGES, STAGE_ALIAS, SLICE_PROFILES, WORLD_SIM_LLM_MODES, MAX_ACTIVE_SCHEDULES, MAX_DONE_SCHEDULES, MAX_READY_SLICES, MAX_DONE_SLICES, MAX_ACTIVE_RIPPLES, MAX_DONE_RIPPLES, MAX_SEEDS, MAX_HISTORY, SIM_ANGLES, TONE_WEIGHT, CN_DIGIT, GENERIC_TAGS, init_world_sim = __esm({
+    "src/core/world-sim.js"() {
+      isObj3 = (v) => !!v && typeof v == "object" && !Array.isArray(v), str = (v, max = 300) => String(v ?? "").trim().slice(0, max), int = (v, fallback = 0) => Number.isFinite(Number(v)) ? Math.round(Number(v)) : fallback, WORLD_SIM_SLOT = "@worldsim", RIPPLE_STAGES = ["起线", "发酵", "挑明", "了结", "淡出"], TERMINAL_RIPPLE_STAGES = /* @__PURE__ */ new Set(["了结", "淡出"]), STAGE_ALIAS = {
+        萌芽: "起线",
+        开始: "起线",
+        初始: "起线",
+        新生: "起线",
+        延展: "发酵",
+        酝酿: "发酵",
+        扩散: "发酵",
+        发展: "发酵",
+        进行中: "发酵",
+        成形: "挑明",
+        逼近: "挑明",
+        爆发: "挑明",
+        显露: "挑明",
+        浮出水面: "挑明",
+        收束: "了结",
+        结束: "了结",
+        完成: "了结",
+        解决: "了结",
+        落定: "了结",
+        已结束: "了结",
+        消散: "淡出",
+        冷却: "淡出",
+        取消: "淡出",
+        无疾而终: "淡出"
+      }, SLICE_PROFILES = {
+        quiet: { value: "quiet", label: "安静", cooldown: 8, maxInject: 1, maxGen: 1 },
+        normal: { value: "normal", label: "适中", cooldown: 4, maxInject: 1, maxGen: 2 },
+        lively: { value: "lively", label: "热闹", cooldown: 2, maxInject: 2, maxGen: 2 }
+      }, WORLD_SIM_LLM_MODES = [
+        { value: "check", label: "跟随进度检测（推荐）" },
+        { value: "outline", label: "跟随写设定与大纲" },
+        { value: "tavern", label: "酒馆当前连接" }
+      ], MAX_ACTIVE_SCHEDULES = 6, MAX_DONE_SCHEDULES = 4, MAX_READY_SLICES = 2, MAX_DONE_SLICES = 3, MAX_ACTIVE_RIPPLES = 5, MAX_DONE_RIPPLES = 8, MAX_SEEDS = 8, MAX_HISTORY = 12, SIM_ANGLES = [
+        { id: "work-duty", tone: "neutral", label: "临时工作或学业安排", hint: "某角色因上班、开会、外勤、值班、交稿或家务需要离开或改期，属于正常生活节奏。" },
+        { id: "home-visit", tone: "neutral", label: "物业/快递/邻里琐事", hint: "物业检修、抄表、快递派送、邻居敲门或社区通知等日常小打断，办完即走，不强行上升为阴谋。" },
+        { id: "weather-traffic", tone: "neutral", label: "天气或出行小变动", hint: "骤雨、降温、堵车、地铁延误或店铺临时休息，轻微改变接下来的出行或相处方式。" },
+        { id: "routine-errand", tone: "neutral", label: "个人私事与常规待办", hint: "看病复查、取东西、家人来电、朋友临时约饭、缴费或维修等角色自己的日常待办。" },
+        { id: "quiet-space", tone: "neutral", label: "错峰与短暂独处", hint: "各自忙手头的事，出现短时间联系不上、回复变慢或各回各处的生活间隙。" },
+        { id: "warm-favor", tone: "warm", label: "顺手照应或小惊喜", hint: "熟人顺路带东西、偶遇打招呼、收到好消息或对方默默记住的小细节。" },
+        { id: "warm-gather", tone: "warm", label: "轻松邀约或日常聚会", hint: "同事聚餐、朋友组局或家人喊回家吃饭，提供普通社交选择。" },
+        { id: "social-chatter", tone: "ripple", label: "旁人闲聊与小道风声", hint: "同事、同学或熟人根据自己看到的片段私下议论、传话或起好奇心（仅基于已发生言行，不凭空造谣诬陷）。" },
+        { id: "mild-friction", tone: "ripple", label: "轻微错位或小心思", hint: "爽约余波、回复冷淡、被误解了一点小事或某人心里存着一点别扭与试探，保持克制不升级为极端冲突。" }
+      ], TONE_WEIGHT = { neutral: 0.65, warm: 0.2, ripple: 0.15 };
+      CN_DIGIT = { 零: 0, "〇": 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+      GENERIC_TAGS = /* @__PURE__ */ new Set(["日常", "生活", "事情", "时间", "现在", "今天", "明天", "这里", "那里", "主角", "人物", "自己"]);
+    }
+  });
+
   // src/core/progress.js
   function emptyProgress(projectId) {
     return { projectId, current: null, slots: {}, lastCheckFloor: 0, muted: [], offMuted: [], pace: "normal" };
@@ -1502,7 +2071,7 @@ ${value.name}`);
       lastCheckFloor: Number(value.lastCheckFloor) || 0,
       pace: ["slow", "normal", "fast"].includes(value.pace) ? value.pace : "normal"
     };
-    return value.personas && typeof value.personas == "object" && (out.personas = normalizePersonaProgress(value.personas)), Number(out.lastFailFloor) > 0 ? out.lastFailFloor = Number(out.lastFailFloor) : delete out.lastFailFloor, out;
+    return value.personas && typeof value.personas == "object" && (out.personas = normalizePersonaProgress(value.personas)), value.worldSim && typeof value.worldSim == "object" && (out.worldSim = normalizeWorldSim(value.worldSim)), Number(out.lastFailFloor) > 0 ? out.lastFailFloor = Number(out.lastFailFloor) : delete out.lastFailFloor, out;
   }
   function checkBase(progress) {
     return Math.max(Number(progress && progress.lastCheckFloor) || 0, Number(progress && progress.lastFailFloor) || 0);
@@ -1595,7 +2164,7 @@ ${value.name}`);
     let slots = {};
     for (let [id, slot] of Object.entries(progress.slots || {}))
       slot && slot.enabled !== void 0 && (slots[id] = { enabled: slot.enabled });
-    let { threads, lines: lines3, olOps, lastFailFloor, ...rest } = progress;
+    let { threads, lines: lines3, olOps, lastFailFloor, worldSim, ...rest } = progress;
     return { ...rest, current: null, slots, muted: [], offMuted: [] };
   }
   function isMuted(progress, unitId) {
@@ -1609,6 +2178,7 @@ ${value.name}`);
       init_align();
       init_infinite_flow();
       init_persona_progress();
+      init_world_sim();
       SETTING_SLOT = "@setting", STATES = ["done", "active", "next", "todo"], STATE_LABELS = { done: "已过", active: "进行中", next: "下一段", todo: "未到" };
       CLUE_SLOT = "@clue";
     }
@@ -1800,17 +2370,17 @@ ${value.name}`);
     };
   }
   function normalizeExtra(value) {
-    return (Array.isArray(value) ? value : []).filter(isObj3).map((item) => {
+    return (Array.isArray(value) ? value : []).filter(isObj4).map((item) => {
       let min = num(item.min), max = num(item.max);
       return { dim: FAVOR_DIMS.includes(item.dim) ? item.dim : "好感", ...min !== void 0 ? { min } : {}, ...max !== void 0 ? { max } : {} };
     });
   }
   function normalizeStage(value) {
-    let src = isObj3(value) ? value : {}, range = isObj3(src.range) ? src.range : {}, min = num(range.min), max = num(range.max);
+    let src = isObj4(value) ? value : {}, range = isObj4(src.range) ? src.range : {}, min = num(range.min), max = num(range.max);
     return { id: text(src.id) || makeId("ps"), name: text(src.name).trim() || "阶段", cond: text(src.cond), unitId: text(src.unitId), extra: normalizeExtra(src.extra), range: { ...min !== void 0 ? { min } : {}, ...max !== void 0 ? { max } : {} }, text: text(src.text) };
   }
   function normalizeLine(value) {
-    let src = isObj3(value) ? value : {}, stages = (Array.isArray(src.stages) ? src.stages : []).filter(isObj3).map(normalizeStage), fame = isObj3(src.fame) ? src.fame : {}, source = isObj3(src.source) ? src.source : null;
+    let src = isObj4(value) ? value : {}, stages = (Array.isArray(src.stages) ? src.stages : []).filter(isObj4).map(normalizeStage), fame = isObj4(src.fame) ? src.fame : {}, source = isObj4(src.source) ? src.source : null;
     return {
       id: text(src.id) || makeId("pl"),
       group: text(src.group).trim(),
@@ -1830,14 +2400,14 @@ ${value.name}`);
       defaultStage: stages.some((stage) => stage.id === text(src.defaultStage)) ? text(src.defaultStage) : "",
       source: source ? { book: text(source.book), uid: text(source.uid), varPath: text(source.varPath) } : null,
       // 一条线可能由几个条目的片段合并而成，恢复原条目时按它找回（比计划多存的字段）。
-      sources: (Array.isArray(src.sources) ? src.sources : []).filter(isObj3).map((item) => ({ book: text(item.book), uid: text(item.uid), key: text(item.key ?? item.uid) }))
+      sources: (Array.isArray(src.sources) ? src.sources : []).filter(isObj4).map((item) => ({ book: text(item.book), uid: text(item.uid), key: text(item.key ?? item.uid) }))
     };
   }
   function normalizePersonas(value) {
-    let src = isObj3(value) ? value : {};
+    let src = isObj4(value) ? value : {};
     return {
-      lines: (Array.isArray(src.lines) ? src.lines : []).filter(isObj3).map(normalizeLine).map((line) => line.stages.length ? line : { ...line, stages: [newStage("阶段一")] }),
-      imported: (Array.isArray(src.imported) ? src.imported : []).filter(isObj3).map((item) => ({ book: text(item.book), uid: text(item.uid), key: text(item.key ?? item.uid), title: text(item.title) }))
+      lines: (Array.isArray(src.lines) ? src.lines : []).filter(isObj4).map(normalizeLine).map((line) => line.stages.length ? line : { ...line, stages: [newStage("阶段一")] }),
+      imported: (Array.isArray(src.imported) ? src.imported : []).filter(isObj4).map((item) => ({ book: text(item.book), uid: text(item.uid), key: text(item.key ?? item.uid), title: text(item.title) }))
     };
   }
   function groupLines(lines3) {
@@ -2039,7 +2609,7 @@ ${value.name}`);
     }
     return next;
   }
-  var PERSONA_MODES, MODE_KEYS, PERSONA_SLOT_PREFIX, FAVOR_DIMS, isObj3, text, intOr, num, hasPersonas, baseIndex, storedIndex, withPersonas, without, personaSlotId, itemLabel, moveText, init_personas = __esm({
+  var PERSONA_MODES, MODE_KEYS, PERSONA_SLOT_PREFIX, FAVOR_DIMS, isObj4, text, intOr, num, hasPersonas, baseIndex, storedIndex, withPersonas, without, personaSlotId, itemLabel, moveText, init_personas = __esm({
     "src/core/personas.js"() {
       init_align();
       init_outline();
@@ -2051,7 +2621,7 @@ ${value.name}`);
         { value: "outline", label: "跟随大纲" },
         { value: "fame", label: "读声望/好感" },
         { value: "manual", label: "手动" }
-      ], MODE_KEYS = PERSONA_MODES.map((item) => item.value), PERSONA_SLOT_PREFIX = "@persona:", FAVOR_DIMS = ["好感", "信任", "了解", "芥蒂", "欲望"], isObj3 = (value) => !!value && typeof value == "object" && !Array.isArray(value), text = (value) => String(value ?? ""), intOr = (value, fallback) => Number.isFinite(Number(value)) && value !== "" && value !== null ? Math.round(Number(value)) : fallback, num = (value) => value == null || value === "" || !Number.isFinite(Number(value)) ? void 0 : Number(value);
+      ], MODE_KEYS = PERSONA_MODES.map((item) => item.value), PERSONA_SLOT_PREFIX = "@persona:", FAVOR_DIMS = ["好感", "信任", "了解", "芥蒂", "欲望"], isObj4 = (value) => !!value && typeof value == "object" && !Array.isArray(value), text = (value) => String(value ?? ""), intOr = (value, fallback) => Number.isFinite(Number(value)) && value !== "" && value !== null ? Math.round(Number(value)) : fallback, num = (value) => value == null || value === "" || !Number.isFinite(Number(value)) ? void 0 : Number(value);
       hasPersonas = (project) => !!(project && project.personas && Array.isArray(project.personas.lines) && project.personas.lines.length);
       baseIndex = (line) => Math.max(0, line.stages.findIndex((stage) => stage.id === line.defaultStage)), storedIndex = (line, pp) => Math.max(0, line.stages.findIndex((stage) => stage.id === pp[line.id]));
       withPersonas = (progress, patch) => ({ ...progress, personas: { ...normalizePersonaProgress(progress && progress.personas), ...patch } }), without = (list3, id) => list3.filter((item) => item !== id);
@@ -2063,30 +2633,30 @@ ${value.name}`);
 
   // src/core/threads.js
   function clockSize(item) {
-    if (!isObj4(item)) return 0;
-    let size = int(item.进度钟);
+    if (!isObj5(item)) return 0;
+    let size = int2(item.进度钟);
     return size >= 2 ? Math.min(12, size) : 0;
   }
   function hookCondition(item) {
-    return isObj4(item) ? str(item.条件) : "";
+    return isObj5(item) ? str2(item.条件) : "";
   }
   function hookSteps(item) {
-    if (!isObj4(item)) return [];
+    if (!isObj5(item)) return [];
     let value = item.步骤;
     return (Array.isArray(value) ? value : String(value ?? "").split(`
-`)).map((entry) => isObj4(entry) ? Object.values(entry).join("：") : String(entry ?? "")).map((text6) => text6.replace(/^\s*(?:[-*•]|\d+[.、])\s*/, "").trim()).filter(Boolean);
+`)).map((entry) => isObj5(entry) ? Object.values(entry).join("：") : String(entry ?? "")).map((text6) => text6.replace(/^\s*(?:[-*•]|\d+[.、])\s*/, "").trim()).filter(Boolean);
   }
   function hookLimit(item) {
-    if (!isObj4(item)) return null;
-    let value = str(item.时限);
+    if (!isObj5(item)) return null;
+    let value = str2(item.时限);
     return value ? /^\d+$/.test(value) && Number(value) > 0 ? { floors: Number(value) } : value === "本卷" ? { volume: !0 } : null : null;
   }
   function isThreadNode(node) {
     return node ? node.kind === "world" ? clockSize(node.item) > 0 : node.kind === "side" ? !!(hookCondition(node.item) || hookSteps(node.item).length || hookLimit(node.item)) : !1 : !1;
   }
   function threadSwitches(project) {
-    let raw = project && isObj4(project.threads) ? project.threads : {};
-    return { sideOn: raw.sideOn !== !1, worldOn: raw.worldOn !== !1 };
+    let raw = project && isObj5(project.threads) ? project.threads : {};
+    return { sideOn: raw.sideOn !== !1, worldOn: raw.worldOn !== !1, worldSimOn: raw.worldSimOn === !0 };
   }
   function maskUnits(units, sw) {
     if (!sw || sw.sideOn && sw.worldOn) return units;
@@ -2098,10 +2668,10 @@ ${value.name}`);
     });
   }
   function threadState(progress) {
-    let raw = progress && isObj4(progress.threads) ? progress.threads : {};
+    let raw = progress && isObj5(progress.threads) ? progress.threads : {};
     return {
-      clocks: isObj4(raw.clocks) ? raw.clocks : {},
-      hooks: isObj4(raw.hooks) ? raw.hooks : {},
+      clocks: isObj5(raw.clocks) ? raw.clocks : {},
+      hooks: isObj5(raw.hooks) ? raw.hooks : {},
       ignored: Array.isArray(raw.ignored) ? raw.ignored : []
     };
   }
@@ -2221,16 +2791,16 @@ ${value.name}`);
         let key = threadKey(unit, node), item = node.item;
         if (node.kind === "world") {
           let total = clockSize(item), { saved: saved2, savedKey: savedKey2 } = savedFor(node), done = !!saved2.done;
-          clocks.push({ key, savedKey: savedKey2, saved: saved2, links, unit, node, carried, total, filled: done ? total : clamp(int(saved2.filled), 0, total), done, lastTick: int(saved2.lastTickFloor), omen: str(item.前兆), after: str(item.后果), event: str(item.内容 || item.事件) });
+          clocks.push({ key, savedKey: savedKey2, saved: saved2, links, unit, node, carried, total, filled: done ? total : clamp(int2(saved2.filled), 0, total), done, lastTick: int2(saved2.lastTickFloor), omen: str2(item.前兆), after: str2(item.后果), event: str2(item.内容 || item.事件) });
           continue;
         }
-        let { saved, savedKey } = savedFor(node), steps = hookSteps(item), step = clamp(int(saved.step), 0, steps.length), pooled = !!hookCondition(item), at = pooled ? int(saved.at) : 0, since = pooled ? 0 : int(saved.since) || int(saved.at), started = pooled && at > 0 || step > 0 || !!saved.expired;
+        let { saved, savedKey } = savedFor(node), steps = hookSteps(item), step = clamp(int2(saved.step), 0, steps.length), pooled = !!hookCondition(item), at = pooled ? int2(saved.at) : 0, since = pooled ? 0 : int2(saved.since) || int2(saved.at), started = pooled && at > 0 || step > 0 || !!saved.expired;
         if (carried && !carryOver && !started) continue;
-        let status = off.has(node.id) ? "done" : saved.expired ? "expired" : pooled && !at ? "wait" : "active", keepVol = Number.isFinite(Number(saved.keepVol)) && saved.keepVol !== null && saved.keepVol !== "" ? int(saved.keepVol) : -1;
-        hooks.push({ key, savedKey, saved, links, unit, node, carried, status, pooled, at, since, shownAt: int(saved.shownAt), steps, step, keepVol, cond: hookCondition(item), limit: hookLimit(item), miss: str(item.错过) });
+        let status = off.has(node.id) ? "done" : saved.expired ? "expired" : pooled && !at ? "wait" : "active", keepVol = Number.isFinite(Number(saved.keepVol)) && saved.keepVol !== null && saved.keepVol !== "" ? int2(saved.keepVol) : -1;
+        hooks.push({ key, savedKey, saved, links, unit, node, carried, status, pooled, at, since, shownAt: int2(saved.shownAt), steps, step, keepVol, cond: hookCondition(item), limit: hookLimit(item), miss: str2(item.错过) });
       }
     }
-    let cap = Math.max(1, int(hookCap) || DEFAULT_HOOK_CAP);
+    let cap = Math.max(1, int2(hookCap) || DEFAULT_HOOK_CAP);
     return hooks.filter((hook) => hook.status === "active" && hook.pooled).sort((a, b) => (a.shownAt ? 0 : 1) - (b.shownAt ? 0 : 1) || (a.shownAt && b.shownAt ? a.shownAt - b.shownAt : a.at - b.at)).forEach((hook, index) => {
       index >= cap && (hook.status = "queue");
     }), labelDuplicates(clocks), labelDuplicates(hooks), { clocks, hooks, activeVol: active ? active.volIndex : -1, hookCap: cap };
@@ -2253,7 +2823,7 @@ ${value.name}`);
     return hook.steps.length ? `第${Math.min(hook.step + 1, hook.steps.length)}/${hook.steps.length}步` : "";
   }
   function hookLine(hook) {
-    let item = isObj4(hook.node.item) ? hook.node.item : {}, body = (hook.steps.length ? [item.地点, `${stepText(hook)}：${hook.steps[hook.step] || ""}`] : [item.地点, item.事件 || item.内容, item.触发 ? `触发：${item.触发}` : ""]).map(str).filter(Boolean);
+    let item = isObj5(hook.node.item) ? hook.node.item : {}, body = (hook.steps.length ? [item.地点, `${stepText(hook)}：${hook.steps[hook.step] || ""}`] : [item.地点, item.事件 || item.内容, item.触发 ? `触发：${item.触发}` : ""]).map(str2).filter(Boolean);
     return `- 支线｜${hook.node.name}${fromText(hook)}${body.length ? `：${body.join("；")}` : ""}`;
   }
   function clockLine(clock) {
@@ -2277,7 +2847,7 @@ ${clocks.map(clockLine).join(`
     if (hooks.length) {
       lines3.push("【支线钩子】");
       for (let hook of hooks) {
-        let chain = hook.steps.length && hook.status !== "wait" && hook.status !== "expired", mark = chain ? `${stepText(hook)}${hook.status === "queue" ? "·排队" : ""}` : marks[hook.status], item = isObj4(hook.node.item) ? hook.node.item : {}, detail = hook.status === "wait" ? `条件：${hook.cond}` : chain ? hook.steps[hook.step] : str(item.事件 || item.内容);
+        let chain = hook.steps.length && hook.status !== "wait" && hook.status !== "expired", mark = chain ? `${stepText(hook)}${hook.status === "queue" ? "·排队" : ""}` : marks[hook.status], item = isObj5(hook.node.item) ? hook.node.item : {}, detail = hook.status === "wait" ? `条件：${hook.cond}` : chain ? hook.steps[hook.step] : str2(item.事件 || item.内容);
         lines3.push(`  - [${mark}] 支线｜${indexName(hook)}${detail ? `：${detail.replace(/\s+/g, " ").slice(0, 120)}` : ""}`);
       }
     }
@@ -2303,12 +2873,12 @@ ${clocks.map(clockLine).join(`
       clocks: live2.clocks.filter((clock) => !clock.done).map((clock) => ({ name: clock.label || clock.node.name, filled: clock.filled, total: clock.total })),
       hooks: live2.hooks.some((hook) => hook.status !== "done" && hook.status !== "expired"),
       newThread,
-      ignored: newThread ? (ignored || []).map(str).filter(Boolean).slice(-10) : [],
-      readTo: int(readTo)
+      ignored: newThread ? (ignored || []).map(str2).filter(Boolean).slice(-10) : [],
+      readTo: int2(readTo)
     };
   }
   function applyCheck(progress, live2, result2, { floor = 0 } = {}) {
-    let next = progress, events = [], writes = /* @__PURE__ */ new Map(), write = (item, patch) => writes.set(item, { ...writes.get(item) || {}, ...patch }), label = (item) => item.label || item.node.name, done = new Set((result2.done || []).map(str));
+    let next = progress, events = [], writes = /* @__PURE__ */ new Map(), write = (item, patch) => writes.set(item, { ...writes.get(item) || {}, ...patch }), label = (item) => item.label || item.node.name, done = new Set((result2.done || []).map(str2));
     for (let tick of result2.clocks || []) {
       let clock = live2.clocks.find((item) => !item.done && label(item) === tick.name);
       if (!clock || writes.has(clock)) continue;
@@ -2317,12 +2887,12 @@ ${clocks.map(clockLine).join(`
         continue;
       }
       if (floor > 0 && clock.lastTick >= floor) continue;
-      let step = Math.min(CLOCK_MAX_TICK, int(tick.tick));
+      let step = Math.min(CLOCK_MAX_TICK, int2(tick.tick));
       if (!step) continue;
       let filled = clamp(clock.filled + step, 0, clock.total);
       filled !== clock.filled && (write(clock, { filled, done: !1, lastTickFloor: floor || void 0 }), events.push({ type: filled >= clock.total ? "clock-due" : "clock-tick", name: clock.node.name, filled, total: clock.total }));
     }
-    let triggered = new Set((result2.hooks || []).map(str)), freed = /* @__PURE__ */ new Set();
+    let triggered = new Set((result2.hooks || []).map(str2)), freed = /* @__PURE__ */ new Set();
     for (let hook of live2.hooks) {
       if (hook.status === "done") continue;
       let name = label(hook), at = hook.at, step = hook.step, expired = hook.status === "expired", fresh = !1;
@@ -2330,7 +2900,7 @@ ${clocks.map(clockLine).join(`
       let since = hook.since;
       if (!hook.pooled && !since) {
         let slot = next.slots && next.slots[hook.unit.id];
-        since = int(slot && slot.since) || floor, since && write(hook, { since });
+        since = int2(slot && slot.since) || floor, since && write(hook, { since });
       }
       if (done.has(name))
         if (hook.steps.length && step + 1 < hook.steps.length)
@@ -2358,7 +2928,7 @@ ${clocks.map(clockLine).join(`
     return { progress: next, events };
   }
   function addPlayerThread(volumes, stageId, thread) {
-    let node = { 名称: str(thread.name), 事件: str(thread.summary), 来源: "玩家" };
+    let node = { 名称: str2(thread.name), 事件: str2(thread.summary), 来源: "玩家" };
     return node.事件 || delete node.事件, volumes.map((volume) => volume.stages.some((stage) => stage.id === stageId) ? {
       ...volume,
       stages: volume.stages.map((stage) => stage.id === stageId ? { ...stage, data: { ...stage.data, 支线事件: [...Array.isArray(stage.data.支线事件) ? stage.data.支线事件 : [], node] } } : stage)
@@ -2367,12 +2937,12 @@ ${clocks.map(clockLine).join(`
   function hasNodeNamed(units, name) {
     return (units || []).some((unit) => stageNodes(unit.stage.data).some((node) => node.name === name));
   }
-  var isObj4, str, clamp, int, CLOCK_MAX_TICK, DEFAULT_HOOK_CAP, threadKey, mapOf, unitOfKey, nodeOfKey, kindNodes, fromText, indexName, init_threads = __esm({
+  var isObj5, str2, clamp, int2, CLOCK_MAX_TICK, DEFAULT_HOOK_CAP, threadKey, mapOf, unitOfKey, nodeOfKey, kindNodes, fromText, indexName, init_threads = __esm({
     "src/core/threads.js"() {
       init_align();
       init_outline();
       init_progress();
-      isObj4 = (value) => !!value && typeof value == "object" && !Array.isArray(value), str = (value) => String(value ?? "").trim(), clamp = (value, min, max) => Math.max(min, Math.min(max, value)), int = (value) => Number.isFinite(Number(value)) ? Math.round(Number(value)) : 0, CLOCK_MAX_TICK = 2, DEFAULT_HOOK_CAP = 2;
+      isObj5 = (value) => !!value && typeof value == "object" && !Array.isArray(value), str2 = (value) => String(value ?? "").trim(), clamp = (value, min, max) => Math.max(min, Math.min(max, value)), int2 = (value) => Number.isFinite(Number(value)) ? Math.round(Number(value)) : 0, CLOCK_MAX_TICK = 2, DEFAULT_HOOK_CAP = 2;
       threadKey = (unit, node) => `${unit.id}:${node.id}`;
       mapOf = (node) => node.kind === "world" ? "clocks" : "hooks", unitOfKey = (key) => key.slice(0, key.indexOf(":")), nodeOfKey = (key) => key.slice(key.indexOf(":") + 1), kindNodes = (unit, field3) => stageNodes(unit.stage && unit.stage.data).filter((node) => node.kind === (field3 === "clocks" ? "world" : "side"));
       fromText = (item) => item.carried ? `（来自${splitStageKey(item.unit.stage.key).short}）` : "", indexName = (item) => item.label === item.node.name ? `${item.node.name}${fromText(item)}` : item.label;
@@ -2480,14 +3050,14 @@ ${stay ? `${stay}
 ` : ""}${body}${carriedText(carried)}${threads}
 </${tag}>`;
   }
-  function changesText(units, states, live2 = null) {
-    let lines3 = units.filter((unit) => states[unit.id] === "done").flatMap((unit) => changeLines(unit.stage.data).map((text6) => `- ${text6}（${stagePlace(unit)}）`)).concat(threadChangeLines(live2));
+  function changesText(units, states, live2 = null, progress = null) {
+    let lines3 = units.filter((unit) => states[unit.id] === "done").flatMap((unit) => changeLines(unit.stage.data).map((text6) => `- ${text6}（${stagePlace(unit)}）`)).concat(threadChangeLines(live2)).concat(worldSimChangeLines(progress));
     return lines3.length ? `${CHANGES_HEAD}
 ${lines3.join(`
 `)}` : "";
   }
   function buildEntries(project, progress, settings, personaOpts = {}) {
-    let options2 = typeof personaOpts == "function" ? { stayOf: personaOpts } : personaOpts || {}, base = buildOutlineEntries(project, progress, settings, options2.stayOf, options2.olView), persona = project ? buildPersonaEntries(project, progress, options2) : [];
+    let options2 = typeof personaOpts == "function" ? { stayOf: personaOpts } : personaOpts || {}, base = buildOutlineEntries(project, progress, settings, options2.stayOf, options2.olView, options2.worldSim), persona = project ? buildPersonaEntries(project, progress, options2) : [];
     return persona.length ? [...base, ...persona] : base;
   }
   function olCap(list3, olView) {
@@ -2495,10 +3065,10 @@ ${lines3.join(`
     let start = (olView.turn || 0) * OL_CARRY_CAP % list3.length;
     return [...list3, ...list3].slice(start, start + OL_CARRY_CAP);
   }
-  function buildOutlineEntries(project, progress, settings, stayOf = () => "", olView = null) {
+  function buildOutlineEntries(project, progress, settings, stayOf = () => "", olView = null, worldSimOpts = null) {
     let defaults = { ...DEFAULT_PARAMS, ...project && project.defaults }, entries = [];
     if (!project) return entries;
-    let infinite = project.mode === "infinite", allUnits = infinite ? [] : flattenUnits(project.outline && project.outline.volumes), units = maskUnits(allUnits, threadSwitches(project)), links = infinite ? NO_LINKS : outlineLinks(project.outline, allUnits), states = olView ? olView.states : unitStates(units, progress, links), threadOpts = { carryOver: settings.carryOver !== !1, hookCap: settings.hookCap, links }, own = olView ? units.filter((u) => olView.own.has(u.id)) : units, live2 = infinite ? null : liveThreads(own, states, progress, threadOpts), done = infinite || units === allUnits && !olView ? live2 : liveThreads(allUnits, states, progress, threadOpts), settingText = [injectedSetting(project.setting), changesText(units, states, done)].filter(Boolean).join(`
+    let infinite = project.mode === "infinite", sw = threadSwitches(project), allUnits = infinite ? [] : flattenUnits(project.outline && project.outline.volumes), units = maskUnits(allUnits, sw), links = infinite ? NO_LINKS : outlineLinks(project.outline, allUnits), states = olView ? olView.states : unitStates(units, progress, links), threadOpts = { carryOver: settings.carryOver !== !1, hookCap: settings.hookCap, links }, own = olView ? units.filter((u) => olView.own.has(u.id)) : units, live2 = infinite ? null : liveThreads(own, states, progress, threadOpts), done = infinite || units === allUnits && !olView ? live2 : liveThreads(allUnits, states, progress, threadOpts), settingText = [injectedSetting(project.setting), changesText(units, states, done, sw.worldSimOn ? progress : null)].filter(Boolean).join(`
 
 `);
     if (settingText && entries.push({
@@ -2538,6 +3108,20 @@ ${lines3.join(`
           ...params
         }), params.enabled && (threads = "", guided = !0);
       }
+    }
+    if (!infinite && sw.worldSimOn) {
+      let wsText = buildWorldSimInjection(progress, {
+        recentText: worldSimOpts && worldSimOpts.recentText || "",
+        floor: worldSimOpts && worldSimOpts.floor || 0,
+        sliceMode: settings.worldSimSlice
+      });
+      wsText && entries.push({
+        slotId: WORLD_SIM_SLOT,
+        kind: "worldSim",
+        title: "动态世界",
+        content: wsText,
+        ...pickParams(defaults.worldSim || DEFAULT_PARAMS.worldSim, progress.slots[WORLD_SIM_SLOT])
+      });
     }
     return entries;
   }
@@ -2599,6 +3183,7 @@ ${lines3.join(`
       init_progress();
       init_setting();
       init_threads();
+      init_world_sim();
       init_yaml();
       POSITIONS = [
         { value: 0, label: "角色定义前", short: "↑Char" },
@@ -2614,7 +3199,8 @@ ${lines3.join(`
         { value: 2, label: "AI" }
       ], DEFAULT_PARAMS = {
         setting: { position: 0, depth: 4, role: 0, order: 80, enabled: !0 },
-        detail: { position: 0, depth: 4, role: 0, order: 100, enabled: !0 }
+        detail: { position: 0, depth: 4, role: 0, order: 100, enabled: !0 },
+        worldSim: { position: 4, depth: 3, role: 0, order: 105, enabled: !0 }
       }, OLD_DEFAULT_PARAMS = {
         setting: { position: 1, depth: 4, role: 0, order: 80 },
         detail: { position: 4, depth: 4, role: 0, order: 100 }
@@ -3028,15 +3614,15 @@ ${lines3.join(`
   function reidConflicts2(incoming, existingVolumes) {
     let taken = new Set(
       clueNodes2(existingVolumes).map((node) => node.uid).filter(Boolean)
-    ), own = clueNodes2(incoming).map((node) => node.uid).filter(Boolean), dup = own.find((uid, i) => own.indexOf(uid) !== i);
+    ), own = clueNodes2(incoming).map((node) => node.uid).filter(Boolean), dup = own.find((uid2, i) => own.indexOf(uid2) !== i);
     if (dup) throw new Error(`导入内容里节点ID「${dup}」重复，无法确定条件引用指向哪个节点，请先修正`);
     let map = /* @__PURE__ */ new Map();
-    for (let uid of own) taken.has(uid) && map.set(uid, makeId("n"));
+    for (let uid2 of own) taken.has(uid2) && map.set(uid2, makeId("n"));
     if (!map.size) return [incoming, []];
     let fixNode = (item) => {
       if (!isPlainObject(item)) return item;
-      let out = { ...item }, uid = nodeUid2(item);
-      uid && map.has(uid) && (out.id = map.get(uid));
+      let out = { ...item }, uid2 = nodeUid2(item);
+      uid2 && map.has(uid2) && (out.id = map.get(uid2));
       for (let key of NODE_COND_KEYS2) key in out && (out[key] = remapNodeRefs2(out[key], map));
       return out;
     };
@@ -3308,15 +3894,15 @@ ${lines3.join(`
         `阶段「${name}」原来已经结束，改写后会变回「${b.entered.v === "true" ? "进行中" : "未进入"}」，后面阶段的入口可能会被锁住`
       ) : a.entered.v === "true" && b.entered.v !== "true" && notes.push(`阶段「${name}」原来已经进入，改写后会变成「未进入」，这个阶段里的入口会消失`);
     }
-    let lostEntries = [...before].filter(([uid, s]) => (s.status === "available" || s.status === "active") && after.has(uid) && after.get(uid).status === "locked").map(([uid, s]) => `${uid}「${s.node.name}」`);
+    let lostEntries = [...before].filter(([uid2, s]) => (s.status === "available" || s.status === "active") && after.has(uid2) && after.get(uid2).status === "locked").map(([uid2, s]) => `${uid2}「${s.node.name}」`);
     lostEntries.length && notes.push(`改写后这些原来可以去做的事会重新锁上：${lostEntries.join("、")}`);
     for (let unit of flattenUnits(oldVolumes))
       for (let n of stageNodes(unit.stage.data))
         nodeUid2(n.item) && home.set(nodeUid2(n.item), { volKey: unit.volume.key, stageKey: unit.stage.key, field: n.field });
-    for (let [uid, s] of before) {
-      if (scope && !scope.has(uid)) continue;
-      let t = after.get(uid), label = `${uid}「${s.node.name}」`, item = isPlainObject(s.node.item) ? s.node.item : {};
-      s.status === "done" && !t ? (diffs.push(`${label}已完成，改写结果里没有这个节点；应用时会放回原位`), reinsert.set(uid, s.node.item)) : s.status === "done" && t.status !== "done" && (diffs.push(`${label}已完成，改写后会变回「${NODE_STATUS_LABELS[t.status]}」；应用时会保留它原来的完成条件`), keepDone.set(uid, item.完成条件));
+    for (let [uid2, s] of before) {
+      if (scope && !scope.has(uid2)) continue;
+      let t = after.get(uid2), label = `${uid2}「${s.node.name}」`, item = isPlainObject(s.node.item) ? s.node.item : {};
+      s.status === "done" && !t ? (diffs.push(`${label}已完成，改写结果里没有这个节点；应用时会放回原位`), reinsert.set(uid2, s.node.item)) : s.status === "done" && t.status !== "done" && (diffs.push(`${label}已完成，改写后会变回「${NODE_STATUS_LABELS[t.status]}」；应用时会保留它原来的完成条件`), keepDone.set(uid2, item.完成条件));
       let got2 = discoveryList(item).filter(
         (d) => d.fact && (effectiveFact(d.fact, snapshot, clueProg).confirmed || snapshot.facts && snapshot.facts.get(d.fact) && snapshot.facts.get(d.fact).claimed)
       );
@@ -3333,10 +3919,10 @@ ${lines3.join(`
         }
       }
     }
-    for (let [uid, t] of after) {
-      if (scope && !scope.has(uid) && before.has(uid)) continue;
-      let s = before.get(uid), was = s ? s.status : "（新节点）";
-      t.status === "done" && was !== "done" && notes.push(`这次改写会让 ${uid}「${t.node.name}」直接变成已完成（原来：${s ? NODE_STATUS_LABELS[was] : was}），调查会被跳过`);
+    for (let [uid2, t] of after) {
+      if (scope && !scope.has(uid2) && before.has(uid2)) continue;
+      let s = before.get(uid2), was = s ? s.status : "（新节点）";
+      t.status === "done" && was !== "done" && notes.push(`这次改写会让 ${uid2}「${t.node.name}」直接变成已完成（原来：${s ? NODE_STATUS_LABELS[was] : was}），调查会被跳过`);
     }
     return { diffs, notes, keepDone, reinsert, home };
   }
@@ -3349,14 +3935,14 @@ ${lines3.join(`
         let data = { ...st22.data };
         for (let { field: field3 } of NODE_FIELDS)
           Array.isArray(data[field3]) && (data[field3] = data[field3].map((it) => {
-            let uid = nodeUid2(it);
-            return uid && guard.keepDone.has(uid) ? { ...it, 完成条件: guard.keepDone.get(uid) } : it;
+            let uid2 = nodeUid2(it);
+            return uid2 && guard.keepDone.has(uid2) ? { ...it, 完成条件: guard.keepDone.get(uid2) } : it;
           }));
         return { ...st22, data };
       })
     }));
-    for (let [uid, item] of guard.reinsert) {
-      let h = guard.home.get(uid) || { volKey: "", stageKey: "", field: "主线节点" }, vol = out.find((v) => v.key === h.volKey), target = vol && vol.stages.find((st22) => st22.key === h.stageKey) || vol && vol.stages[vol.stages.length - 1] || out[0] && out[0].stages[0];
+    for (let [uid2, item] of guard.reinsert) {
+      let h = guard.home.get(uid2) || { volKey: "", stageKey: "", field: "主线节点" }, vol = out.find((v) => v.key === h.volKey), target = vol && vol.stages.find((st22) => st22.key === h.stageKey) || vol && vol.stages[vol.stages.length - 1] || out[0] && out[0].stages[0];
       target && (target.data = { ...target.data, [h.field]: [item, ...Array.isArray(target.data[h.field]) ? target.data[h.field] : []] });
     }
     return out;
@@ -3430,7 +4016,7 @@ ${lines3.join(`
       place: clueText(isPlainObject(s.node.item) ? s.node.item.地点 : "")
     });
     if (plan) {
-      let listed = (uid) => !plan.known || plan.known.has(uid), sameLine = focus ? state.nodeStates.filter(
+      let listed = (uid2) => !plan.known || plan.known.has(uid2), sameLine = focus ? state.nodeStates.filter(
         (s) => s.status === "available" && s !== focus && !s.disabled && s.node.uid && s.node.unit.line === focus.node.unit.line && listed(s.node.uid)
       ).map(leadOf).filter((l) => l.text) : [];
       sameLine.length && (lines3.push("同一段剧情里另外可以去做的事（由用户选择，不要强行引导）：", ...sameLine.map((l) => `- ${l.text}`)), used.leads = sameLine.map((l) => l.uid), sameLine.forEach((l) => used.scenes.push({ uid: l.uid, entry: l.text, place: l.place, focus: !1 })));
@@ -4068,16 +4654,16 @@ ${guide ? `${guide}
       let data = isPlainObject(unit.stage.data) ? unit.stage.data : {}, where = stageLabel(unit.stage.key), errs = [], enter2 = parseCondition(data.进入条件, errs), end = parseCondition(data.结束条件, errs);
       errs.forEach((e) => errors.push(`${where}：${e}`)), unit.clue = { enter: enter2, end, hasEnter: data.进入条件 != null && data.进入条件 !== "" };
       for (let node of stageNodes(data)) {
-        let item = isPlainObject(node.item) ? node.item : {}, uid = nodeUid2(item), nerrs = [], c = {
+        let item = isPlainObject(node.item) ? node.item : {}, uid2 = nodeUid2(item), nerrs = [], c = {
           ...node,
-          uid,
+          uid: uid2,
           unit,
           required: isRequired(node),
           open: parseCondition(item.开放条件, nerrs),
           early: parseCondition(item.提前条件, nerrs),
           done: parseCondition(item.完成条件, nerrs)
         };
-        nerrs.forEach((e) => errors.push(`${where}·${node.name}：${e}`)), uid ? ids2.has(uid) ? errors.push(`节点ID「${uid}」重复`) : ids2.add(uid) : node.kind === "main" && errors.push(`${where}·${node.name}：缺少稳定ID`), nodes.push(c);
+        nerrs.forEach((e) => errors.push(`${where}·${node.name}：${e}`)), uid2 ? ids2.has(uid2) ? errors.push(`节点ID「${uid2}」重复`) : ids2.add(uid2) : node.kind === "main" && errors.push(`${where}·${node.name}：缺少稳定ID`), nodes.push(c);
       }
     }
     for (let node of nodes)
@@ -4121,8 +4707,8 @@ ${guide ? `${guide}
       factOverrides: clueProg.factOverrides || {},
       // 「情况」条件：KP 检测判成立的记在 clueProg.trpgConds（条件原文 → {floor, quote}），按去掉空白标点后的文字对
       sayDone: (text6) => !!sayDone(clueProg.trpgConds, text6),
-      nodeDone: (uid) => {
-        let node = byUid.get(uid);
+      nodeDone: (uid2) => {
+        let node = byUid.get(uid2);
         return node ? nodeDone(node).v === TRI.t : void 0;
       },
       // 给条件求值用的线状态：开启条件是未知（含循环）而落到「未触发」的，不当成确定的「未触发」交出去，返回 null（GPT 代码审阅 R4）。
@@ -4281,7 +4867,7 @@ ${guide ? `${guide}
     return { nodeStates, stageStates, focus, current, lineStates, cycles: [...new Set(cycles)], problems: snapshot.problems || [] };
   }
   function pickFocus(nodeStates, clueProg, config, snapshot, stageStates) {
-    let usable = (uid) => nodeStates.find((s) => s.node.uid === uid && s.status === "available" && !s.disabled), manual = clueProg.focus || "", awayFrom = manual.startsWith(AWAY_PREFIX) ? manual.slice(AWAY_PREFIX.length) : "", sceneBinding = config.bindings && config.bindings.scene, scenePath = sceneBinding && sceneBinding.路径, cell = scenePath ? readCell(snapshot.tables || {}, scenePath) : null, cellValue = cell && cell.state === "ok" ? cellText(cell.value) : "", tableMovedOn = !!manual && clueProg.focusSceneAt !== void 0 && (!!clueProg.focusTaken || cell && cell.state === "ok" && cellValue !== clueProg.focusSceneAt);
+    let usable = (uid2) => nodeStates.find((s) => s.node.uid === uid2 && s.status === "available" && !s.disabled), manual = clueProg.focus || "", awayFrom = manual.startsWith(AWAY_PREFIX) ? manual.slice(AWAY_PREFIX.length) : "", sceneBinding = config.bindings && config.bindings.scene, scenePath = sceneBinding && sceneBinding.路径, cell = scenePath ? readCell(snapshot.tables || {}, scenePath) : null, cellValue = cell && cell.state === "ok" ? cellText(cell.value) : "", tableMovedOn = !!manual && clueProg.focusSceneAt !== void 0 && (!!clueProg.focusTaken || cell && cell.state === "ok" && cellValue !== clueProg.focusSceneAt);
     if (manual && !awayFrom && !tableMovedOn && usable(manual)) return { uid: manual, source: "manual" };
     let tableAway = !1;
     if (scenePath) {
@@ -4523,7 +5109,7 @@ ${guide ? `${guide}
   }
   function tidySliceText(text6, max = SLICE_TEXT_MAX) {
     let t = String(text6 || "").replace(/\r\n?/g, `
-`).replace(/\s*\n\s*/g, (m, off, str3) => isCjkEnd(str3[off - 1]) ? "" : " ").trim();
+`).replace(/\s*\n\s*/g, (m, off, str4) => isCjkEnd(str4[off - 1]) ? "" : " ").trim();
     if (t.length <= max) return t;
     let cut3 = t.slice(0, max), end = Math.max(cut3.lastIndexOf("。"), cut3.lastIndexOf("！"), cut3.lastIndexOf("？"), cut3.lastIndexOf("」"));
     return end > max * 0.4 ? cut3.slice(0, end + 1) : cut3;
@@ -5188,6 +5774,11 @@ ${u.yaml}`].filter(Boolean).join(`
       newThreadMode: THREAD_MODES.includes(src.newThreadMode) ? src.newThreadMode : DEFAULT_SETTINGS.newThreadMode,
       checkEvery: Math.max(1, Math.min(50, Number(src.checkEvery) || DEFAULT_SETTINGS.checkEvery)),
       checkFloors: Math.max(1, Math.min(20, Number(src.checkFloors) || DEFAULT_SETTINGS.checkFloors)),
+      worldSimEvery: Math.max(2, Math.min(50, Number(src.worldSimEvery) || DEFAULT_SETTINGS.worldSimEvery)),
+      worldSimFloors: Math.max(4, Math.min(24, Number(src.worldSimFloors) || DEFAULT_SETTINGS.worldSimFloors)),
+      worldSimSlice: WORLD_SIM_SLICES.includes(src.worldSimSlice) ? src.worldSimSlice : DEFAULT_SETTINGS.worldSimSlice,
+      worldSimHideSecret: src.worldSimHideSecret !== !1,
+      worldSimLlm: WORLD_SIM_LLMS.includes(src.worldSimLlm) ? src.worldSimLlm : DEFAULT_SETTINGS.worldSimLlm,
       persona: typeof src.persona == "string" ? src.persona : "",
       paceText: Object.fromEntries(["slow", "normal", "fast"].map((key) => [key, String(src.paceText && src.paceText[key] || "")])),
       llm,
@@ -5264,7 +5855,11 @@ ${u.yaml}`].filter(Boolean).join(`
       genRefs: normalizeGenRefs(src.genRefs),
       ...src.secretNames && typeof src.secretNames == "object" && !Array.isArray(src.secretNames) ? { secretNames: normalizeSecretNames(src.secretNames) } : {},
       personas: normalizePersonas(src.personas),
-      threads: { sideOn: !(src.threads && src.threads.sideOn === !1), worldOn: !(src.threads && src.threads.worldOn === !1) },
+      threads: {
+        sideOn: !(src.threads && src.threads.sideOn === !1),
+        worldOn: !(src.threads && src.threads.worldOn === !1),
+        ...src.threads && src.threads.worldSimOn === !0 ? { worldSimOn: !0 } : {}
+      },
       mode: src.mode === "infinite" ? "infinite" : "normal",
       // 跑团模式（core/trpg.js）：只有开过的项目才有这个键
       ...normalizeTrpg(src.trpg) ? { trpg: normalizeTrpg(src.trpg) } : {},
@@ -5296,7 +5891,7 @@ ${u.yaml}`].filter(Boolean).join(`
     for (let kind of Object.keys(out)) {
       let saved = value && value[kind];
       if (!saved || typeof saved != "object") continue;
-      let old = OLD_DEFAULT_PARAMS[kind], untouched = Object.keys(old).every((key) => Number(saved[key]) === old[key]);
+      let old = OLD_DEFAULT_PARAMS[kind], untouched = !!old && Object.keys(old).every((key) => Number(saved[key]) === old[key]);
       out[kind] = untouched ? { ...out[kind], enabled: saved.enabled !== !1 } : { ...out[kind], ...saved };
     }
     return out;
@@ -5349,7 +5944,7 @@ ${u.yaml}`].filter(Boolean).join(`
     let n = Number(bytes) || 0;
     return n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(2)} MB`;
   }
-  var INDEX_FILE, projectFile, chatFile, FILE_PREFIX, LLM_ROLES, DEFAULT_LLM, CONN_KEYS, DEFAULT_SETTINGS, HANDLE_MODES, OFF_MODES, THREAD_MODES, PERSONA_MODES2, init_store = __esm({
+  var INDEX_FILE, projectFile, chatFile, FILE_PREFIX, LLM_ROLES, DEFAULT_LLM, CONN_KEYS, DEFAULT_SETTINGS, HANDLE_MODES, OFF_MODES, THREAD_MODES, PERSONA_MODES2, WORLD_SIM_SLICES, WORLD_SIM_LLMS, init_store = __esm({
     "src/core/store.js"() {
       init_clue_model();
       init_inject();
@@ -5377,6 +5972,11 @@ ${u.yaml}`].filter(Boolean).join(`
         newThreadMode: "ask",
         checkEvery: 3,
         checkFloors: 3,
+        worldSimEvery: 10,
+        worldSimFloors: 10,
+        worldSimSlice: "normal",
+        worldSimHideSecret: !0,
+        worldSimLlm: "check",
         // 写作基准：generic（通用，默认）/ fanfic（同人世界观速成）/ custom（用 guide 里的自定义文本）。
         guidePreset: "generic",
         // 新手教程看过哪些页（41a_ui_tour.js）：{ revision, done: [页名] }。revision 不等于 TOUR_REVISION 时视为都没看过。
@@ -5387,7 +5987,7 @@ ${u.yaml}`].filter(Boolean).join(`
         loaderRef: "",
         llm: { discuss: { ...DEFAULT_LLM }, outline: { ...DEFAULT_LLM }, check: { ...DEFAULT_LLM } },
         presets: []
-      }, HANDLE_MODES = ["ask", "auto", "nodes"], OFF_MODES = ["ask", "auto", "off"], THREAD_MODES = ["ask", "auto", "off"], PERSONA_MODES2 = ["ask", "auto", "off"];
+      }, HANDLE_MODES = ["ask", "auto", "nodes"], OFF_MODES = ["ask", "auto", "off"], THREAD_MODES = ["ask", "auto", "off"], PERSONA_MODES2 = ["ask", "auto", "off"], WORLD_SIM_SLICES = ["quiet", "normal", "lively"], WORLD_SIM_LLMS = ["check", "outline", "tavern"];
     }
   });
 
@@ -5467,8 +6067,8 @@ ${u.yaml}`].filter(Boolean).join(`
   }
   function diffClueStatus(prev, next) {
     let changes = [];
-    for (let [uid, status] of Object.entries(next))
-      prev && prev[uid] !== void 0 && prev[uid] !== status && changes.push({ uid, from: prev[uid], to: status });
+    for (let [uid2, status] of Object.entries(next))
+      prev && prev[uid2] !== void 0 && prev[uid2] !== status && changes.push({ uid: uid2, from: prev[uid2], to: status });
     return changes;
   }
   function stayEntry(chat, index, info) {
@@ -5999,13 +6599,13 @@ ${u.yaml}`].filter(Boolean).join(`
       knowledge: [],
       tables: {},
       factOverrides: {},
-      nodeDone: (uid) => assume.nodes.has(uid),
+      nodeDone: (uid2) => assume.nodes.has(uid2),
       lineState: () => null,
       lineStarted: () => !1,
       choices: {
         enabled: !0,
-        stateOf: (uid) => {
-          let c = assume.choices[uid];
+        stateOf: (uid2) => {
+          let c = assume.choices[uid2];
           return c && c.option ? { rec: { kind: c.option === CUSTOM2 ? "custom" : "option", option: c.option, tier: c.option === CUSTOM2 ? void 0 : c.tier || void 0, action: c.option } } : null;
         }
       },
@@ -6513,8 +7113,8 @@ ${brief.join(`
     out.lines = /* @__PURE__ */ new Set();
     for (let st10 of [state, ...sims])
       for (let ls of st10.lineStates || [])
-        !ls.started && ls.state === "可开启" && (ls.entries || []).forEach((uid) => {
-          let n = byUid.get(uid);
+        !ls.started && ls.state === "可开启" && (ls.entries || []).forEach((uid2) => {
+          let n = byUid.get(uid2);
           n && (take(n), out.has(n)) && out.lines.add(ls.line.id);
         });
     for (let sim of sims) {
@@ -6749,15 +7349,15 @@ ${brief.join(`
         `阶段「${name}」原来已经结束，改写后会变回「${b.entered.v === "true" ? "进行中" : "未进入"}」，后面阶段的入口可能会被锁住`
       ) : a.entered.v === "true" && b.entered.v !== "true" && notes.push(`阶段「${name}」原来已进入，改写后会变成「未进入」，这个阶段里的入口会消失`);
     }
-    let lostEntries = [...before].filter(([uid, s]) => (s.status === "available" || s.status === "active") && after.has(uid) && after.get(uid).status === "locked").map(([uid, s]) => `${uid}「${s.node.name}」`);
+    let lostEntries = [...before].filter(([uid2, s]) => (s.status === "available" || s.status === "active") && after.has(uid2) && after.get(uid2).status === "locked").map(([uid2, s]) => `${uid2}「${s.node.name}」`);
     lostEntries.length && notes.push(`改写后这些原本可进行的节点会重新锁定：${lostEntries.join("、")}`);
     for (let unit of flattenUnits(oldVolumes))
       for (let n of stageNodes(unit.stage.data))
         nodeUid(n.item) && home.set(nodeUid(n.item), { volKey: unit.volume.key, stageKey: unit.stage.key, field: n.field });
-    for (let [uid, s] of before) {
-      if (scope && !scope.has(uid)) continue;
-      let t = after.get(uid), label = `${uid}「${s.node.name}」`, item = isPlainObject(s.node.item) ? s.node.item : {};
-      s.status === "done" && !t ? (diffs.push(`${label}已完成，改写结果里没有这个节点；应用时会放回原位`), reinsert.set(uid, s.node.item)) : s.status === "done" && t.status !== "done" && (diffs.push(`${label}已完成，改写后会变回「${NODE_STATUS_LABELS2[t.status]}」；应用时会保留它原来的完成条件`), keepDone.set(uid, item.完成条件));
+    for (let [uid2, s] of before) {
+      if (scope && !scope.has(uid2)) continue;
+      let t = after.get(uid2), label = `${uid2}「${s.node.name}」`, item = isPlainObject(s.node.item) ? s.node.item : {};
+      s.status === "done" && !t ? (diffs.push(`${label}已完成，改写结果里没有这个节点；应用时会放回原位`), reinsert.set(uid2, s.node.item)) : s.status === "done" && t.status !== "done" && (diffs.push(`${label}已完成，改写后会变回「${NODE_STATUS_LABELS2[t.status]}」；应用时会保留它原来的完成条件`), keepDone.set(uid2, item.完成条件));
       let got2 = discoveryList2(item).filter(
         (d) => d.fact && (effectiveFact2(d.fact, snapshot, clueProg).confirmed || snapshot.facts && snapshot.facts.get(d.fact) && snapshot.facts.get(d.fact).claimed)
       );
@@ -6774,10 +7374,10 @@ ${brief.join(`
         }
       }
     }
-    for (let [uid, t] of after) {
-      if (scope && !scope.has(uid) && before.has(uid)) continue;
-      let s = before.get(uid), was = s ? s.status : "（新节点）";
-      t.status === "done" && was !== "done" && notes.push(`这次改写会让${uid}「${t.node.name}」直接变成已完成（原来：${s ? NODE_STATUS_LABELS2[was] : was}），这个节点的调查会被跳过`);
+    for (let [uid2, t] of after) {
+      if (scope && !scope.has(uid2) && before.has(uid2)) continue;
+      let s = before.get(uid2), was = s ? s.status : "（新节点）";
+      t.status === "done" && was !== "done" && notes.push(`这次改写会让${uid2}「${t.node.name}」直接变成已完成（原来：${s ? NODE_STATUS_LABELS2[was] : was}），这个节点的调查会被跳过`);
     }
     return { diffs, notes, keepDone, reinsert, home };
   }
@@ -6790,14 +7390,14 @@ ${brief.join(`
         let data = { ...st22.data };
         for (let { field: field3 } of NODE_FIELDS)
           Array.isArray(data[field3]) && (data[field3] = data[field3].map((it) => {
-            let uid = nodeUid(it);
-            return uid && guard.keepDone.has(uid) ? { ...it, 完成条件: guard.keepDone.get(uid) } : it;
+            let uid2 = nodeUid(it);
+            return uid2 && guard.keepDone.has(uid2) ? { ...it, 完成条件: guard.keepDone.get(uid2) } : it;
           }));
         return { ...st22, data };
       })
     }));
-    for (let [uid, item] of guard.reinsert) {
-      let h = guard.home.get(uid) || { volKey: "", stageKey: "", field: "主线节点" }, vol = out.find((v) => v.key === h.volKey), target = vol && vol.stages.find((st22) => st22.key === h.stageKey) || vol && vol.stages[vol.stages.length - 1] || out[0] && out[0].stages[0];
+    for (let [uid2, item] of guard.reinsert) {
+      let h = guard.home.get(uid2) || { volKey: "", stageKey: "", field: "主线节点" }, vol = out.find((v) => v.key === h.volKey), target = vol && vol.stages.find((st22) => st22.key === h.stageKey) || vol && vol.stages[vol.stages.length - 1] || out[0] && out[0].stages[0];
       target && (target.data = { ...target.data, [h.field]: [item, ...Array.isArray(target.data[h.field]) ? target.data[h.field] : []] });
     }
     return out;
@@ -6872,7 +7472,7 @@ ${brief.join(`
       place: clueText2(isPlainObject(s.node.item) ? s.node.item.地点 : "")
     });
     if (plan) {
-      let listed = (uid) => !plan.known || plan.known.has(uid), sameLine = focus ? state.nodeStates.filter(
+      let listed = (uid2) => !plan.known || plan.known.has(uid2), sameLine = focus ? state.nodeStates.filter(
         (s) => s.status === "available" && s !== focus && !s.disabled && s.node.uid && s.node.unit.line === focus.node.unit.line && listed(s.node.uid)
       ).map(leadOf).filter((l) => l.text) : [];
       sameLine.length && (lines3.push("同一段剧情里另外可以去做的事（由用户选择，不要强行引导）：", ...sameLine.map((l) => `- ${l.text}`)), used.leads = sameLine.map((l) => l.uid), sameLine.forEach((l) => used.scenes.push({ uid: l.uid, entry: l.text, place: l.place, focus: !1 })));
@@ -6896,9 +7496,9 @@ ${brief.join(`
     }
     let cv = snapshot.choices;
     if (cv && cv.enabled) {
-      for (let [uid, got2] of cv.choices)
-        got2.performing && uid !== (focus && focus.node.uid) && (() => {
-          let s = state.nodeStates.find((x) => x.node.uid === uid);
+      for (let [uid2, got2] of cv.choices)
+        got2.performing && uid2 !== (focus && focus.node.uid) && (() => {
+          let s = state.nodeStates.find((x) => x.node.uid === uid2);
           s && s.node.choice && lines3.push(...choiceMaterial(s.node.choice, "performing", got2.rec));
         })();
       cv.ending && lines3.push(...endingMaterial(cv.ending.rec, cv.ending.performing ? "performing" : "done"));
@@ -7512,9 +8112,9 @@ ${guide ? `${guide}
       let data = isPlainObject(unit.stage.data) ? unit.stage.data : {}, where = stageLabel(unit.stage.key), errs = [], enter2 = parseCondition2(data.进入条件, errs), end = parseCondition2(data.结束条件, errs);
       errs.forEach((e) => errors.push(`${where}：${e}`)), unit.clue = { enter: enter2, end, hasEnter: data.进入条件 != null && data.进入条件 !== "" };
       for (let node of stageNodes(data)) {
-        let item = isPlainObject(node.item) ? node.item : {}, uid = nodeUid(item), nerrs = [], c = {
+        let item = isPlainObject(node.item) ? node.item : {}, uid2 = nodeUid(item), nerrs = [], c = {
           ...node,
-          uid,
+          uid: uid2,
           unit,
           required: isRequired2(node),
           open: parseCondition2(item.开放条件, nerrs),
@@ -7525,7 +8125,7 @@ ${guide ? `${guide}
         };
         c.choice && c.choice.options.forEach((o) => {
           o.proCond = o.pro.map((x) => parseCondition2(x, nerrs)), o.whenCond = o.when == null ? null : parseCondition2(o.when, nerrs), o.conCond = o.con.map((x) => parseCondition2(x, nerrs));
-        }), c.ending && [...c.ending.endings, ...c.ending.segments.flatMap((s) => s.versions)].forEach((x) => x.cond = x.when == null ? null : parseCondition2(x.when, nerrs)), nerrs.forEach((e) => errors.push(`${where}·${node.name}：${e}`)), uid ? ids2.has(uid) ? errors.push(`节点ID「${uid}」重复`) : ids2.add(uid) : node.kind === "main" && errors.push(`${where}·${node.name}：缺少稳定ID`), nodes.push(c);
+        }), c.ending && [...c.ending.endings, ...c.ending.segments.flatMap((s) => s.versions)].forEach((x) => x.cond = x.when == null ? null : parseCondition2(x.when, nerrs)), nerrs.forEach((e) => errors.push(`${where}·${node.name}：${e}`)), uid2 ? ids2.has(uid2) ? errors.push(`节点ID「${uid2}」重复`) : ids2.add(uid2) : node.kind === "main" && errors.push(`${where}·${node.name}：缺少稳定ID`), nodes.push(c);
       }
     }
     for (let node of nodes)
@@ -7597,8 +8197,8 @@ ${guide ? `${guide}
       roundTime: snapshot.roundTime || "",
       timeAhead: !!opts.timeAhead,
       factOverrides: clueProg.factOverrides || {},
-      nodeDone: (uid) => {
-        let node = byUid.get(uid);
+      nodeDone: (uid2) => {
+        let node = byUid.get(uid2);
         return node ? nodeDone(node).v === TRI2.t : void 0;
       },
       // 条件求值用的线状态：开启条件未知（含循环）时返回 null，不当作确定的「未触发」。
@@ -7613,7 +8213,7 @@ ${guide ? `${guide}
         return !!l && lineEvidence(l);
       },
       choices: snapshot.choices || null,
-      nodeForced: (uid) => (overrides[uid] || {}).done === "force"
+      nodeForced: (uid2) => (overrides[uid2] || {}).done === "force"
     };
     function choiceClosed(cond) {
       if (!choiceOn || !cond) return "";
@@ -7772,7 +8372,7 @@ ${guide ? `${guide}
     return { nodeStates, stageStates, focus, current, lineStates, cycles: [...new Set(cycles)], problems: snapshot.problems || [], env };
   }
   function pickFocus2(nodeStates, clueProg, config, snapshot, stageStates) {
-    let usable = (uid) => nodeStates.find((s) => s.node.uid === uid && s.status === "available" && !s.disabled), manual = clueProg.focus || "", awayFrom = manual.startsWith(AWAY_PREFIX2) ? manual.slice(AWAY_PREFIX2.length) : "", sceneBinding = config.bindings && config.bindings.scene, scenePath = sceneBinding && sceneBinding.路径, cell = scenePath ? readCell2(snapshot.tables || {}, scenePath) : null, cellValue = cell && cell.state === "ok" ? cellText2(cell.value) : "", tableMovedOn = !!manual && clueProg.focusSceneAt !== void 0 && (!!clueProg.focusTaken || cell && cell.state === "ok" && cellValue !== clueProg.focusSceneAt);
+    let usable = (uid2) => nodeStates.find((s) => s.node.uid === uid2 && s.status === "available" && !s.disabled), manual = clueProg.focus || "", awayFrom = manual.startsWith(AWAY_PREFIX2) ? manual.slice(AWAY_PREFIX2.length) : "", sceneBinding = config.bindings && config.bindings.scene, scenePath = sceneBinding && sceneBinding.路径, cell = scenePath ? readCell2(snapshot.tables || {}, scenePath) : null, cellValue = cell && cell.state === "ok" ? cellText2(cell.value) : "", tableMovedOn = !!manual && clueProg.focusSceneAt !== void 0 && (!!clueProg.focusTaken || cell && cell.state === "ok" && cellValue !== clueProg.focusSceneAt);
     if (manual && !awayFrom && !tableMovedOn && usable(manual)) return { uid: manual, source: "manual" };
     let tableAway = !1;
     if (scenePath) {
@@ -8003,8 +8603,8 @@ ${guide ? `${guide}
     let away = 0;
     for (let x of rows2 || []) {
       if (!x) return null;
-      let uid = x.scene || "";
-      if (uid && uidLine.get(uid) === lineId) return away ? { rounds: away, place: placeOf2.get(uid) || "" } : null;
+      let uid2 = x.scene || "";
+      if (uid2 && uidLine.get(uid2) === lineId) return away ? { rounds: away, place: placeOf2.get(uid2) || "" } : null;
       away++;
     }
     return null;
@@ -8022,10 +8622,10 @@ ${guide ? `${guide}
     return new Set((offers || []).filter((x) => x && x.line === lineId && x.i > sinceFloor).map((x) => x.i)).size;
   }
   function lineEntryPlan(state, clueProg, { limit = 1, offers = [], round = 0, firstOffer = /* @__PURE__ */ new Set(), known = null } = {}) {
-    let lineStates = state.lineStates || [], byUid = new Map(state.nodeStates.filter((s) => s.node.uid).map((s) => [s.node.uid, s.node])), item = (uid) => {
-      let n = byUid.get(uid), it = n && isPlainObject(n.item) ? n.item : {};
-      return { uid, entry: clueText2(it.入口), place: clueText2(it.地点) };
-    }, paused = !!(clueProg && clueProg.paused), sidePaused = !!(clueProg && clueProg.sidePaused), slots = sideSlots(lineStates, limit), unsynced = /* @__PURE__ */ new Set(), ok = (uid) => !known || known.has(uid) || (unsynced.add(uid), !1), mainNow = paused || clueProg && clueProg.mainPaused ? null : lineStates.find((s) => s.line.kind === "main" && s.state === "进行中") || null, mainUids = mainNow ? state.nodeStates.filter((s) => s.node.uid && s.status === "available" && !s.disabled && s.node.unit.line === mainNow.line).map((s) => s.node.uid) : [], queue = sidePaused ? [] : sideQueue(lineStates, clueProg), catalog = paused ? [] : queue.flatMap((s) => s.entries.map((uid) => ({ ...item(uid), line: s.line.id }))), recognize = catalog.filter((r) => ok(r.uid)), due = "", head = slots.full ? null : queue[0] || null;
+    let lineStates = state.lineStates || [], byUid = new Map(state.nodeStates.filter((s) => s.node.uid).map((s) => [s.node.uid, s.node])), item = (uid2) => {
+      let n = byUid.get(uid2), it = n && isPlainObject(n.item) ? n.item : {};
+      return { uid: uid2, entry: clueText2(it.入口), place: clueText2(it.地点) };
+    }, paused = !!(clueProg && clueProg.paused), sidePaused = !!(clueProg && clueProg.sidePaused), slots = sideSlots(lineStates, limit), unsynced = /* @__PURE__ */ new Set(), ok = (uid2) => !known || known.has(uid2) || (unsynced.add(uid2), !1), mainNow = paused || clueProg && clueProg.mainPaused ? null : lineStates.find((s) => s.line.kind === "main" && s.state === "进行中") || null, mainUids = mainNow ? state.nodeStates.filter((s) => s.node.uid && s.status === "available" && !s.disabled && s.node.unit.line === mainNow.line).map((s) => s.node.uid) : [], queue = sidePaused ? [] : sideQueue(lineStates, clueProg), catalog = paused ? [] : queue.flatMap((s) => s.entries.map((uid2) => ({ ...item(uid2), line: s.line.id }))), recognize = catalog.filter((r) => ok(r.uid)), due = "", head = slots.full ? null : queue[0] || null;
     if (head) {
       let lines3 = clueProg && clueProg.lines || {}, since = lines3[head.line.id] && lines3[head.line.id].skipFloor !== void 0 ? lines3[head.line.id].skipFloor : -1;
       offerCount(offers, head.line.id, since) >= LINE_SKIP_AFTER && queue.length > 1 && (due = head.line.id);
@@ -8159,8 +8759,8 @@ ${guide ? `${guide}
   }
   function sceneCatalogCell(state, plan, clueProg, timed = []) {
     if (clueProg && clueProg.paused) return "（剧情暂停中，当前场景写「无」）";
-    let lineOf = new Map((state.lineStates || []).map((s) => [s.line, s])), seen = /* @__PURE__ */ new Set(), rows2 = [], push = (uid, entry, place) => {
-      !uid || seen.has(uid) || (seen.add(uid), rows2.push(`${uid}：${[entry && String(entry).trim().replace(/[。；;，,\s]+$/, "") || "（没写入口）", place && `地点：${place}`].filter(Boolean).join("；")}`));
+    let lineOf = new Map((state.lineStates || []).map((s) => [s.line, s])), seen = /* @__PURE__ */ new Set(), rows2 = [], push = (uid2, entry, place) => {
+      !uid2 || seen.has(uid2) || (seen.add(uid2), rows2.push(`${uid2}：${[entry && String(entry).trim().replace(/[。；;，,\s]+$/, "") || "（没写入口）", place && `地点：${place}`].filter(Boolean).join("；")}`));
     };
     for (let s of state.nodeStates) {
       if (!s.node.uid || s.disabled || !(s.status === "available" || s.status === "active")) continue;
@@ -8710,8 +9310,8 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       for (; tailUser && !text6 && Date.now() < end; ) await new Promise((r) => hostWindow().setTimeout(r, PLOT_WAIT.step)), text6 = plotOutputOf(msg);
       if (!text6) return void d.note("本轮没读到剧情推进的结果，场景按填表结果走");
       if (readFor.has(msg) || readFor.set(msg, String(msg.mes ?? "")), !fresh(msg)) return void d.note("这条用户消息改过，存着的剧情推进结果对应改之前的内容，本轮不用（场景、时间按表格走）");
-      let uid = readPlotScene(text6);
-      scene = { msg, uid: uid && uid !== PLOT_SCENE_NONE ? uid : "" }, d.note(uid ? `剧情推进判断本轮${scene.uid ? `进入场景${scene.uid}` : "没有进入新场景"}` : "剧情推进的结果里没有场景判断");
+      let uid2 = readPlotScene(text6);
+      scene = { msg, uid: uid2 && uid2 !== PLOT_SCENE_NONE ? uid2 : "" }, d.note(uid2 ? `剧情推进判断本轮${scene.uid ? `进入场景${scene.uid}` : "没有进入新场景"}` : "剧情推进的结果里没有场景判断");
       let t = readPlotTime(text6);
       t && (time2 = { msg, value: t }, d.note(`剧情推进判断本轮时间跳到 ${t}`));
     }
@@ -8756,7 +9356,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       let shown3 = replies.some((j) => hasText(chat[j]) && !(generating && j === chat.length - 1)), performing = i === lastUser && replies.length <= 1, at = { index: i, shown: shown3, performing }, c = readRecord(box.choice, projectId), e = readRecord(box.ending, projectId);
       c && c.kind !== "ending" && choices.set(c.node, { rec: c, ...at }), e && e.kind === "ending" && (ending = { rec: e, ...at });
     }
-    return { enabled: !0, choices, ending, stateOf: (uid) => choices.get(uid) || null };
+    return { enabled: !0, choices, ending, stateOf: (uid2) => choices.get(uid2) || null };
   }
   function writeRecord(message, key, rec) {
     return isUser(message) ? (message.extra = message.extra || {}, message.extra[MSG_KEY] = { ...message.extra[MSG_KEY] || {}, [key]: rec }, !0) : !1;
@@ -8772,11 +9372,11 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
   function createChoiceOps({ compute, project, enabled, generating = () => !1, fillBusy = () => !1, chatMessages: chatMessages2, chatId: chatId2, act, invalidate, note, save: save5, getProgress = () => null, setProgress = () => {
   } }) {
     let pending = null, cued = { key: "", set: /* @__PURE__ */ new Set() }, scopeKey = () => `${chatId2()}|${(project() || {}).id || ""}`;
-    function cue(uid) {
+    function cue(uid2) {
       let k = scopeKey();
-      cued.key !== k && (cued = { key: k, set: /* @__PURE__ */ new Set() }), cued.set.add(uid);
+      cued.key !== k && (cued = { key: k, set: /* @__PURE__ */ new Set() }), cued.set.add(uid2);
     }
-    let isCued = (uid) => cued.key === scopeKey() && cued.set.has(uid), own = () => {
+    let isCued = (uid2) => cued.key === scopeKey() && cued.set.has(uid2), own = () => {
       let p = project();
       return !!p && !!pending && pending.chatId === chatId2() && pending.projectId === p.id;
     }, test = (env) => (raw) => evalCondition2(parseCondition2(raw), env).v === TRI2.t, tri = (env) => (cond) => {
@@ -8806,9 +9406,9 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       let list3 = open(c), done = [...c.snap.choices.choices.values()].map((x) => ({ ...x, name: (c.state.nodeStates.find((s) => s.node.uid === x.rec.node) || { node: {} }).node.name || x.rec.node })), end = endingNode(c);
       return own() || (pending = null), { open: list3, done, pending, busy: generating(), filling: fillBusy(), has: c.compiled.nodes.some((n) => n.choice || n.ending), attrs: attrs(c), ending: c.snap.choices.ending, endingNode: end, endingCheck: end ? endingPick(c, end, !1) : null };
     }
-    function pick(uid, optionId) {
-      let c = compute(), p = project(), o = open(c).find((x) => x.uid === uid);
-      return !o || !p ? "" : (pending = { chatId: chatId2(), projectId: p.id, kind: "choice", node: uid, option: optionId }, optionId === CUSTOM2 ? "" : pickSentence(o.choice, optionId));
+    function pick(uid2, optionId) {
+      let c = compute(), p = project(), o = open(c).find((x) => x.uid === uid2);
+      return !o || !p ? "" : (pending = { chatId: chatId2(), projectId: p.id, kind: "choice", node: uid2, option: optionId }, optionId === CUSTOM2 ? "" : pickSentence(o.choice, optionId));
     }
     function cancel() {
       pending = null;
@@ -8835,9 +9435,9 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       let list3 = attrs(c), attr = (name) => list3.find((a) => a.name === name) || null, rec = choiceRecord({ projectId: p.id, node: s.uid, choice: s.choice, optionId: pick0.option, test: test(c.state.env), attr });
       return rec ? (writeRecord(msg, "choice", rec), save5(), invalidate(), note(`抉择 ${s.uid}：${rec.kind === "custom" ? "自己的办法" : rec.action}${rec.tier ? `（${rec.tier}）` : ""}`), !0) : !1;
     }
-    function handled(uid) {
+    function handled(uid2) {
       let c = compute();
-      return open(c).some((x) => x.uid === uid) ? (pending && pending.node === uid && (pending = null), act({ kind: "done", target: uid, value: "force", note: "标为已处理" }), !0) : !1;
+      return open(c).some((x) => x.uid === uid2) ? (pending && pending.node === uid2 && (pending = null), act({ kind: "done", target: uid2, value: "force", note: "标为已处理" }), !0) : !1;
     }
     function endingNode(c) {
       if (!c || !c.snap.choices || !c.snap.choices.enabled || c.snap.choices.ending) return null;
@@ -8907,7 +9507,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
         if (!NODE_FIELDS.some((f) => f.field === key))
           for (let block of authorBlocks(fieldText(value))) add(`${where}·${key}·<仅作者>`, block, "author");
       for (let node of stageNodes(data)) {
-        let item = isPlainObject(node.item) ? node.item : {}, uid = nodeUid(item), place = `${where}·${node.name}`, isFocus = !!uid && uid === focusUid;
+        let item = isPlainObject(node.item) ? node.item : {}, uid2 = nodeUid(item), place = `${where}·${node.name}`, isFocus = !!uid2 && uid2 === focusUid;
         add(`${place}·作者备注`, item.作者备注, "author");
         for (let key of Object.keys(item))
           for (let block of authorBlocks(fieldText(item[key]))) add(`${place}·${key}·<仅作者>`, block, "author");
@@ -9522,7 +10122,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     function denyStart(id, key) {
       addOps([{ kind: "line", target: id, value: "deny", text: key, note: "玩家点了取消开启" }]), scheduleSync();
     }
-    function switchSide(id, key, floor, pauseId = "", uid = "") {
+    function switchSide(id, key, floor, pauseId = "", uid2 = "") {
       let c = (dirty = !0, compute()), p = project();
       if (!c || !p) return;
       let s = c.state.lineStates.find((x) => x.line.id === id), used = sideSlots(c.state.lineStates, p.clue.sideLimit || 1).used;
@@ -9540,11 +10140,11 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
         text: key || "manual",
         note: ops.length ? `从${off}切换过来` : "人工进入",
         ...Number.isInteger(floor) ? { atIndex: floor } : {}
-      }), (!key || key === "manual") && uid && ops.push({ kind: "focus", target: uid, value: !0, sceneAt: sceneNow() });
+      }), (!key || key === "manual") && uid2 && ops.push({ kind: "focus", target: uid2, value: !0, sceneAt: sceneNow() });
       let offName = ops.length > 1 && lineShowName((c.state.lineStates.find((x) => x.line.id === off) || { line: { name: off } }).line);
       addOps(ops), scheduleSync(), offName && toast("success", `已切换到「${lineShowName(s.line)}」，「${offName}」已暂停。`);
     }
-    function enterLine(id, pauseId = "", uid = "") {
+    function enterLine(id, pauseId = "", uid2 = "") {
       let c = (dirty = !0, compute()), p = project();
       if (!c || !p) return;
       let s = c.state.lineStates.find((x) => x.line.id === id);
@@ -9553,7 +10153,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       let other = s.line.kind === "main" ? mainInProgress(c.state.lineStates, id) : null;
       if (s.line.kind === "main" && c.prog.mainPaused) throw new Error("主线已全部暂停，请先点「继续全部主线」");
       if (s.line.kind === "side" && c.prog.sidePaused) throw new Error("支线已全部暂停，请先点「继续全部支线」");
-      let entry = uid && s.entries.includes(uid) ? uid : s.entries.length === 1 ? s.entries[0] : "";
+      let entry = uid2 && s.entries.includes(uid2) ? uid2 : s.entries.length === 1 ? s.entries[0] : "";
       if (s.line.kind === "side" && sideSlots(c.state.lineStates, p.clue.sideLimit || 1).full)
         return switchSide(id, "manual", void 0, pauseId, entry);
       addOps([
@@ -9615,9 +10215,9 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
         }
       done.length && (note(`自动补入${done.length}行：${done.slice(0, 6).join("、")}${done.length > 6 ? "……" : ""}`), invalidate("clue-rows"));
     }
-    function lineAct(id, value, uid = "", s0 = null) {
+    function lineAct(id, value, uid2 = "", s0 = null) {
       if (s0 && !scopeValid(s0)) throw new Error("已经切换了聊天、项目或推进方式，这次操作没有执行，请重新点一次");
-      if (value === "enter") return enterLine(id, "", uid);
+      if (value === "enter") return enterLine(id, "", uid2);
       if (value === "deny") {
         let c = compute(), s = c && c.state.lineStates.find((x) => x.line.id === id);
         return s && s.manual.evidence ? denyStart(id, s.manual.evidence) : act({ kind: "line", target: id, value: "" });
@@ -9753,9 +10353,9 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     }
     function withdrawnBlockers(id) {
       let c = compute(), p = project();
-      return !c || !p ? [] : (withdrawnFillPlan(c.compiled, c.snap.cond || c.snap, c.prog, p.clue, id) || []).map((uid) => {
-        let s = c.state.nodeStates.find((x) => x.node.uid === uid);
-        return { uid, name: s && s.node.name || uid };
+      return !c || !p ? [] : (withdrawnFillPlan(c.compiled, c.snap.cond || c.snap, c.prog, p.clue, id) || []).map((uid2) => {
+        let s = c.state.nodeStates.find((x) => x.node.uid === uid2);
+        return { uid: uid2, name: s && s.node.name || uid2 };
       });
     }
     function withdrawnList() {
@@ -9783,8 +10383,8 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       for (let n of compiled.nodes) [n.open, n.early, n.done].forEach(walk2);
       return out;
     }
-    function nodeFillIn(uid) {
-      let c = compute(), s = c && c.state.nodeStates.find((x) => x.node.uid === uid);
+    function nodeFillIn(uid2) {
+      let c = compute(), s = c && c.state.nodeStates.find((x) => x.node.uid === uid2);
       if (!s) return null;
       let view = c.snap.cond || c.snap, labels = project().clue.labels || {}, facts = discoveryList2(isPlainObject(s.node.item) ? s.node.item : {}).filter((d) => d.fact).map((d) => ({ f: d.fact, label: labels[d.fact] && labels[d.fact].label || "", have: isReg(view.facts && view.facts.get(d.fact)), claim: /存疑|证词|说法|传闻/.test(d.record || "") })), missing = facts.filter((x) => !x.have), known = (fact, actor, verified) => (view.knowledge || []).some((k) => k.fact === fact && knowKey(fact, k.actor) === knowKey(fact, actor) && (!verified || k.verified)), gates = knowGates(c.compiled, new Set(facts.map((x) => x.f))).filter((g) => !known(g.fact, g.actor, g.verified));
       return { node: s.node, missing, gates, sql: sqlOk() };
@@ -9815,13 +10415,13 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     function keepManual(codes, why) {
       for (let f of codes) act({ kind: "fact", target: f, value: "kept", note: why });
     }
-    async function markNodeDone(uid, picks, knows, reason = "", s0 = opScope()) {
+    async function markNodeDone(uid2, picks, knows, reason = "", s0 = opScope()) {
       let p = project();
       if (!p || !scopeValid(s0)) return { done: !1, why: "已经切换了聊天、项目或数据隔离，请重新点一次" };
       let chosen = picks.filter((x) => x.status);
       if (!sqlOk()) {
         for (let x of chosen) act({ kind: "fact", target: x.f, value: isClaim(p, x.status) ? "claimed" : "confirmed", note: "手动标记完成时补记（不改表格）" });
-        return act({ kind: "done", target: uid, value: "force", note: reason }), { done: !0, table: "none" };
+        return act({ kind: "done", target: uid2, value: "force", note: reason }), { done: !0, table: "none" };
       }
       if (fold.fillBusy()) return { done: !1, why: "数据库正在填表，请稍后再试" };
       let byFact = new Map(chosen.map((x) => [x.f, { ...x, knows: [] }]));
@@ -9833,15 +10433,15 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
         if (!r.ok) return { done: !1, why: r.why };
       }
       chosen.length && acceptNow(chosen.map((x) => x.f)), keepManual(chosen.map((x) => x.f), reason ? `手动补记：${reason}` : "手动补记，已写进表格"), invalidate("clue-manual");
-      let s = compute().state.nodeStates.find((x) => x.node.uid === uid);
-      return s && s.status === "done" || act({ kind: "done", target: uid, value: "force", note: reason }), { done: !0, table: "ok" };
+      let s = compute().state.nodeStates.find((x) => x.node.uid === uid2);
+      return s && s.status === "done" || act({ kind: "done", target: uid2, value: "force", note: reason }), { done: !0, table: "ok" };
     }
-    async function clearNodeDone(uid, s0 = opScope()) {
+    async function clearNodeDone(uid2, s0 = opScope()) {
       let p = project(), c = compute();
       if (!p || !c || !scopeValid(s0)) return { done: !1, why: "已经切换了聊天、项目或数据隔离，请重新点一次" };
       if (!sqlOk()) return { done: !1, native: !0, why: "数据库不是 SQLite 存储模式，插件没法改表" };
       if (fold.fillBusy()) return { done: !1, why: "数据库正在填表，请稍后再试" };
-      let s = c.state.nodeStates.find((x) => x.node.uid === uid);
+      let s = c.state.nodeStates.find((x) => x.node.uid === uid2);
       if (!s) return { done: !1, why: "找不到这个节点" };
       let other = /* @__PURE__ */ new Set();
       for (let x of c.state.nodeStates)
@@ -9854,8 +10454,8 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       }
       for (let id of mine) overs[id] && ["confirmed", "claimed", "kept"].includes(overs[id].status) && act({ kind: "fact", target: id, value: "", note: "标为未完成：解除人工确认" });
       let cur = getProgress() || {};
-      setProgress({ ...cur, clueAccept: (cur.clueAccept || []).filter((x) => x && !codes.includes(x.f)) }, "clue-accept"), (c.prog.overrides[uid] || {}).done && act({ kind: "done", target: uid, value: "", note: "标为未完成" }), invalidate("clue-manual");
-      let after = compute().state.nodeStates.find((x) => x.node.uid === uid);
+      setProgress({ ...cur, clueAccept: (cur.clueAccept || []).filter((x) => x && !codes.includes(x.f)) }, "clue-accept"), (c.prog.overrides[uid2] || {}).done && act({ kind: "done", target: uid2, value: "", note: "标为未完成" }), invalidate("clue-manual");
+      let after = compute().state.nodeStates.find((x) => x.node.uid === uid2);
       return { done: !0, cleared: codes, stillDone: !!after && after.status === "done", why: after ? after.done.reasons.join("；") : "" };
     }
     async function confirmFact(id, status, s0 = opScope()) {
@@ -9998,10 +10598,10 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       };
     }
     function arriveState(c) {
-      let uid = c.plan ? plot.roundScene() : "", s = uid && uid !== c.state.focus.uid ? c.state.nodeStates.find((x) => x.node.uid === uid) : null, ln = s && s.node.unit.line, ls = ln && c.state.lineStates.find((x) => x.line === ln || x.line.id === (ln.id || ln));
+      let uid2 = c.plan ? plot.roundScene() : "", s = uid2 && uid2 !== c.state.focus.uid ? c.state.nodeStates.find((x) => x.node.uid === uid2) : null, ln = s && s.node.unit.line, ls = ln && c.state.lineStates.find((x) => x.line === ln || x.line.id === (ln.id || ln));
       if (!ls || ls.state !== "进行中") return { state: c.state, arrive: !1 };
-      let st10 = computeClueState2(c.compiled, c.snap.cond || c.snap, { ...c.prog, focus: uid, focusSceneAt: void 0, focusTaken: !1 }, project().clue);
-      return st10.focus.uid === uid ? (note(`本轮按剧情推进的判断给场景${uid}的材料`), { state: st10, arrive: !0 }) : { state: c.state, arrive: !1 };
+      let st10 = computeClueState2(c.compiled, c.snap.cond || c.snap, { ...c.prog, focus: uid2, focusSceneAt: void 0, focusTaken: !1 }, project().clue);
+      return st10.focus.uid === uid2 ? (note(`本轮按剧情推进的判断给场景${uid2}的材料`), { state: st10, arrive: !0 }) : { state: c.state, arrive: !1 };
     }
     function stripPlotSceneFrom(payload) {
       let list3 = payload && (payload.chat || payload.messages);
@@ -10119,18 +10719,18 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       let cell = readCell2(c.snap.tables || {}, path);
       return cell.state === "ok" ? cellText2(cell.value) : "";
     }
-    function leaveScene(uid) {
-      uid && act({ kind: "focus", target: `${AWAY_PREFIX2}${uid}`, value: !0, sceneAt: sceneNow() });
+    function leaveScene(uid2) {
+      uid2 && act({ kind: "focus", target: `${AWAY_PREFIX2}${uid2}`, value: !0, sceneAt: sceneNow() });
     }
     function setPaused(paused, target = "main") {
       act({ kind: "pause", target: target === "side" ? "side" : target === "mains" ? "mains" : "main", value: paused ? !0 : "" }), scheduleSync();
     }
-    function setFocus(uid) {
-      let c = compute(), s = c && c.state.nodeStates.find((x) => x.node.uid === uid);
-      if (uid && (!s || s.status === "locked" || s.status === "done" || s.disabled))
+    function setFocus(uid2) {
+      let c = compute(), s = c && c.state.nodeStates.find((x) => x.node.uid === uid2);
+      if (uid2 && (!s || s.status === "locked" || s.status === "done" || s.disabled))
         throw new Error("这个节点当前不可进行；需要先满足开放条件，或用「人工开放」");
       act(
-        uid ? { kind: "focus", target: uid, value: !0, sceneAt: sceneNow() } : { kind: "focus", target: c && c.prog.focus || "", value: "" }
+        uid2 ? { kind: "focus", target: uid2, value: !0, sceneAt: sceneNow() } : { kind: "focus", target: c && c.prog.focus || "", value: "" }
       );
     }
     function plotConflicts() {
@@ -10380,8 +10980,8 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
   }
   function diffClueStatus2(prev, next) {
     let changes = [];
-    for (let [uid, status] of Object.entries(next))
-      prev && prev[uid] !== void 0 && prev[uid] !== status && changes.push({ uid, from: prev[uid], to: status });
+    for (let [uid2, status] of Object.entries(next))
+      prev && prev[uid2] !== void 0 && prev[uid2] !== status && changes.push({ uid: uid2, from: prev[uid2], to: status });
     return changes;
   }
   function focusTakenOver2(clueProg, stays, chat, cellNow) {
@@ -10848,7 +11448,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
         if (!NODE_FIELDS.some((f) => f.field === key))
           for (let block of authorBlocks2(fieldText2(value))) add(`${where}·${key}·<仅作者>`, block, "author");
       for (let node of stageNodes(data)) {
-        let item = isPlainObject(node.item) ? node.item : {}, uid = nodeUid2(item), place = `${where}·${node.name}`, isFocus = !!uid && uid === focusUid;
+        let item = isPlainObject(node.item) ? node.item : {}, uid2 = nodeUid2(item), place = `${where}·${node.name}`, isFocus = !!uid2 && uid2 === focusUid;
         add(`${place}·作者备注`, item.作者备注, "author");
         for (let key of Object.keys(item))
           for (let block of authorBlocks2(fieldText2(item[key]))) add(`${place}·${key}·<仅作者>`, block, "author");
@@ -11143,7 +11743,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     function denyStart(id, key) {
       addOps([{ kind: "line", target: id, value: "deny", text: key, note: "玩家点了取消开启" }]), scheduleSync();
     }
-    function switchSide(id, key, floor, pauseId = "", uid = "") {
+    function switchSide(id, key, floor, pauseId = "", uid2 = "") {
       let c = (dirty = !0, compute()), p = project();
       if (!c || !p) return;
       let s = c.state.lineStates.find((x) => x.line.id === id), used = sideSlots(c.state.lineStates, p.clue.sideLimit || 1).used;
@@ -11161,11 +11761,11 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
         text: key || "manual",
         note: ops.length ? `从${off}切换过来` : "人工进入",
         ...Number.isInteger(floor) ? { atIndex: floor } : {}
-      }), (!key || key === "manual") && uid && ops.push({ kind: "focus", target: uid, value: !0, sceneAt: sceneNow() });
+      }), (!key || key === "manual") && uid2 && ops.push({ kind: "focus", target: uid2, value: !0, sceneAt: sceneNow() });
       let offName = ops.length > 1 && (c.state.lineStates.find((x) => x.line.id === off) || { line: { name: off } }).line.name;
       addOps(ops), scheduleSync(), offName && toast("success", `已换成「${s.line.name}」，「${offName}」先暂停。`);
     }
-    function enterLine(id, pauseId = "", uid = "") {
+    function enterLine(id, pauseId = "", uid2 = "") {
       let c = (dirty = !0, compute()), p = project();
       if (!c || !p) return;
       let s = c.state.lineStates.find((x) => x.line.id === id);
@@ -11174,7 +11774,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
       let other = s.line.kind === "main" ? mainInProgress(c.state.lineStates, id) : null;
       if (s.line.kind === "main" && c.prog.mainPaused) throw new Error("主线已全部暂停，先点「继续全部主线」");
       if (s.line.kind === "side" && c.prog.sidePaused) throw new Error("支线已全部暂停，先点「继续全部支线」");
-      let entry = uid && s.entries.includes(uid) ? uid : s.entries.length === 1 ? s.entries[0] : "";
+      let entry = uid2 && s.entries.includes(uid2) ? uid2 : s.entries.length === 1 ? s.entries[0] : "";
       if (s.line.kind === "side" && sideSlots(c.state.lineStates, p.clue.sideLimit || 1).full)
         return switchSide(id, "manual", void 0, pauseId, entry);
       addOps([
@@ -11236,9 +11836,9 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
         }
       done.length && (note(`自动补了${done.length}行：${done.slice(0, 6).join("、")}${done.length > 6 ? "……" : ""}`), invalidate("clue-rows"));
     }
-    function lineAct(id, value, uid = "", s0 = null) {
+    function lineAct(id, value, uid2 = "", s0 = null) {
       if (s0 && !scopeValid(s0)) throw new Error("已经切换了聊天、项目或推进方式，这次操作没有执行，请重新点一次");
-      if (value === "enter") return enterLine(id, "", uid);
+      if (value === "enter") return enterLine(id, "", uid2);
       if (value === "deny") {
         let c = compute(), s = c && c.state.lineStates.find((x) => x.line.id === id);
         return s && s.manual.evidence ? denyStart(id, s.manual.evidence) : act({ kind: "line", target: id, value: "" });
@@ -11546,18 +12146,18 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
       let cell = readCell(c.snap.tables || {}, path);
       return cell.state === "ok" ? cellText(cell.value) : "";
     }
-    function leaveScene(uid) {
-      uid && act({ kind: "focus", target: `${AWAY_PREFIX}${uid}`, value: !0, sceneAt: sceneNow() });
+    function leaveScene(uid2) {
+      uid2 && act({ kind: "focus", target: `${AWAY_PREFIX}${uid2}`, value: !0, sceneAt: sceneNow() });
     }
     function setPaused(paused, target = "main") {
       act({ kind: "pause", target: target === "side" ? "side" : target === "mains" ? "mains" : "main", value: paused ? !0 : "" }), scheduleSync();
     }
-    function setFocus(uid) {
-      let c = compute(), s = c && c.state.nodeStates.find((x) => x.node.uid === uid);
-      if (uid && (!s || s.status === "locked" || s.status === "done" || s.disabled))
+    function setFocus(uid2) {
+      let c = compute(), s = c && c.state.nodeStates.find((x) => x.node.uid === uid2);
+      if (uid2 && (!s || s.status === "locked" || s.status === "done" || s.disabled))
         throw new Error("这个节点当前不可进行；需要先满足开放条件，或用「人工开放」");
       act(
-        uid ? { kind: "focus", target: uid, value: !0, sceneAt: sceneNow() } : { kind: "focus", target: c && c.prog.focus || "", value: "" }
+        uid2 ? { kind: "focus", target: uid2, value: !0, sceneAt: sceneNow() } : { kind: "focus", target: c && c.prog.focus || "", value: "" }
       );
     }
     function plotConflicts() {
@@ -12756,6 +13356,17 @@ label.pi-wb-row{cursor:pointer}
 .pi-line-opts{flex-wrap:wrap;row-gap:6px}
 .pi-line-opts .pi-check{min-width:0;flex:1 1 auto}
 .pi-line-opts .pi-check span{white-space:normal;min-width:0}
+/* 大纲模式动态世界卡片 */
+.pi-ws-row{padding:8px 0;border-top:1px solid var(--pi-line)}
+.pi-ws-row:first-child{border-top:0;padding-top:2px}
+.pi-ws-row.is-done{opacity:.58}
+.pi-ws-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pi-ws-title{font-weight:600;font-size:13px;color:var(--pi-dark)}
+.pi-ws-desc{margin:4px 0 0;font-size:12.5px;color:var(--pi-txt);line-height:1.5}
+.pi-ws-next{margin:3px 0 0;font-size:12px;color:var(--pi-txt2)}
+.pi-ws-mask{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--pi-r-in);background:var(--pi-surf);font-size:12.5px;color:var(--pi-txt2)}
+.pi-ws-foot{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--pi-line);flex-wrap:wrap}
+.pi-pace-wrap{display:flex;flex-wrap:wrap;gap:6px 12px;flex:1}
 `, ICONS = {
         noticeCompass: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
         noticeCheck: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
@@ -12953,17 +13564,23 @@ label.pi-wb-row{cursor:pointer}
     return items.map((item) => `- ${item.id}：${item.text}`).join(`
 `);
   }
-  function buildCheckMessages(unit, index, floors, threads = null, personas2 = null, facts = null) {
-    let extra = threadRules(threads), pItems = Array.isArray(personas2) ? personas2 : [], fItems = Array.isArray(facts) ? facts : [], format = '{"done":["节点名"],"stageDone":true或false,"offTrack":true或false,"offReason":"偏离说明，没有就留空","reason":"一句话"}', system = [
+  function buildCheckMessages(unit, index, floors, threads = null, personas2 = null, facts = null, worldSim = null) {
+    let extra = threadRules(threads), pItems = Array.isArray(personas2) ? personas2 : [], fItems = Array.isArray(facts) ? facts : [], wsLines = worldSim ? worldSimCheckIndexLines(worldSim) : [], format = '{"done":["节点名"],"stageDone":true或false,"offTrack":true或false,"offReason":"偏离说明，没有就留空","reason":"一句话"}', extraKeys = [
+      ...extra ? extra.keys : [],
+      ...pItems.length ? [PERSONA_KEY] : [],
+      ...fItems.length ? [FACT_KEY] : [],
+      ...worldSim ? WORLD_SIM_KEYS : []
+    ], system = [
       "你是剧情进度核对员。根据最近的正文，对照剧情索引判断进度。",
       "只认正文里已经写出的事件，计划、预告、角色设想不算发生。",
       "若剧情走了某个节点的「偏转」分支，在 reason 里写明是哪个节点、怎么偏的。",
       "另外判断剧情是否严重偏离大纲：正文的走向已经和【当前】【下一段】冲突，照原计划写下去会接不上（例如关键人物已死、关键事件已不可能发生、地点或立场彻底改变）。普通的细节出入、走了偏转分支都不算严重偏离。",
-      `只输出一个 JSON 对象，不加说明：${extra || pItems.length || fItems.length ? `${format.slice(0, -1)}${[...extra ? extra.keys : [], ...pItems.length ? [PERSONA_KEY] : [], ...fItems.length ? [FACT_KEY] : []].map((key) => `,${key}`).join("")}}` : format}`,
+      `只输出一个 JSON 对象，不加说明：${extraKeys.length ? `${format.slice(0, -1)}${extraKeys.map((key) => `,${key}`).join("")}}` : format}`,
       `done 只填${extra && extra.hooks ? "【当前】或【支线钩子】" : "【当前】"}里出现过的节点名，原样照抄；stageDone 表示当前段所有主线节点都已发生、剧情已进入下一段。`,
       ...extra ? extra.rules : [],
       ...pItems.length ? [PERSONA_RULE] : [],
-      ...fItems.length ? [FACT_RULE] : []
+      ...fItems.length ? [FACT_RULE] : [],
+      ...worldSim ? [WORLD_SIM_RULE] : []
     ].join(`
 `), readTo = extra ? extra.readTo : 0, user2 = [
       `【剧情索引】
@@ -12972,6 +13589,8 @@ ${index}`,
 ${personaLines(pItems)}`] : [],
       ...fItems.length ? ["", `【待确认的事】
 ${factLines(fItems)}`] : [],
+      ...wsLines.length ? ["", wsLines.join(`
+`)] : [],
       "",
       "【最近正文】",
       ...floors.map((floor) => `【第 ${floor.index} 楼${readTo > 0 && floor.index < readTo ? "·已读" : ""}】
@@ -13029,8 +13648,28 @@ ${floor.text}`)
       hooks: names(value.hooks),
       newThread: parseThread(value.newThread),
       ...Array.isArray(value.personas) ? { personas: parsePersonaMoves(value.personas) } : {},
-      ...Array.isArray(value.facts) ? { facts: parseFactHits(value.facts) } : {}
+      ...Array.isArray(value.facts) ? { facts: parseFactHits(value.facts) } : {},
+      ...value.worldClock && typeof value.worldClock == "object" ? { worldClock: parseWorldClock(value.worldClock) } : {},
+      ...Array.isArray(value.worldDone) ? { worldDone: names(value.worldDone) } : {},
+      ...Array.isArray(value.worldRipples) ? { worldRipples: parseWorldRipples(value.worldRipples, flag2) } : {},
+      ...Array.isArray(value.worldSeeds) ? { worldSeeds: names(value.worldSeeds).slice(0, 4) } : {}
     };
+  }
+  function parseWorldClock(raw) {
+    return {
+      day: String(raw.day ?? raw.日期 ?? "").trim().slice(0, 32),
+      time: String(raw.time ?? raw.时间 ?? "").trim().slice(0, 32),
+      place: String(raw.place ?? raw.地点 ?? "").trim().slice(0, 48)
+    };
+  }
+  function parseWorldRipples(raw, flag2) {
+    return (Array.isArray(raw) ? raw : []).filter((item) => item && typeof item == "object").map((item) => ({
+      id: String(item.id ?? item.编号 ?? "").trim(),
+      stage: String(item.stage ?? item.阶段 ?? "").trim(),
+      desc: String(item.desc ?? item.现状 ?? "").trim(),
+      ...item.playerKnows !== void 0 || item.主角知情 !== void 0 ? { playerKnows: flag2(item.playerKnows ?? item.主角知情) } : {},
+      outcome: String(item.outcome ?? item.结果 ?? "").trim()
+    })).filter((item) => item.id);
   }
   function parseClocks(raw, flag2) {
     return (Array.isArray(raw) ? raw : raw && typeof raw == "object" ? Object.entries(raw).map(([name, item]) => item && typeof item == "object" ? { name, ...item } : { name, tick: item }) : []).filter((item) => item && typeof item == "object").map((item) => {
@@ -13080,11 +13719,17 @@ ${floor.text}`)].join(`
       { role: "user", content: user2 }
     ];
   }
-  var PERSONA_KEY, PERSONA_RULE, FACT_KEY, FACT_RULE, EMPTY_NAMES, isEmptyName, CLOCK_TICK_MAX, names, init_check = __esm({
+  var PERSONA_KEY, PERSONA_RULE, FACT_KEY, FACT_RULE, WORLD_SIM_KEYS, WORLD_SIM_RULE, EMPTY_NAMES, isEmptyName, CLOCK_TICK_MAX, names, init_check = __esm({
     "src/core/check.js"() {
+      init_world_sim();
       PERSONA_KEY = '"personas":[{"line":"线名","to":"下一阶段名","floor":依据所在楼号,"reason":"一句话依据"}]', PERSONA_RULE = "personas 对照【人设阶段】：只填正文里已经写出、满足该线「进入条件」的线；to 只能填该线的下一阶段名，不能跳段、不能退回；floor 填依据所在的楼号，reason 写一句依据。没有满足的就填空数组。";
       FACT_KEY = '"facts":[{"id":"编号","floor":写出这件事的楼号}]', FACT_RULE = "facts 对照【待确认的事】：只有正文已经明确写出这件事发生了才填，id 原样照抄，floor 填写出它的楼号。只是提到、计划、猜测、角色以为的都不算。没有就填空数组。";
-      EMPTY_NAMES = /^(?:无|没有|暂无|空|none|null|nil|n\/a|na|undefined|-|—|无新线|没有新线|没有新的线)$/i, isEmptyName = (name) => EMPTY_NAMES.test(
+      WORLD_SIM_KEYS = [
+        '"worldClock":{"day":"日期或第几天，未提留空","time":"时刻或时段，未提留空","place":"主角当前地点，未提留空"}',
+        '"worldDone":["已演出的日程或插曲编号，如S1、I1"]',
+        '"worldRipples":[{"id":"R1","stage":"起线/发酵/挑明/了结/淡出","desc":"已落地的新现状","playerKnows":false,"outcome":"若已了结写一句结果"}]',
+        '"worldSeeds":["这几楼主角或角色做出的、可能影响他人安排或引发旁人议论的新苗头（一句话，最多2条，没有留空数组）"]'
+      ], WORLD_SIM_RULE = "worldClock/worldDone/worldRipples/worldSeeds 对照【动态世界·待核对】：worldDone 只填最近正文里已经明确演出或发生过的日程/插曲编号（如 S1、I1）；worldRipples 只填正文里有明确新进展或已解决的暗流（没有变化就填空数组，不要凭空推进）；worldSeeds 只记录这几楼里真正值得后续发酵的新行为或新约会（日常寒暄不记，最多 2 条）。", EMPTY_NAMES = /^(?:无|没有|暂无|空|none|null|nil|n\/a|na|undefined|-|—|无新线|没有新线|没有新的线)$/i, isEmptyName = (name) => EMPTY_NAMES.test(
         String(name).trim().replace(/[。．.！!？?；;，,、\s]+$/, "").trim()
       );
       CLOCK_TICK_MAX = 2, names = (list3) => Array.isArray(list3) ? list3.map((item) => String(item ?? "").trim()).filter(Boolean) : [];
@@ -13196,14 +13841,14 @@ ${rules}`
     }
     let list3 = (x) => Array.isArray(x) ? x.filter((i) => i && typeof i == "object") : [];
     return {
-      facts: list3(v.facts).map((x) => ({ id: str2(x.id), pass: flag(x.pass), quote: str2(x.quote), why: str2(x.why) })),
-      conds: list3(v.conds).map((x) => ({ text: str2(x.text), pass: flag(x.pass), quote: str2(x.quote), why: str2(x.why) })),
-      seeds: list3(v.seeds).map((x) => ({ id: str2(x.id), pass: flag(x.pass), quote: str2(x.quote) })),
-      scene: str2(v.scene),
+      facts: list3(v.facts).map((x) => ({ id: str3(x.id), pass: flag(x.pass), quote: str3(x.quote), why: str3(x.why) })),
+      conds: list3(v.conds).map((x) => ({ text: str3(x.text), pass: flag(x.pass), quote: str3(x.quote), why: str3(x.why) })),
+      seeds: list3(v.seeds).map((x) => ({ id: str3(x.id), pass: flag(x.pass), quote: str3(x.quote) })),
+      scene: str3(v.scene),
       offTrack: flag(v.offTrack),
       offKind: offKindOf(v.offKind),
-      offReason: str2(v.offReason),
-      pullBack: str2(v.pullBack)
+      offReason: str3(v.offReason),
+      pullBack: str3(v.pullBack)
     };
   }
   function quoteIn(quote2, hay) {
@@ -13356,7 +14001,7 @@ ${rules}`
     let got2 = entry.facts.filter((x) => x.ok).length;
     return entry.recheck != null ? `重新核实第${entry.recheck}–${entry.floor}楼 · 拿到${got2}条线索 · ${entry.conds.filter((x) => x.ok).length}个条件成立` : `拿到${got2}条线索 · ${entry.scene ? `场景${entry.scene}` : "场景没变"} · ${entry.off ? "偏离了模组" : "未偏离"}`;
   }
-  var KP_LOG_MAX, KP_NOTE, QUOTE_MIN, KP_OFF_KINDS, KP_OFF_GENERIC, kpOffText, kpAutoOn, flag, str2, offKindOf, RECHECK_FLOORS, RECHECK_MAX, AUTO_VERIFY_STEPS, RECHECK_FACT_MAX, init_trpg_kp_check = __esm({
+  var KP_LOG_MAX, KP_NOTE, QUOTE_MIN, KP_OFF_KINDS, KP_OFF_GENERIC, kpOffText, kpAutoOn, flag, str3, offKindOf, RECHECK_FLOORS, RECHECK_MAX, AUTO_VERIFY_STEPS, RECHECK_FACT_MAX, init_trpg_kp_check = __esm({
     "src/trpg/trpg-kp-check.js"() {
       init_check();
       init_trpg();
@@ -13371,7 +14016,7 @@ ${rules}`
         skip: "正文跳过了本该进行的内容",
         reveal: "正文提前说破了后面才该揭晓的内容"
       }, KP_OFF_GENERIC = "正文走向和当前阶段的内容对不上", kpOffText = (kind) => KP_OFF_KINDS[kind] || KP_OFF_GENERIC, kpAutoOn = (settings) => !settings || settings.trpgAutoCheck !== !1;
-      flag = (v) => v === !0 || v === "true", str2 = (v) => String(v ?? "").trim(), offKindOf = (v) => Object.hasOwn(KP_OFF_KINDS, str2(v)) ? str2(v) : "";
+      flag = (v) => v === !0 || v === "true", str3 = (v) => String(v ?? "").trim(), offKindOf = (v) => Object.hasOwn(KP_OFF_KINDS, str3(v)) ? str3(v) : "";
       RECHECK_FLOORS = [10, 20, 30], RECHECK_MAX = 60, AUTO_VERIFY_STEPS = [5, 10, 20], RECHECK_FACT_MAX = 40;
     }
   });
@@ -13391,11 +14036,11 @@ ${rules}`
     }
     return n;
   }
-  function nodeOpenFloor(prog, uid, messages) {
+  function nodeOpenFloor(prog, uid2, messages) {
     let at = -1;
     for (let x of prog && Array.isArray(prog.clueCandidates) ? prog.clueCandidates : []) {
       let m = (messages || [])[x.i];
-      !uid || !m || m.is_user || !(x.scenes || []).some((s) => s.uid === uid && s.focus) || (at < 0 || x.i < at) && (at = x.i);
+      !uid2 || !m || m.is_user || !(x.scenes || []).some((s) => s.uid === uid2 && s.focus) || (at < 0 || x.i < at) && (at = x.i);
     }
     return at;
   }
@@ -15510,10 +16155,10 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     if (!to || to === from) throw new Error("目标世界书不能和当前世界书相同");
     let source = await queued(from, () => loadBook(from)), exists = allBookNames().includes(to), copied = 0;
     await queued(to, async () => {
-      let data = exists ? clone2(await loadBook(to)) : { entries: {} }, uid = Object.values(data.entries).reduce((max, entry) => Math.max(max, Number(entry.uid) || 0), -1);
+      let data = exists ? clone2(await loadBook(to)) : { entries: {} }, uid2 = Object.values(data.entries).reduce((max, entry) => Math.max(max, Number(entry.uid) || 0), -1);
       for (let key of keys) {
         let entry = source.entries[key];
-        entry && (uid += 1, data.entries[uid] = { ...clone2(entry), uid, displayIndex: uid }, copied += 1);
+        entry && (uid2 += 1, data.entries[uid2] = { ...clone2(entry), uid: uid2, displayIndex: uid2 }, copied += 1);
       }
       await saveBook(to, data);
     });
@@ -15543,8 +16188,8 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     return queued(name, async () => {
       let data = clone2(await loadBook(name)), list3 = sources.length ? sources.map((key) => data.entries[key]).filter(Boolean) : [BLANK_ENTRY], keys = [];
       for (let entry of list3) {
-        let uid = nextUid(data);
-        data.entries[uid] = { ...clone2(entry), uid, displayIndex: uid, ...sources.length ? { comment: `${entry.comment || ""}（副本）` } : {} }, keys.push(String(uid));
+        let uid2 = nextUid(data);
+        data.entries[uid2] = { ...clone2(entry), uid: uid2, displayIndex: uid2, ...sources.length ? { comment: `${entry.comment || ""}（副本）` } : {} }, keys.push(String(uid2));
       }
       return await saveBook(name, data), keys;
     });
@@ -15736,8 +16381,8 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
         });
       }
     }
-    function openCard(uid) {
-      target = uid, collapsed.delete(uid), collapsed.delete(`end:${uid}`), update3(), mount() && box.firstElementChild ? box.scrollIntoView?.({ block: "nearest" }) : toast("info", "回复生成完后，卡片会出现在输入框上方");
+    function openCard(uid2) {
+      target = uid2, collapsed.delete(uid2), collapsed.delete(`end:${uid2}`), update3(), mount() && box.firstElementChild ? box.scrollIntoView?.({ block: "nearest" }) : toast("info", "回复生成完后，卡片会出现在输入框上方");
     }
     function destroy() {
       doc.removeEventListener("click", onClick, !0), box && box.remove(), box = null;
@@ -15767,9 +16412,9 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
   async function endingPreview(view) {
     let comp = compileClue2(view.project().outline.volumes), ends = comp.nodes.filter((n) => n.ending), node = ends[0];
     if (!node) return toast("info", "大纲里没有带「收尾」的节点");
-    let inp = endingInputs(node, conditionRefs2), byUid = new Map(comp.nodes.map((n) => [n.uid, n])), tierSel = (uid) => `<select class="pi-inp" data-pv-tier="${esc(uid)}"><option value="">（不掷骰）</option>${TIERS.map((t) => `<option>${t}</option>`).join("")}</select>`, choiceRow = (uid) => {
-      let n = byUid.get(uid);
-      return n && n.choice ? `<div class="pi-row"><span>${esc(n.name)}</span><select class="pi-inp" data-pv-choice="${esc(uid)}"><option value="">还没做</option>${n.choice.options.map((o) => `<option value="${esc(o.id)}">${esc(o.action)}</option>`).join("")}<option value="${CUSTOM2}">自己的办法</option></select>${tierSel(uid)}</div>` : "";
+    let inp = endingInputs(node, conditionRefs2), byUid = new Map(comp.nodes.map((n) => [n.uid, n])), tierSel = (uid2) => `<select class="pi-inp" data-pv-tier="${esc(uid2)}"><option value="">（不掷骰）</option>${TIERS.map((t) => `<option>${t}</option>`).join("")}</select>`, choiceRow = (uid2) => {
+      let n = byUid.get(uid2);
+      return n && n.choice ? `<div class="pi-row"><span>${esc(n.name)}</span><select class="pi-inp" data-pv-choice="${esc(uid2)}"><option value="">还没做</option>${n.choice.options.map((o) => `<option value="${esc(o.id)}">${esc(o.action)}</option>`).join("")}<option value="${CUSTOM2}">自己的办法</option></select>${tierSel(uid2)}</div>` : "";
     }, html = `<p class="pi-hint">勾选假设的情况，下面实时显示会落到哪个结局。只在这里算，不写进聊天和表格。</p>
         ${inp.choices.map(choiceRow).join("")}
         ${inp.facts.length ? `<p class="pi-hint">拿到的线索：</p>${inp.facts.map((f) => `<label class="pi-check"><input type="checkbox" data-pv-fact="${esc(f)}"><span>${esc(f)}</span></label>`).join("")}` : ""}
@@ -18106,8 +18751,8 @@ ${mainLines}`,
     }
     return out;
   }
-  async function markDoneDialog(view, uid) {
-    let clue = view.runtime.clue, s0 = clue.opScope(), info = clue.nodeFillIn(uid);
+  async function markDoneDialog(view, uid2) {
+    let clue = view.runtime.clue, s0 = clue.opScope(), info = clue.nodeFillIn(uid2);
     if (!info) return;
     let fb = (view.project().clue.bindings.facts || [])[0] || {}, yes = cellText2(Array.isArray(fb.已核实值) ? fb.已核实值[0] : fb.已核实值) || "已核实", claim = cellText2(Array.isArray(fb.说法值) ? fb.说法值[0] : fb.说法值) || "存疑", name = (x) => x.label || factName(x.f) || "一条线索", rows2 = info.missing.map(
       (x, i) => `<div class="pi-fi-row"><b>${esc(name(x))}</b><div class="pi-row">${[
@@ -18132,7 +18777,7 @@ ${mainLines}`,
       ]
     });
     if (!picked) return;
-    let r = await clue.markNodeDone(uid, picked.picks, picked.knows, picked.note, s0);
+    let r = await clue.markNodeDone(uid2, picked.picks, picked.knows, picked.note, s0);
     view.renderBody(), r.done ? toast("success", r.table === "ok" ? "已标记完成，表格已同步。" : "已标记完成（只改插件判断，表格没改）。") : toast("warning", `没有标记：${r.why}`);
   }
   async function fillBeforeDialog(view, id) {
@@ -18174,12 +18819,12 @@ ${mainLines}`,
     let k = await clue.settleWithdrawn(id, !0, s0);
     view.renderBody(), k && k.done ? toast("success", "已补记前面的节点，并保留了这次登记。") : toast("warning", `前面的节点已补记，这次登记没有恢复：${k && k.why || "原因未知"}`);
   }
-  async function clearDone(view, uid) {
-    let clue = view.runtime.clue, r = await clue.clearNodeDone(uid);
+  async function clearDone(view, uid2) {
+    let clue = view.runtime.clue, r = await clue.clearNodeDone(uid2);
     if (r.done && !r.stillDone) return view.renderBody(), toast("success", r.cleared.length ? "已标为未完成，这一步的登记已清掉，之后重新按表格判断。" : "已标为未完成。");
     let why = r.native ? "数据库不是 SQLite 存储模式，插件没法清掉表里的登记。" : r.stillDone ? `这一步的完成条件不只看线索（${r.why}），清掉登记后仍算完成。` : r.why;
     if (!r.done && !r.native) return toast("warning", `没有改：${why}`);
-    await confirmDialog({ title: "一直按未完成？", body: `${why}可以改成一直按未完成（忽略表格），以后在菜单里点「完成状态改回按表格判断」恢复。`, okLabel: "一直按未完成" }) && clue.act({ kind: "done", target: uid, value: "undo", note: "一直按未完成" }), view.renderBody();
+    await confirmDialog({ title: "一直按未完成？", body: `${why}可以改成一直按未完成（忽略表格），以后在菜单里点「完成状态改回按表格判断」恢复。`, okLabel: "一直按未完成" }) && clue.act({ kind: "done", target: uid2, value: "undo", note: "一直按未完成" }), view.renderBody();
   }
   async function factDialog(view, s) {
     let refs = nodeFactRefs2(s.node), id = await promptDialog({
@@ -18589,16 +19234,16 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
             }))
               return;
           }
-          let uid = "", c = target.dataset.value === "enter" ? view.runtime.clue.compute() : null, s = c && c.state.lineStates.find((x) => x.line.id === target.dataset.id);
+          let uid2 = "", c = target.dataset.value === "enter" ? view.runtime.clue.compute() : null, s = c && c.state.lineStates.find((x) => x.line.id === target.dataset.id);
           if (s && s.entries.length > 1) {
             let name = (u) => {
               let n = c.state.nodeStates.find((x) => x.node.uid === u);
               return n ? `${n.node.name}${clueText2(isPlainObject(n.node.item) ? n.node.item.入口 : "") ? `：${clueText2(n.node.item.入口)}` : ""}` : u;
             };
-            if (uid = await menuDialog({ title: "选择进入的事件", items: s.entries.map((u) => ({ value: u, label: name(u) })) }), !uid)
+            if (uid2 = await menuDialog({ title: "选择进入的事件", items: s.entries.map((u) => ({ value: u, label: name(u) })) }), !uid2)
               return;
           }
-          view.runtime.clue.lineAct(target.dataset.id, target.dataset.value, uid, s0), view.renderBody();
+          view.runtime.clue.lineAct(target.dataset.id, target.dataset.value, uid2, s0), view.renderBody();
         },
         "clue-pause"(view, target) {
           let on = !!target.dataset.value;
@@ -19045,11 +19690,11 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
           view.runtime.clue.leaveScene(target.dataset.uid), toast("info", "已记录主角离开这件事：不再注入这件事的场景，仅提供入口。"), view.renderBody();
         },
         async "clue-node-menu"(view, target) {
-          let clue = view.runtime.clue, c = clue.compute(), uid = target.dataset.uid, s = c && c.state.nodeStates.find((x) => x.node.uid === uid);
+          let clue = view.runtime.clue, c = clue.compute(), uid2 = target.dataset.uid, s = c && c.state.nodeStates.find((x) => x.node.uid === uid2);
           if (!s) return;
-          let over = c.prog.overrides[uid] || {}, items = [
-            ...s.status === "available" && c.state.focus.uid !== uid ? [{ label: "设为本轮场景", value: "focus" }] : [],
-            ...c.state.focus.uid === uid ? [{ label: "主角已离开（仅提供入口）", value: "leave" }] : [],
+          let over = c.prog.overrides[uid2] || {}, items = [
+            ...s.status === "available" && c.state.focus.uid !== uid2 ? [{ label: "设为本轮场景", value: "focus" }] : [],
+            ...c.state.focus.uid === uid2 ? [{ label: "主角已离开（仅提供入口）", value: "leave" }] : [],
             ...s.status === "locked" && !s.manualOpen ? [{ label: "手动开放（不计为获得线索）", value: "open:force" }] : [],
             ...over.open ? [{ label: over.open === "force" ? "取消手动开放" : "取消停用", value: "open:" }] : [{ label: "暂时停用这个节点", value: "open:block" }],
             ...s.status !== "done" ? [{ label: "手动标记完成", value: "done:fill" }] : over.done !== "force" ? [
@@ -19061,13 +19706,13 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
             { label: "手动确认或作废一条线索…", value: "fact" }
           ], pick = await menuDialog({ title: s.node.name, items });
           if (!pick) return;
-          if (pick === "focus") return clue.setFocus(uid), view.renderBody();
-          if (pick === "leave") return clue.leaveScene(uid), view.renderBody();
+          if (pick === "focus") return clue.setFocus(uid2), view.renderBody();
+          if (pick === "leave") return clue.leaveScene(uid2), view.renderBody();
           if (pick === "fact") return factDialog(view, s);
-          if (pick === "done:fill") return markDoneDialog(view, uid);
-          if (pick === "done:clear") return clearDone(view, uid);
+          if (pick === "done:fill") return markDoneDialog(view, uid2);
+          if (pick === "done:clear") return clearDone(view, uid2);
           let [kind, value] = pick.split(":"), note = kind === "open" && value === "force" ? await promptDialog({ title: "记录原因（可空）", label: "原因" }) : "";
-          note !== null && (clue.act({ kind, target: uid, value: value === "true" ? !0 : value, note }), view.renderBody());
+          note !== null && (clue.act({ kind, target: uid2, value: value === "true" ? !0 : value, note }), view.renderBody());
         }
       };
       LINE_BADGE = { 未触发: "", 可开启: "is-warn", 进行中: "is-ok", 暂停: "is-warn", 完成: "is-ok", 放弃: "" };
@@ -19549,8 +20194,8 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     return Object.keys(out).length ? out : void 0;
   }
   function applyImportFix(volumes, q) {
-    let stage = (id) => volumes.flatMap((v) => v.stages).find((s) => s.id === id), locate = (uid) => {
-      for (let v of volumes) for (let s of v.stages) for (let n of stageNodes(s.data)) if (isPlainObject(n.item) && nodeUid2(n.item) === uid) return n.item;
+    let stage = (id) => volumes.flatMap((v) => v.stages).find((s) => s.id === id), locate = (uid2) => {
+      for (let v of volumes) for (let s of v.stages) for (let n of stageNodes(s.data)) if (isPlainObject(n.item) && nodeUid2(n.item) === uid2) return n.item;
       return null;
     }, each = (st10, fn) => {
       if (!(!st10 || !isPlainObject(st10.data))) {
@@ -19560,8 +20205,8 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     };
     switch (q.op) {
       case "fallback":
-        for (let { uid, field: field3 } of q.nodes || []) {
-          let it = locate(uid);
+        for (let { uid: uid2, field: field3 } of q.nodes || []) {
+          let it = locate(uid2);
           it && it[field3] != null && (it[field3] = withFallback(it[field3], q.items));
         }
         for (let id of q.ends || []) {
@@ -19570,14 +20215,14 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
         }
         break;
       case "optional":
-        for (let uid of q.nodes || []) {
-          let it = locate(uid);
+        for (let uid2 of q.nodes || []) {
+          let it = locate(uid2);
           it && (it.必需 = !1);
         }
         break;
       case "gate": {
         let st10 = stage(q.stage);
-        st10 && st10.data && (st10.data.进入条件 = withAll(st10.data.进入条件, q.nodes.map((uid) => ({ 节点: uid }))));
+        st10 && st10.data && (st10.data.进入条件 = withAll(st10.data.进入条件, q.nodes.map((uid2) => ({ 节点: uid2 }))));
         break;
       }
       case "rename":
@@ -22072,16 +22717,16 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
             }))
               return;
           }
-          let uid = "", c = target.dataset.value === "enter" ? view.runtime.clue.compute() : null, s = c && c.state.lineStates.find((x) => x.line.id === target.dataset.id);
+          let uid2 = "", c = target.dataset.value === "enter" ? view.runtime.clue.compute() : null, s = c && c.state.lineStates.find((x) => x.line.id === target.dataset.id);
           if (s && s.entries.length > 1) {
             let name = (u) => {
               let n = c.state.nodeStates.find((x) => x.node.uid === u);
               return n ? `${n.node.name}${clueText(isPlainObject(n.node.item) ? n.node.item.入口 : "") ? `：${clueText(n.node.item.入口)}` : ""}` : u;
             };
-            if (uid = await menuDialog({ title: "走进的是哪一件事", items: s.entries.map((u) => ({ value: u, label: name(u) })) }), !uid)
+            if (uid2 = await menuDialog({ title: "走进的是哪一件事", items: s.entries.map((u) => ({ value: u, label: name(u) })) }), !uid2)
               return;
           }
-          view.runtime.clue.lineAct(target.dataset.id, target.dataset.value, uid, s0), view.renderBody();
+          view.runtime.clue.lineAct(target.dataset.id, target.dataset.value, uid2, s0), view.renderBody();
         },
         "clue-pause"(view, target) {
           let on = !!target.dataset.value;
@@ -22474,11 +23119,11 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
           note !== null && (clue.act({ kind: "stage", target: id, value: pick, note }), view.renderBody());
         },
         async "clue-node-menu"(view, target) {
-          let clue = view.runtime.clue, c = clue.compute(), uid = target.dataset.uid, s = c && c.state.nodeStates.find((x) => x.node.uid === uid);
+          let clue = view.runtime.clue, c = clue.compute(), uid2 = target.dataset.uid, s = c && c.state.nodeStates.find((x) => x.node.uid === uid2);
           if (!s) return;
-          let over = c.prog.overrides[uid] || {}, items = [
-            ...s.status === "available" && c.state.focus.uid !== uid ? [{ label: "设为本轮场景", value: "focus" }] : [],
-            ...c.state.focus.uid === uid ? [{ label: "主角已离开（只给入口）", value: "leave" }] : [],
+          let over = c.prog.overrides[uid2] || {}, items = [
+            ...s.status === "available" && c.state.focus.uid !== uid2 ? [{ label: "设为本轮场景", value: "focus" }] : [],
+            ...c.state.focus.uid === uid2 ? [{ label: "主角已离开（只给入口）", value: "leave" }] : [],
             ...s.status === "locked" && !s.manualOpen ? [{ label: "手动开放（不算拿到线索）", value: "open:force" }] : [],
             ...over.open ? [{ label: over.open === "force" ? "取消手动开放" : "取消停用", value: "open:" }] : [{ label: "暂时停用这个节点", value: "open:block" }],
             ...s.status !== "done" ? [{ label: "手动标记完成", value: "done:force" }] : over.done !== "force" ? [{ label: "算作没完成（不管表格）", value: "done:undo" }] : [],
@@ -22487,11 +23132,11 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
             { label: "手动确认或作废一条线索…", value: "fact" }
           ], pick = await menuDialog({ title: s.node.name, items });
           if (!pick) return;
-          if (pick === "focus") return clue.setFocus(uid), view.renderBody();
-          if (pick === "leave") return clue.leaveScene(uid), view.renderBody();
+          if (pick === "focus") return clue.setFocus(uid2), view.renderBody();
+          if (pick === "leave") return clue.leaveScene(uid2), view.renderBody();
           if (pick === "fact") return factDialog2(view, s);
           let [kind, value] = pick.split(":"), note = kind === "open" && value === "force" || kind === "done" && value === "force" ? await promptDialog({ title: "记录原因（可空）", label: "为什么手动处理" }) : "";
-          note !== null && (clue.act({ kind, target: uid, value: value === "true" ? !0 : value, note }), view.renderBody());
+          note !== null && (clue.act({ kind, target: uid2, value: value === "true" ? !0 : value, note }), view.renderBody());
         }
       };
       LINE_BADGE2 = { 未触发: "", 可开启: "is-warn", 进行中: "is-ok", 暂停: "is-warn", 完成: "is-ok", 放弃: "" };
@@ -26964,7 +27609,7 @@ ${r2.yaml}`,
     view.data.updateProject(view.projectId, (p) => p.trpg ? { ...p, trpg: { ...p.trpg, ...fn(p.trpg) } } : p);
   }
   function listHtml(project) {
-    let nodes = clueNodes2(project.outline.volumes).filter((n) => n.uid), name = (uid) => (nodes.find((n) => n.uid === uid) || {}).name || "", opt = (cur) => `<option value="">未指定场景</option>${nodes.map((n) => `<option value="${esc(n.uid)}"${n.uid === cur ? " selected" : ""}>${esc(n.name)}</option>`).join("")}`, row3 = (s) => `<div class="pi-sl-row" data-sl="${esc(s.id)}"><label class="pi-check"><input type="checkbox" data-sl-on${s.off ? "" : " checked"}><span>${esc(s.who ? `${s.who}：` : "")}${esc(s.kind === "seed" || s.kind === "taboo" ? `${s.hint}（原文：${s.text}）` : s.text)}</span></label>
+    let nodes = clueNodes2(project.outline.volumes).filter((n) => n.uid), name = (uid2) => (nodes.find((n) => n.uid === uid2) || {}).name || "", opt = (cur) => `<option value="">未指定场景</option>${nodes.map((n) => `<option value="${esc(n.uid)}"${n.uid === cur ? " selected" : ""}>${esc(n.name)}</option>`).join("")}`, row3 = (s) => `<div class="pi-sl-row" data-sl="${esc(s.id)}"><label class="pi-check"><input type="checkbox" data-sl-on${s.off ? "" : " checked"}><span>${esc(s.who ? `${s.who}：` : "")}${esc(s.kind === "seed" || s.kind === "taboo" ? `${s.hint}（原文：${s.text}）` : s.text)}</span></label>
             <select class="pi-inp" data-sl-node>${opt(s.node)}</select></div>`;
     return Object.entries(SLICE_KINDS).map(([kind, label]) => {
       let list3 = slicesOf(project).filter((s) => s.kind === kind);
@@ -27014,7 +27659,7 @@ ${r2.yaml}`,
     pg.close();
     let changes = alignChanges(list3, items, nodes);
     if (!changes.length) return say(`已核对${list3.length}条切片，所属场景都对得上。`);
-    let nameOf = (uid) => (nodes.find((n) => n.uid === uid) || {}).name || "未指定场景", byId = new Map(list3.map((s) => [s.id, s])), got2 = await openDialog({
+    let nameOf = (uid2) => (nodes.find((n) => n.uid === uid2) || {}).name || "未指定场景", byId = new Map(list3.map((s) => [s.id, s])), got2 = await openDialog({
       title: `核对结果：${changes.length}条建议调整`,
       html: `<p class="pi-hint">已核对${list3.length}条，下面这些 AI 认为所属场景不对。勾选的会改，不勾的保持不变。</p>${changes.map((c) => {
         let s = byId.get(c.id);
@@ -27026,7 +27671,7 @@ ${r2.yaml}`,
       ]
     });
     if (!got2 || !got2.length) return;
-    let pick = new Map(changes.filter((c) => got2.includes(c.id)).map((c) => [c.id, c.to])), stageOf = (uid) => (clueNodes2(project.outline.volumes).find((n) => n.uid === uid) || { unit: { id: "" } }).unit.id;
+    let pick = new Map(changes.filter((c) => got2.includes(c.id)).map((c) => [c.id, c.to])), stageOf = (uid2) => (clueNodes2(project.outline.volumes).find((n) => n.uid === uid2) || { unit: { id: "" } }).unit.id;
     save3(view, (t) => ({ slices: (t.slices || []).map((s) => pick.has(s.id) ? { ...s, node: pick.get(s.id), stage: pick.get(s.id) ? stageOf(pick.get(s.id)) : "" } : s) })), say(`已调整${pick.size}条的所属场景。`), view.renderBody();
   }
   function progressDialog(title2) {
@@ -29058,8 +29703,8 @@ ${yaml}
     for (let l of lines3)
       for (let u of l.units)
         for (let n of stageNodes(u.stage.data)) isPlainObject(n.item) && n.item.id && byUid.set(String(n.item.id), { u, n });
-    return (uid) => {
-      let hit = byUid.get(String(uid));
+    return (uid2) => {
+      let hit = byUid.get(String(uid2));
       return hit ? new Set(offNodes(progress, hit.u, links)).has(hit.n.id) : void 0;
     };
   }
@@ -29893,6 +30538,7 @@ ${mod.lore}`, kpRulesBlock(settingText)].filter(Boolean);
   }
 
   // src/app/runtime.js
+  init_world_sim();
   init_inject();
   init_check();
   init_personas();
@@ -30056,7 +30702,7 @@ ${horrorGuide}` : "",
   function createRuntime({ data, notice, emit, askReason = async () => "" }) {
     let view = hostWindow();
     setIgsView(view);
-    let progress = null, progressFor = "", alignedFrom = null, alignedOutline = null, alignedPersonas = null, checking = !1, fallbackTimer = 0, generating = !1, genType = "", chatStartFloors = 0, pendingCheck = !1, pendingTimer = 0, opening = !1, openGen = 0, openPromise = Promise.resolve(null), pendingTrigger = null, lastRead = null, listeners = [], stats = {}, logs = [];
+    let progress = null, progressFor = "", alignedFrom = null, alignedOutline = null, alignedPersonas = null, checking = !1, simulating = !1, fallbackTimer = 0, generating = !1, genType = "", chatStartFloors = 0, pendingCheck = !1, pendingTimer = 0, opening = !1, openGen = 0, openPromise = Promise.resolve(null), pendingTrigger = null, lastRead = null, listeners = [], stats = {}, logs = [];
     function log(text6) {
       logs.push({ at: Date.now(), text: text6 }), logs.length > LOG_MAX2 && logs.shift();
     }
@@ -30080,7 +30726,7 @@ ${horrorGuide}` : "",
       clue: {
         compute: () => clue.compute(),
         act: (op) => clue.act(op),
-        setFocus: (uid) => clue.setFocus(uid),
+        setFocus: (uid2) => clue.setFocus(uid2),
         invalidate: (reason) => clue.invalidate(reason),
         opScope: () => clue.opScope()
       },
@@ -30287,7 +30933,11 @@ ${horrorGuide}` : "",
         fame: fameNow(),
         stageStates: personaStates(),
         ...inject ? { recentText: scanText(), globals: worldInfoMatchSettings() } : {}
-      } : {};
+      } : {}, worldSim = !isInfinite(project) && !isClueMode(project) && threadSwitches(project).worldSimOn ? {
+        recentText: recentFloors2(4).map((f) => f.text).join(`
+`),
+        floor: floorCount()
+      } : null;
       return !project || !prog ? [] : isClueMode(project) ? [...buildClueEntries(project, prog), ...buildPersonaEntries(project, prog, persona)] : buildEntries(
         {
           ...project,
@@ -30296,7 +30946,12 @@ ${horrorGuide}` : "",
         },
         prog,
         data.settings(),
-        { ...persona, stayOf: (unit) => stayText(stayState(prog.stays, chatMessages(), outlineStay(prog, unit)), "outline"), olView: olInfo(project, prog) }
+        {
+          ...persona,
+          stayOf: (unit) => stayText(stayState(prog.stays, chatMessages(), outlineStay(prog, unit)), "outline"),
+          olView: olInfo(project, prog),
+          worldSim
+        }
       );
     }
     function outlineStay(prog, unit) {
@@ -30966,7 +31621,7 @@ ${horrorGuide}` : "",
           newThreadMode: sw.sideOn ? settings.newThreadMode : "off",
           ignored: threadState(prog).ignored,
           readTo: prog.lastCheckFloor
-        }), pItems = personaCheckItems(floors), fItems = olFactItems(project, prog, ov), messages = buildCheckMessages(unit, index, floors, threadInfo, pItems, fItems), result2 = null;
+        }), pItems = personaCheckItems(floors), fItems = olFactItems(project, prog, ov), wsPayload = sw.worldSimOn ? checkWorldSimPayload(prog) : null, messages = buildCheckMessages(unit, index, floors, threadInfo, pItems, fItems, wsPayload), result2 = null;
         for (let attempt = 0; ; attempt += 1)
           try {
             if (!ticketValid(t)) return null;
@@ -30989,9 +31644,23 @@ ${horrorGuide}` : "",
           for (let item of carriedNodes(own, states, prog, { links: opts.links }))
             next = uncheckByNames(next, item.unit.id, [item.node], result2.done);
         let ov2 = ov && olInfo(project, next), merged = applyCheck(next, liveThreads(own, ov2 ? ov2.states : unitStates(list3, next), next, opts), result2, { floor: floorCount() });
-        next = olApplyFacts({ ...merged.progress, lastCheckFloor: floorCount() }, result2.facts, fItems, floors), delete next.lastFailFloor, setProgress(next), olNotify();
+        next = olApplyFacts({ ...merged.progress, lastCheckFloor: floorCount() }, result2.facts, fItems, floors);
+        let simTrigger = null;
+        if (wsPayload) {
+          let aiLast = latestAiFloor(), textClock = aiLast ? extractClockFromText(aiLast.text) : null, wsApplied = applyWorldSimCheck(next, wsPayload, result2, { floor: floorCount(), textClock });
+          next = wsApplied.progress;
+          for (let ev of wsApplied.events) log(`动态世界：${ev}`);
+          let decision = shouldRunWorldSim(worldSimState(next), {
+            floor: floorCount(),
+            day: worldSimState(next).clock.day,
+            every: settings.worldSimEvery,
+            hasChat: floors.length > 0
+          });
+          decision.run && (simTrigger = decision.reason);
+        }
+        delete next.lastFailFloor, setProgress(next), olNotify();
         for (let event of merged.events) log(threadEventText(event));
-        return log(
+        return simTrigger && !simulating && view.setTimeout(() => runWorldSim({ manual: !1, reason: simTrigger }), 0), log(
           `检测完成：已演 ${result2.done.length} 个节点${result2.stageDone ? "，本阶段已演完" : ""}${result2.offTrack ? "，偏离大纲" : ""}`
         ), result2.offTrack && settings.offTrackMode !== "off" && !next.offMuted.includes(unit.id) ? handleOffTrack(unit, result2.offReason || result2.reason) : result2.stageDone ? proposeAdvance({ unit, reason: result2.reason }) : manual && toast("info", result2.reason || "本阶段尚未演完。"), result2.newThread && sw.sideOn && offerThread(unit, result2.newThread), offerPersonaMoves(pItems, result2.personas || []), result2;
       } catch (error) {
@@ -31032,13 +31701,60 @@ ${finds.map((d) => `- ${d.text}`).join(`
         timeout: 2e4
       }), result2) : (log("线索检测返回时项目、模式或聊天已切换，结果丢弃"), null);
     }
+    function worldSimLlmConfig(settings) {
+      let mode2 = settings.worldSimLlm || "check";
+      return mode2 === "tavern" ? { source: "tavern" } : resolveLlm(settings, mode2 === "outline" ? "outline" : "check");
+    }
+    function buildStageSummary(project, prog) {
+      let list3 = flattenUnits(outlineVolumesView(project.outline.volumes));
+      if (!list3.length) return "";
+      let ov = olInfo(project, prog), states = ov ? ov.states : unitStates(list3, prog), own = ov ? list3.filter((u) => ov.own.has(u.id)) : list3, cur = own.find((u) => states[u.id] === "active"), nxt = own.find((u) => states[u.id] === "next"), lines3 = [];
+      if (cur) {
+        let range = cur.stage.data && cur.stage.data.时间范围 ? `｜时间范围：${cur.stage.data.时间范围}` : "";
+        lines3.push(`当前阶段：${placeOf(cur)}${range}`), cur.stage.data && cur.stage.data.AI指令 && lines3.push(`阶段方向：${String(cur.stage.data.AI指令).trim()}`);
+      }
+      return nxt && lines3.push(`下一阶段：${placeOf(nxt)}`), lines3.join(`
+`);
+    }
+    async function runWorldSim({ manual = !1, reason = "" } = {}) {
+      let project = activeProject(), prog = currentProgress(), settings = data.settings();
+      if (!project || !prog || isInfinite(project) || clueMode())
+        return manual && toast("info", "动态世界验算只用于大纲模式。"), null;
+      if (!threadSwitches(project).worldSimOn)
+        return manual && toast("info", "请先在执行页开启「动态世界」。"), null;
+      if (simulating)
+        return manual && toast("info", "动态世界正在验算中，请稍候。"), null;
+      let floors = recentFloors2(settings.worldSimFloors || 10);
+      if (!floors.length)
+        return manual && toast("info", "暂无可验算的正文。"), null;
+      let t = ticket(), sim = worldSimState(prog), aiLast = latestAiFloor(), textClock = aiLast ? extractClockFromText(aiLast.text) : { day: "", time: "", place: "" }, nowClock = {
+        day: textClock.day || sim.clock.day,
+        time: textClock.time || sim.clock.time,
+        place: textClock.place || sim.clock.place
+      }, angles = pickSimAngles(sim.lastAngles), setting = stripAuthorBlocks(injectedSetting(project.setting)), stageSummary = buildStageSummary(project, prog), messages = buildWorldSimMessages({ setting, stageSummary, sim, floors, settings, angles, nowClock });
+      simulating = !0, log(`开始动态世界验算${reason ? `（${reason}）` : manual ? "（手动）" : ""}，读最近 ${floors.length} 楼`), emit("sim");
+      try {
+        let raw = await requestLlm(messages, worldSimLlmConfig(settings), { timeoutMs: 12e4 });
+        if (!ticketValid(t)) return log("动态世界验算返回时已切换聊天或项目，结果丢弃"), null;
+        let parsed = parseWorldSimReply(raw), next = applyWorldSimResult(currentProgress(), parsed, {
+          floor: floorCount(),
+          sliceMode: settings.worldSimSlice,
+          angles
+        }), after = worldSimState(next), sCnt = after.schedules.filter((x) => x.status === "pending").length, iCnt = after.slices.filter((x) => x.status === "ready").length, rCnt = after.ripples.filter((x) => x.stage !== "了结" && x.stage !== "淡出").length;
+        return setProgress(next), log(`动态世界验算完成：日程 ${sCnt}、插曲 ${iCnt}、暗流 ${rCnt}`), manual && toast("success", `世界验算完成：日程 ${sCnt} 条，插曲 ${iCnt} 条，暗流 ${rCnt} 条。`), after;
+      } catch (error) {
+        return log(`动态世界验算失败：${error.message}`), manual && toast("error", `世界验算失败：${error.message}`), null;
+      } finally {
+        simulating = !1, emit("sim");
+      }
+    }
     function clampBase() {
       let prog = currentProgress();
       if (!prog) return null;
-      let floors = floorCount(), threads = clampThreads(prog, floors), failOver = Number(prog.lastFailFloor) > floors;
-      if (prog.lastCheckFloor <= floors && !failOver && threads === prog) return prog;
-      prog.lastCheckFloor > floors && log(`上次检测楼层 ${prog.lastCheckFloor} 大于当前楼数 ${floors}，已改为 ${floors}`), failOver && log(`上次检测失败时的楼层 ${prog.lastFailFloor} 大于当前楼数 ${floors}，已改为 ${floors}`), threads !== prog && log(`可选事件与进度钟记下的楼数大于当前楼数${floors}，已改为${floors}`);
-      let next = { ...threads, lastCheckFloor: Math.min(prog.lastCheckFloor, floors) };
+      let floors = floorCount(), threads = clampThreads(prog, floors), rolled = rollbackWorldSim(threads, floors), failOver = Number(prog.lastFailFloor) > floors;
+      if (prog.lastCheckFloor <= floors && !failOver && threads === prog && rolled === threads) return prog;
+      prog.lastCheckFloor > floors && log(`上次检测楼层 ${prog.lastCheckFloor} 大于当前楼数 ${floors}，已改为 ${floors}`), failOver && log(`上次检测失败时的楼层 ${prog.lastFailFloor} 大于当前楼数 ${floors}，已改为 ${floors}`), threads !== prog && log(`可选事件与进度钟记下的楼数大于当前楼数${floors}，已改为${floors}`), rolled !== threads && log(`动态世界状态已随楼层回退到第 ${floors} 楼`);
+      let next = { ...rolled, lastCheckFloor: Math.min(prog.lastCheckFloor, floors) };
       return failOver && (next.lastFailFloor = floors), setProgress(next, "floor"), next;
     }
     function resetBase() {
@@ -31258,6 +31974,8 @@ ${finds.map((d) => `- ${d.text}`).join(`
       backTo,
       checkNow,
       isChecking: () => checking,
+      runWorldSim,
+      isSimulating: () => simulating,
       switchProject,
       floorCount,
       recentFloors: recentFloors2,
@@ -31304,10 +32022,10 @@ ${finds.map((d) => `- ${d.text}`).join(`
     for (let [stageId, slot] of Object.entries(progress.slots || {}))
       if (Array.isArray(slot.off))
         for (let key of slot.off) {
-          let uid = String(key).startsWith("@") ? String(key).slice(1) : slot.offIds?.[key] || (slot.offNames ? null : legacyMap[stageId]?.[key]);
-          if (uid) {
+          let uid2 = String(key).startsWith("@") ? String(key).slice(1) : slot.offIds?.[key] || (slot.offNames ? null : legacyMap[stageId]?.[key]);
+          if (uid2) {
             changed = !0;
-            let hit = byUid.get(uid);
+            let hit = byUid.get(uid2);
             if (hit) {
               let target = slots[hit.stageId] || { off: [], offNames: {} };
               slots[hit.stageId] = target, target.off ??= [], target.offNames ??= {}, target.off.push(hit.node.id), target.offNames[hit.node.id] = hit.node.name;
@@ -33252,6 +33970,7 @@ ${suffix.trim()}` : body;
   init_progress();
   init_personas();
   init_threads();
+  init_world_sim();
   init_tokens();
   init_st();
   init_dom();
@@ -33310,7 +34029,7 @@ ${suffix.trim()}` : body;
   }
   var switchCell = (key, label, on) => `<div class="pi-pace-cell"><span>${esc(label)}</span><button type="button" class="pi-switch${on ? " is-on" : ""}" role="switch" aria-checked="${on}" data-act="thread-switch" data-key="${key}" title="${on ? "已开启" : "已关闭"}"></button></div>`;
   function switchRow(sw) {
-    return `<div class="pi-pace"><span class="pi-pace-label">启用</span><div class="pi-pair">${switchCell("sideOn", "可选事件", sw.sideOn)}${switchCell("worldOn", "世界动态", sw.worldOn)}</div></div>`;
+    return `<div class="pi-pace"><span class="pi-pace-label">启用</span><div class="pi-pace-wrap">${switchCell("sideOn", "可选事件", sw.sideOn)}${switchCell("worldOn", "世界动态", sw.worldOn)}${switchCell("worldSimOn", "动态世界", sw.worldSimOn)}</div></div>`;
   }
   function nodeList2(unit, progress, carried, live2, sw, expiredOpen) {
     let off = new Set(offNodes(progress, unit)), nodes = stageNodes(unit.stage.data).filter((node) => !isThreadNode(node)), alive = (hook) => hook.status !== "expired", own = live2.hooks.filter((hook) => !hook.carried && alive(hook)), later = live2.hooks.filter((hook) => hook.carried && alive(hook)), expired = live2.hooks.filter((hook) => !alive(hook)), closed = [...sw.sideOn ? [] : ["可选事件"], ...sw.worldOn ? [] : ["世界动态"]];
@@ -33371,6 +34090,7 @@ ${suffix.trim()}` : body;
         ${entries.filter((entry) => entry.kind !== "persona").length ? entries.filter((entry) => entry.kind !== "persona").map((entry) => entryRow(entry, st10.open === entry.slotId)).join("") : '<p class="pi-hint">设定和大纲为空，无可注入内容。</p>'}
         </div>
         ${personaCard(view, project, progress, st10)}
+        ${sw.worldSimOn ? worldSimCard(view, progress, settings, st10) : ""}
         ${ov ? olLineCard(ov, st10) : ""}
         <div class="pi-card"><h3>阶段<span class="pi-meta">${gap > 0 ? `${gap}楼后检测` : "下一楼检测"}</span><span class="pi-spacer"></span>
             ${units.length ? `<button type="button" class="pi-btn is-sm is-ghost" data-act="index-toggle">${st10.indexOpen ? "收起索引" : "剧情索引"}</button>` : ""}</h3>
@@ -33414,6 +34134,81 @@ ${suffix.trim()}` : body;
   function liveOf(units, states, progress, settings) {
     return liveThreads(units, states, progress, { carryOver: settings.carryOver, hookCap: settings.hookCap });
   }
+  var WS_TABS = [
+    ["schedules", "角色日程"],
+    ["slices", "生活插曲"],
+    ["ripples", "因果暗流"]
+  ], RIPPLE_BADGE = { 起线: "", 发酵: "is-warn", 挑明: "is-accent", 了结: "is-ok", 淡出: "" };
+  function worldSimCard(view, progress, settings, st10) {
+    let sim = worldSimState(progress), tab = WS_TABS.some(([k]) => k === st10.wsTab) ? st10.wsTab : "schedules", busy = view.runtime.isSimulating && view.runtime.isSimulating(), floors = view.runtime.floorCount(), gap = Math.max(0, (settings.worldSimEvery || 10) - (floors - sim.lastSimFloor)), clockText4 = [sim.clock.day, sim.clock.time, sim.clock.place].filter(Boolean).join(" · "), counts = {
+      schedules: sim.schedules.filter((x) => x.status === "pending").length,
+      slices: sim.slices.filter((x) => x.status === "ready").length,
+      ripples: sim.ripples.filter((x) => !TERMINAL_RIPPLE_STAGES.has(x.stage)).length
+    }, revealMap = st10.wsReveal || {}, body = tab === "schedules" ? sim.schedules.length ? sim.schedules.map((item) => {
+      let done = item.status !== "pending", when = [item.day, item.when].filter(Boolean).join(" ");
+      return `<div class="pi-ws-row${done ? " is-done" : ""}">
+                    <div class="pi-ws-head">
+                        <span class="pi-ws-title">${esc(item.who)}</span>
+                        ${when ? `<span class="pi-badge">${esc(when)}</span>` : ""}
+                        ${item.place ? `<span class="pi-meta">${esc(item.place)}</span>` : ""}
+                        ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ""}
+                        ${done ? '<span class="pi-meta">已演</span>' : ""}
+                        <span class="pi-spacer"></span>
+                        <button type="button" class="pi-icon-btn" data-act="ws-menu" data-group="schedules" data-id="${esc(item.id)}" title="操作">${ICONS.more}</button>
+                    </div>
+                    <p class="pi-ws-desc">${esc(item.what)}</p>
+                </div>`;
+    }).join("") : '<p class="pi-hint">暂无角色日程。点右上角「立刻验算」，或等对话自动触发。</p>' : tab === "slices" ? sim.slices.length ? sim.slices.map((item) => {
+      let done = item.status === "done";
+      return `<div class="pi-ws-row${done ? " is-done" : ""}">
+                    <div class="pi-ws-head">
+                        <span class="pi-ws-title">${esc(item.title)}</span>
+                        ${item.when ? `<span class="pi-badge">${esc(item.when)}</span>` : ""}
+                        ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ""}
+                        ${done ? '<span class="pi-meta">已演</span>' : '<span class="pi-meta">待触发</span>'}
+                        <span class="pi-spacer"></span>
+                        <button type="button" class="pi-icon-btn" data-act="ws-menu" data-group="slices" data-id="${esc(item.id)}" title="操作">${ICONS.more}</button>
+                    </div>
+                    <p class="pi-ws-desc">${esc(item.detail)}</p>
+                </div>`;
+    }).join("") : '<p class="pi-hint">暂无待触发生活插曲。验算后会按当前生活环境低频准备日常小插曲。</p>' : sim.ripples.length ? sim.ripples.map((item) => {
+      let done = TERMINAL_RIPPLE_STAGES.has(item.stage);
+      return settings.worldSimHideSecret && !item.playerKnows && !done && !revealMap[item.id] ? `<div class="pi-ws-row">
+                        <div class="pi-ws-mask">
+                            <span>后台暗流（${esc(item.stage)} · 主角尚不知情）</span>
+                            ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ""}
+                            <span class="pi-spacer"></span>
+                            <button type="button" class="pi-btn is-sm is-ghost" data-act="ws-reveal" data-id="${esc(item.id)}">查看</button>
+                            <button type="button" class="pi-icon-btn" data-act="ws-menu" data-group="ripples" data-id="${esc(item.id)}" title="操作">${ICONS.more}</button>
+                        </div>
+                    </div>` : `<div class="pi-ws-row${done ? " is-done" : ""}">
+                    <div class="pi-ws-head">
+                        <span class="pi-ws-title">${esc(item.title)}</span>
+                        <span class="pi-badge ${RIPPLE_BADGE[item.stage] || ""}">${esc(item.stage)}</span>
+                        ${done ? "" : `<span class="pi-meta">${item.playerKnows ? "主角已知" : "主角不知"}</span>`}
+                        ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ""}
+                        <span class="pi-spacer"></span>
+                        ${settings.worldSimHideSecret && !item.playerKnows && !done ? `<button type="button" class="pi-btn is-sm is-ghost" data-act="ws-reveal" data-id="${esc(item.id)}">隐藏</button>` : ""}
+                        <button type="button" class="pi-icon-btn" data-act="ws-menu" data-group="ripples" data-id="${esc(item.id)}" title="操作">${ICONS.more}</button>
+                    </div>
+                    <p class="pi-ws-desc">${esc(item.desc)}</p>
+                    ${item.next && !done ? `<p class="pi-ws-next">可能走向：${esc(item.next)}</p>` : ""}
+                    ${item.outcome && done ? `<p class="pi-ws-next">落地结果：${esc(item.outcome)}</p>` : ""}
+                </div>`;
+    }).join("") : '<p class="pi-hint">暂无因果暗流。随着互动推进，周围人的私下议论和连锁反应会在这里慢慢发酵。</p>', statusMeta = sim.lastSimFloor > 0 ? gap > 0 ? `${gap}楼或跨天后验算` : "下次扫描后验算" : "尚未验算";
+    return `<div class="pi-card">
+        <h3>动态世界<span class="pi-meta">${esc(clockText4 || statusMeta)}</span><span class="pi-spacer"></span>
+            <button type="button" class="pi-btn is-sm" data-act="ws-run"${busy ? " disabled" : ""}>${busy ? '<span class="pi-spin"></span>验算中' : "立刻验算"}</button></h3>
+        ${clockText4 ? `<p class="pi-hint">${esc(statusMeta)}${sim.seeds.length ? ` · 已捕捉 ${sim.seeds.length} 条新苗头待验算` : ""}</p>` : sim.seeds.length ? `<p class="pi-hint">已捕捉 ${sim.seeds.length} 条新苗头待验算</p>` : ""}
+        <div class="pi-seg">${WS_TABS.map(([k, label]) => `<button type="button" class="pi-seg-btn${k === tab ? " is-sel" : ""}" data-act="ws-tab" data-tab="${k}">${label} ${counts[k]}</button>`).join("")}</div>
+        <div>${body}</div>
+        <div class="pi-ws-foot">
+            <span class="pi-hint">锁定可防止被验算删改；仅命中当前场景或时点的条目才注入正文。</span>
+            <span class="pi-spacer"></span>
+            <button type="button" class="pi-btn is-sm is-ghost" data-act="ws-add" data-group="${esc(tab)}">手动添加</button>
+        </div>
+    </div>`;
+  }
   function viewLive(view) {
     let { runtime } = view, units = maskUnits(runtime.units(), threadSwitches(view.project())), progress = runtime.progress();
     return liveOf(units, unitStates(units, progress), progress, view.data.settings());
@@ -33425,6 +34220,52 @@ ${suffix.trim()}` : body;
   var actions6 = {
     "ol-line-tab"(view, target) {
       view.tabState("run").olTab = target.dataset.tab, view.renderBody();
+    },
+    "ws-tab"(view, target) {
+      view.tabState("run").wsTab = target.dataset.tab, view.renderBody();
+    },
+    "ws-run"(view) {
+      view.runtime.runWorldSim && view.runtime.runWorldSim({ manual: !0 });
+    },
+    "ws-reveal"(view, target) {
+      let st10 = view.tabState("run"), map = { ...st10.wsReveal || {} };
+      map[target.dataset.id] = !map[target.dataset.id], st10.wsReveal = map, view.renderBody();
+    },
+    async "ws-menu"(view, target) {
+      let { group, id } = target.dataset, progress = view.runtime.progress(), item = (worldSimState(progress)[group] || []).find((x) => x.id === id);
+      if (!item) return;
+      let done = group === "schedules" ? item.status !== "pending" : group === "slices" ? item.status === "done" : TERMINAL_RIPPLE_STAGES.has(item.stage), items = [
+        { label: item.pin ? "取消锁定" : "锁定（防验算删改）", value: "pin" },
+        { label: done ? "恢复未演" : group === "ripples" ? "标记已了结" : "标记已演", value: done ? "undo" : "done" },
+        ...group === "ripples" && !done ? [{ label: item.playerKnows ? "标为主角不知情" : "标为主角已知情", value: item.playerKnows ? "unknow" : "know" }] : [],
+        { label: "删除", value: "del", danger: !0 }
+      ], title2 = group === "schedules" ? `${item.who}·${item.what.slice(0, 14)}` : item.title, pick = await menuDialog({ title: title2, items });
+      if (!pick) return;
+      let next = progress;
+      pick === "pin" ? next = toggleWorldSimPin(progress, group, id) : pick === "done" || pick === "undo" ? next = setWorldSimDone(progress, group, id, pick === "done") : pick === "know" || pick === "unknow" ? next = setWorldSimKnows(progress, id, pick === "know") : pick === "del" && (next = removeWorldSimItem(progress, group, id)), view.runtime.setProgress(next);
+    },
+    async "ws-add"(view, target) {
+      let group = target.dataset.group || "schedules", progress = view.runtime.progress(), floor = view.runtime.floorCount();
+      if (group === "schedules") {
+        let who = await promptDialog({ title: "添加角色日程", label: "角色名", placeholder: "如：对象名字或配角名" });
+        if (!who || !who.trim()) return;
+        let what = await promptDialog({ title: "添加角色日程", label: "安排内容（可带上时间）", placeholder: "如：下午两点回公司加班" });
+        if (!what || !what.trim()) return;
+        view.runtime.setProgress(addManualWorldSimItem(progress, "schedules", { who: who.trim(), what: what.trim() }, floor));
+        return;
+      }
+      if (group === "slices") {
+        let title3 = await promptDialog({ title: "添加生活插曲", label: "插曲标题", placeholder: "如：物业上门查水表" });
+        if (!title3 || !title3.trim()) return;
+        let detail = await promptDialog({ title: "添加生活插曲", label: "具体情况", placeholder: "如：楼下管道渗水，物业师傅上门看看水阀" });
+        if (!detail || !detail.trim()) return;
+        view.runtime.setProgress(addManualWorldSimItem(progress, "slices", { title: title3.trim(), detail: detail.trim() }, floor));
+        return;
+      }
+      let title2 = await promptDialog({ title: "添加因果暗流", label: "暗流名称", placeholder: "如：同事私下传流言" });
+      if (!title2 || !title2.trim()) return;
+      let desc = await promptDialog({ title: "添加因果暗流", label: "当前现状", placeholder: "如：茶水间有人看见你和某人走得近，开始小声议论" });
+      !desc || !desc.trim() || view.runtime.setProgress(addManualWorldSimItem(progress, "ripples", { title: title2.trim(), desc: desc.trim(), stage: "起线", playerKnows: !1 }, floor));
     },
     async "ol-line"(view, target) {
       let ov = view.runtime.olInfo(), id = target.dataset.id, v = target.dataset.value, s = ov && ov.ls.find((x) => x.line.id === id);
@@ -33758,6 +34599,7 @@ ${suffix.trim()}` : body;
   init_guide();
   init_trpg();
   init_inject();
+  init_world_sim();
   init_outline();
   init_store();
   init_llm();
@@ -33864,6 +34706,12 @@ ${suffix.trim()}` : body;
         <div class="pi-pair"><label class="pi-field"><span>同时注入的激活可选事件</span><input class="pi-inp" type="number" min="1" max="6" data-set="hookCap" value="${s.hookCap}"></label>
             <label class="pi-field"><span>正文出现大纲外的事件时</span><select class="pi-sel" data-set="newThreadMode">${options(threadModes, s.newThreadMode)}</select></label></div>
         ${paceRow(view, s)}</div>
+        <div class="pi-card"><h3>动态世界验算</h3><p class="pi-hint">只用于大纲模式；需在执行页开启项目的「动态世界」开关。平时搭常规扫描的顺风车，仅跨天或每隔指定楼数单独验算一次。</p>
+        <div class="pi-pair"><label class="pi-field"><span>验算间隔（楼）</span><input class="pi-inp" type="number" min="2" max="50" data-set="worldSimEvery" value="${s.worldSimEvery}"></label>
+            <label class="pi-field"><span>验算读取楼数</span><input class="pi-inp" type="number" min="4" max="24" data-set="worldSimFloors" value="${s.worldSimFloors}"></label></div>
+        <div class="pi-pair"><label class="pi-field"><span>生活插曲频率</span><select class="pi-sel" data-set="worldSimSlice">${options(Object.values(SLICE_PROFILES), s.worldSimSlice)}</select></label>
+            <label class="pi-field"><span>验算模型</span><select class="pi-sel" data-set="worldSimLlm">${options(WORLD_SIM_LLM_MODES, s.worldSimLlm)}</select></label></div>
+        <label class="pi-check"><input type="checkbox" data-set="worldSimHideSecret"${s.worldSimHideSecret ? " checked" : ""}><span>执行页默认隐藏「主角尚不知情」的暗流（防剧透）</span></label></div>
         <div class="pi-card"><h3>注入内容</h3>
         <label class="pi-field"><span>详细条目的标签名</span><input class="pi-inp" data-set="tagName" value="${esc(s.tagName)}"></label>
         <div class="pi-set-row"><label class="pi-check"><input type="checkbox" data-set="bodyGuide"${s.bodyGuide ? " checked" : ""}><span>正文通用提示</span></label>${s.bodyGuideText ? '<span class="pi-badge">已修改</span>' : ""}<span class="pi-spacer"></span>
@@ -33879,7 +34727,7 @@ ${suffix.trim()}` : body;
         <label class="pi-field"><span>检定写法</span><select class="pi-sel" data-set="trpgCheck">${options(CHECK_MODES, s.trpgCheck === "anke" ? "anke" : "text")}</select></label>` : ""}</div>` : ""}
         <div class="pi-tools is-c1"><button type="button" class="pi-btn is-sm is-ghost" data-act="tour-reset" title="先播放总览，之后第一次打开插件时也会再播一次">重新播放教程</button></div>`;
   }
-  var NUMERIC = /* @__PURE__ */ new Set(["checkEvery", "checkFloors", "hookCap"]);
+  var NUMERIC = /* @__PURE__ */ new Set(["checkEvery", "checkFloors", "hookCap", "worldSimEvery", "worldSimFloors"]);
   function readValue(target) {
     return target.type === "checkbox" ? target.checked : NUMERIC.has(target.dataset.set) ? Number(target.value) : target.value;
   }
@@ -35609,7 +36457,7 @@ ${suffix.trim()}` : body;
   }
 
   // src/index.js
-  var VERSION = "0.4.27", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  var VERSION = "0.4.28", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")

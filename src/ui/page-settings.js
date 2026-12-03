@@ -2,6 +2,7 @@ import { resolveGuide, GUIDE_PRESETS } from '../core/guide.js';
 import { CHECK_MODES } from '../trpg/trpg.js';
 
 import { bodyGuideText, BODY_GUIDE, PACES, PACE_TEXT, paceText } from '../core/inject.js';
+import { SLICE_PROFILES, WORLD_SIM_LLM_MODES } from '../core/world-sim.js';
 
 import { makeId } from '../core/outline.js';
 import { LLM_ROLES } from '../core/store.js';
@@ -152,6 +153,12 @@ export function render(view) {
         <div class="pi-pair"><label class="pi-field"><span>同时注入的激活可选事件</span><input class="pi-inp" type="number" min="1" max="6" data-set="hookCap" value="${s.hookCap}"></label>
             <label class="pi-field"><span>正文出现大纲外的事件时</span><select class="pi-sel" data-set="newThreadMode">${options(threadModes, s.newThreadMode)}</select></label></div>
         ${paceRow(view, s)}</div>
+        <div class="pi-card"><h3>动态世界验算</h3><p class="pi-hint">只用于大纲模式；需在执行页开启项目的「动态世界」开关。平时搭常规扫描的顺风车，仅跨天或每隔指定楼数单独验算一次。</p>
+        <div class="pi-pair"><label class="pi-field"><span>验算间隔（楼）</span><input class="pi-inp" type="number" min="2" max="50" data-set="worldSimEvery" value="${s.worldSimEvery}"></label>
+            <label class="pi-field"><span>验算读取楼数</span><input class="pi-inp" type="number" min="4" max="24" data-set="worldSimFloors" value="${s.worldSimFloors}"></label></div>
+        <div class="pi-pair"><label class="pi-field"><span>生活插曲频率</span><select class="pi-sel" data-set="worldSimSlice">${options(Object.values(SLICE_PROFILES), s.worldSimSlice)}</select></label>
+            <label class="pi-field"><span>验算模型</span><select class="pi-sel" data-set="worldSimLlm">${options(WORLD_SIM_LLM_MODES, s.worldSimLlm)}</select></label></div>
+        <label class="pi-check"><input type="checkbox" data-set="worldSimHideSecret"${s.worldSimHideSecret ? ' checked' : ''}><span>执行页默认隐藏「主角尚不知情」的暗流（防剧透）</span></label></div>
         <div class="pi-card"><h3>注入内容</h3>
         <label class="pi-field"><span>详细条目的标签名</span><input class="pi-inp" data-set="tagName" value="${esc(s.tagName)}"></label>
         <div class="pi-set-row"><label class="pi-check"><input type="checkbox" data-set="bodyGuide"${s.bodyGuide ? ' checked' : ''}><span>正文通用提示</span></label>${s.bodyGuideText ? '<span class="pi-badge">已修改</span>' : ''}<span class="pi-spacer"></span>
@@ -172,7 +179,7 @@ export function render(view) {
         <div class="pi-tools is-c1"><button type="button" class="pi-btn is-sm is-ghost" data-act="tour-reset" title="先播放总览，之后第一次打开插件时也会再播一次">重新播放教程</button></div>`;
 }
 
-const NUMERIC = new Set(['checkEvery', 'checkFloors', 'hookCap']);
+const NUMERIC = new Set(['checkEvery', 'checkFloors', 'hookCap', 'worldSimEvery', 'worldSimFloors']);
 
 function readValue(target) {
     if (target.type === 'checkbox') return target.checked;

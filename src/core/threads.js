@@ -61,7 +61,7 @@ export const threadKey = (unit, node) => `${unit.id}:${node.id}`;
 // 支线、世界动态按项目开关。关闭时注入、索引、检测都看不到这一类节点；大纲和进度原样保留，重新打开接着用。
 export function threadSwitches(project) {
     const raw = project && isObj(project.threads) ? project.threads : {};
-    return { sideOn: raw.sideOn !== false, worldOn: raw.worldOn !== false };
+    return { sideOn: raw.sideOn !== false, worldOn: raw.worldOn !== false, worldSimOn: raw.worldSimOn === true };
 }
 
 // 两个都开时原样返回同一个数组，旧行为不变。
