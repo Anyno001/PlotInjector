@@ -298,6 +298,9 @@ export function importDraftMessages({ part, index, prevTail = '', mode = 'clue',
                     '取得条件和替代路线以原文为准：原文明确写了的才整理成开放条件、「任一」和「必需: false」；原文没写取得条件的节点，开放条件留空；原文没写替代路线就只写一条，不要为了「多一条路」自己编。下面通用规则里「最好有两条获得途径」是从零写大纲时的建议，导入时不适用。节点能不能开放、几条路是否都走得通，由插件按条件检查，你不用推演。',
                 ),
                 onlyClue(
+                    '节点是必需还是可选，导入时也照原文：开场铺垫和收尾照常是必需的，原文没说可以跳过的不改成可选。原文写了主角不在场、或几处同时出事的，按下面「别处同时发生的事」写：主角需要得知的结果放进他能走进去的报信或善后场景。阶段的 AI指令按下面的写法写，基调和节奏取自原文的笔调。',
+                ),
+                onlyClue(
                     '材料里说「几条线先后不限、任一条完成即可继续」的（比如标题写成「第五阶段 a / 第五阶段 b」），把这几条线的节点放进**同一个阶段**（阶段名写成「阶段5_两条线」这样），各自写「必需: false」，阶段的结束条件用「任一」列出各条线的关键事实。**不要**写成「阶段5a」「阶段5b」两个阶段：阶段是先后进行的，后一个要等前一个结束才开放，两条线就都变成必须的了。',
                 ),
                 onlyClue(
@@ -853,7 +856,8 @@ function routePlain(r, facts) {
 //   编译错误、条件里拿不到的事实 / 不存在的节点和线、走不通的地方、替代途径；
 //   保密名字：项目存过名单（导入时的作者索引）才查，没有名单不报「没做保密检查」（项目里的线多半不是导入的）。
 // 每条带 stageId / volumeId，界面用来跳到那个阶段。
-export function projectClueIssues(volumes, { secrets = null, knownFacts = [], claimedFacts = [] } = {}) {
+// setting：项目设定正文，日期提醒用（设定里公开写出的日期玩家知道）
+export function projectClueIssues(volumes, { secrets = null, knownFacts = [], claimedFacts = [], setting = '' } = {}) {
     let out = [],
         units = flattenUnits(volumes || []),
         // 文字里提到的阶段（阶段名、阶段 key 或节点 id），用来跳转；长的先比，免得「阶段1」吃掉「阶段12」
@@ -862,7 +866,7 @@ export function projectClueIssues(volumes, { secrets = null, knownFacts = [], cl
             .sort((a, b) => b[0].length - a[0].length),
         hint = (text) => (marks.find(([t]) => t && text.includes(t)) || [])[1] || '';
     for (let t of compileClue(volumes || []).errors) out.push({ level: 'error', kind: 'compile', text: t, plain: t, stageId: hint(t) });
-    let list = checkClueDraft(volumes || [], [], { obtainedFacts: knownFacts, claimedFacts }).filter((t) => !/^这些(主线|剧情)节点没有/.test(t));
+    let list = checkClueDraft(volumes || [], [], { obtainedFacts: knownFacts, claimedFacts, setting }).filter((t) => !/^这些(主线|剧情)节点没有/.test(t));
     for (let t of list)
         out.some((x) => x.text === t) ||
             out.push({

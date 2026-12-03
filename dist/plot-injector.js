@@ -1,4 +1,4 @@
-// PlotInjector v0.4.26
+// PlotInjector v0.4.27
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -3484,7 +3484,7 @@ ${guide ? `${guide}
     return cond && (cond.kind === "group" ? { ...cond, items: cond.items.map(clockCond) } : cond.kind === "time" || cond.kind === "say" ? { kind: "fact", fact: CLOCK_FACT, raw: cond.raw } : cond);
   }
   function clueReachability(volumes, { knownFacts = [], claimedFacts = [], clock = null, skipGives = null } = {}) {
-    let compiled = compileClue(volumes || []), have = new Set(knownFacts), claimed = new Set(claimedFacts), external = /* @__PURE__ */ new Set(), cfg = normalizeClue2({ mode: "clue", autoFocusSingle: !1 }), gives2 = new Map(
+    let compiled = compileClue(volumes || []), have = new Set(knownFacts), claimed = new Set(claimedFacts), external = /* @__PURE__ */ new Set(), cfg = normalizeClue2({ mode: "clue", autoFocusSingle: !1 }), gives3 = new Map(
       compiled.nodes.map((n) => [
         n,
         discoveryList(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean)
@@ -3513,7 +3513,7 @@ ${guide ? `${guide}
     for (let u of compiled.units)
       u.clue && [u.clue.enter, u.clue.end].forEach((c) => conditionRefs(c).facts.forEach((f) => allFacts.add(f)));
     for (let n of compiled.nodes)
-      [n.open, n.early, n.done].forEach((c) => conditionRefs(c).facts.forEach((f) => allFacts.add(f))), gives2.get(n).forEach((f) => allFacts.add(f));
+      [n.open, n.early, n.done].forEach((c) => conditionRefs(c).facts.forEach((f) => allFacts.add(f))), gives3.get(n).forEach((f) => allFacts.add(f));
     let state = null, lineProg = { lines: {} };
     for (let round = 0; round < 64; round++) {
       let facts = claimSnapshot(allFacts, have, claimed), knowledge = [...knowActors].flatMap(
@@ -3526,7 +3526,7 @@ ${guide ? `${guide}
       if (Object.keys(lineProg.lines).length !== before0) continue;
       let before = have.size;
       for (let s of state.nodeStates)
-        (s.status === "available" || s.status === "active" || s.status === "done") && !(skipGives && skipGives(s.node)) && gives2.get(s.node).forEach((f) => have.add(f));
+        (s.status === "available" || s.status === "active" || s.status === "done") && !(skipGives && skipGives(s.node)) && gives3.get(s.node).forEach((f) => have.add(f));
       if (have.size === before) break;
     }
     let stuckStages = [], stuckNodes = [], depends = !1;
@@ -3566,7 +3566,7 @@ ${guide ? `${guide}
     };
   }
   function clueAlternativeRoutes(volumes, { knownFacts = [], claimedFacts = [] } = {}) {
-    let compiled = compileClue(volumes || []), out = [], cfg = normalizeClue2({ mode: "clue", autoFocusSingle: !1 }), units = compiled.units, claimed = new Set(claimedFacts), gives2 = (n) => discoveryList(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), reach = null, obtainable = () => reach || (reach = new Set(clueReachability(volumes, { knownFacts, claimedFacts }).obtainable)), all = /* @__PURE__ */ new Set([...knownFacts, ...claimed]), knowActors = /* @__PURE__ */ new Map(), knowAtoms = (cond) => {
+    let compiled = compileClue(volumes || []), out = [], cfg = normalizeClue2({ mode: "clue", autoFocusSingle: !1 }), units = compiled.units, claimed = new Set(claimedFacts), gives3 = (n) => discoveryList(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), reach = null, obtainable = () => reach || (reach = new Set(clueReachability(volumes, { knownFacts, claimedFacts }).obtainable)), all = /* @__PURE__ */ new Set([...knownFacts, ...claimed]), knowActors = /* @__PURE__ */ new Map(), knowAtoms = (cond) => {
       if (cond) {
         if (cond.kind === "group") return cond.items.forEach(knowAtoms);
         cond.kind === "know" && knowActors.set(cond.fact, (knowActors.get(cond.fact) || /* @__PURE__ */ new Set()).add(cond.actor));
@@ -3575,7 +3575,7 @@ ${guide ? `${guide}
     for (let u of units)
       u.clue && [u.clue.enter, u.clue.end].forEach((c) => (conditionRefs(c).facts.forEach((f) => all.add(f)), knowAtoms(c)));
     for (let n of compiled.nodes)
-      [n.open, n.early, n.done].forEach((c) => (conditionRefs(c).facts.forEach((f) => all.add(f)), knowAtoms(c))), gives2(n).forEach((f) => all.add(f));
+      [n.open, n.early, n.done].forEach((c) => (conditionRefs(c).facts.forEach((f) => all.add(f)), knowAtoms(c))), gives3(n).forEach((f) => all.add(f));
     let snapshot = (have) => ({
       facts: claimSnapshot(all, have, claimed),
       knowledge: [...knowActors].flatMap(
@@ -3587,13 +3587,13 @@ ${guide ? `${guide}
     for (let [ui, u] of units.entries()) {
       let own = compiled.nodes.filter((n) => n.unit === u), alts = own.filter((n) => n.kind === "main" && !n.required);
       if (alts.length < 2) continue;
-      let altFacts = new Set(alts.flatMap(gives2)), altIds = new Set(alts.map((n) => n.uid).filter(Boolean)), starts = alts.filter((n) => {
+      let altFacts = new Set(alts.flatMap(gives3)), altIds = new Set(alts.map((n) => n.uid).filter(Boolean)), starts = alts.filter((n) => {
         let refs = conditionRefs(n.open);
-        return ![...refs.facts].some((f) => altFacts.has(f) && !gives2(n).includes(f)) && ![...refs.nodes].some((id) => altIds.has(id) && id !== n.uid);
+        return ![...refs.facts].some((f) => altFacts.has(f) && !gives3(n).includes(f)) && ![...refs.nodes].some((id) => altIds.has(id) && id !== n.uid);
       });
       if (starts.length < 2) continue;
       let base = new Set(knownFacts), got2 = obtainable(), required = own.filter((n) => n.required);
-      for (let n of compiled.nodes) units.indexOf(n.unit) < ui && gives2(n).forEach((f) => got2.has(f) && base.add(f));
+      for (let n of compiled.nodes) units.indexOf(n.unit) < ui && gives3(n).forEach((f) => got2.has(f) && base.add(f));
       if (!(units.length && computeClueState(compiled, snapshot(base), emptyClueProgress(), cfg).stageStates.get(u.id).entered.v !== TRI.t))
         for (let start of starts) {
           let allowed = /* @__PURE__ */ new Set([start, ...alts.filter((n) => !starts.includes(n)), ...required]), have = new Set(base), used = [start], state = null;
@@ -3601,7 +3601,7 @@ ${guide ? `${guide}
             state = computeClueState(compiled, snapshot(have), emptyClueProgress(), cfg);
             let before = have.size;
             for (let ns2 of state.nodeStates)
-              allowed.has(ns2.node) && ns2.status !== "locked" && (ns2.node.required || used.includes(ns2.node) || used.push(ns2.node), gives2(ns2.node).forEach((f) => have.add(f)));
+              allowed.has(ns2.node) && ns2.status !== "locked" && (ns2.node.required || used.includes(ns2.node) || used.push(ns2.node), gives3(ns2.node).forEach((f) => have.add(f)));
             if (have.size === before) break;
           }
           let s = state.stageStates.get(u.id), next = units[ui + 1] && units[ui + 1].line === u.line ? units[ui + 1] : null, ns = next && state.stageStates.get(next.id), tri = (x) => x && x.v, endV = s.done ? TRI.t : s.entered.v !== TRI.t ? tri(s.entered) : s.requiredLeft.length ? TRI.f : tri(s.end), nextV = next ? tri(ns.entered) : TRI.t, verdict = endV === TRI.t && nextV === TRI.t ? "ok" : endV === TRI.f || endV === TRI.t && nextV === TRI.f ? "blocked" : "unknown", why = verdict === "ok" ? "" : endV !== TRI.t ? `本阶段结束${verdict === "unknown" ? "要看运行时的情况" : "不了"}：${(s.entered.v !== TRI.t ? s.entered.reasons : s.end.reasons).join("；") || s.requiredLeft.map((n) => n.uid).join("、")}` : `下一阶段${verdict === "unknown" ? "能否进入要看运行时的情况" : "进不去"}：${ns.entered.reasons.join("；")}`, need = verdict === "ok" ? null : endV !== TRI.t ? s.entered.v !== TRI.t ? u.clue && u.clue.enter : u.clue && u.clue.end : next && next.clue && next.clue.enter;
@@ -3618,7 +3618,7 @@ ${guide ? `${guide}
             nodeNames: used.map((n) => n.name || n.uid),
             at: verdict === "ok" ? "" : endV !== TRI.t ? s.entered.v !== TRI.t ? "enter" : s.requiredLeft.length ? "required" : "end" : "next",
             nextStageId: next ? next.id : "",
-            gets: [...have].filter((f) => used.some((n) => gives2(n).includes(f))),
+            gets: [...have].filter((f) => used.some((n) => gives3(n).includes(f))),
             needs: need ? [...conditionRefs(need).facts].filter((f) => !have.has(f)) : [],
             left: s.requiredLeft.map((n) => n.name || n.uid)
           });
@@ -4367,21 +4367,21 @@ ${guide ? `${guide}
     return !f.error && tierOrderInNote(f.sheet.note, atom.tiers);
   }
   function confirmTierOrder(volumes, tiers) {
-    let want = (tiers || []).join(""), changed = !1, walk = (v) => {
+    let want = (tiers || []).join(""), changed = !1, walk2 = (v) => {
       if (Array.isArray(v)) {
-        let out2 = v.map(walk);
+        let out2 = v.map(walk2);
         return out2.some((x, i) => x !== v[i]) ? out2 : v;
       }
       if (!isPlainObject(v)) return v;
       let out = null;
       for (let [k, x] of Object.entries(v)) {
-        let y = walk(x);
+        let y = walk2(x);
         y !== x && ((out = out || { ...v })[k] = y);
       }
       let cur = out || v;
       return cur.表 !== void 0 && Array.isArray(cur.档位) && cur.档位.map((t) => String(t ?? "").trim()).join("") === want && String(cur.顺序 ?? "").trim() !== "已确认" ? (changed = !0, { ...cur, 顺序: "已确认" }) : cur;
     }, next = (volumes || []).map((vol) => {
-      let line = walk(vol.line), stages = walk(vol.stages);
+      let line = walk2(vol.line), stages = walk2(vol.stages);
       return line === vol.line && stages === vol.stages ? vol : { ...vol, ...vol.line !== void 0 ? { line } : {}, stages };
     });
     return changed ? next : volumes;
@@ -5981,15 +5981,15 @@ ${u.yaml}`].filter(Boolean).join(`
     return !/\d/.test(t) || !Number.isFinite(n) ? null : Math.max(ATTR_MIN, Math.min(ATTR_MAX, n));
   }
   function endingInputs(node, conditionRefs3) {
-    let facts = /* @__PURE__ */ new Set(), nodes = /* @__PURE__ */ new Set(), choices = /* @__PURE__ */ new Set(), cells2 = /* @__PURE__ */ new Set(), walk = (c) => {
+    let facts = /* @__PURE__ */ new Set(), nodes = /* @__PURE__ */ new Set(), choices = /* @__PURE__ */ new Set(), cells2 = /* @__PURE__ */ new Set(), walk2 = (c) => {
       if (c) {
-        if (c.kind === "group") return c.items.forEach(walk);
+        if (c.kind === "group") return c.items.forEach(walk2);
         (c.kind === "cell" || c.kind === "time") && cells2.add(c.raw);
       }
     }, conds = [...node.ending.endings, ...node.ending.segments.flatMap((s) => s.versions)].map((x) => x.cond).filter(Boolean);
     for (let c of conds) {
       let r = conditionRefs3(c);
-      r.facts.forEach((f) => facts.add(f)), r.nodes.forEach((n) => nodes.add(n)), r.choices.forEach((x) => choices.add(x.node)), walk(c);
+      r.facts.forEach((f) => facts.add(f)), r.nodes.forEach((n) => nodes.add(n)), r.choices.forEach((x) => choices.add(x.node)), walk2(c);
     }
     return { facts: [...facts], nodes: [...nodes], choices: [...choices], cells: [...cells2] };
   }
@@ -6083,6 +6083,115 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
+  // src/core/clue-design.js
+  function cn2n(s) {
+    if (s === "十") return 10;
+    if (s.includes("十")) {
+      let [a, b] = s.split("十"), t = a ? CN[a] : 1, o = b ? CN[b] : 0;
+      return t == null || o == null ? null : t * 10 + o;
+    }
+    return s.length === 1 && s in CN ? CN[s] : null;
+  }
+  function dateKeys(text6) {
+    let keys = /* @__PURE__ */ new Set(), t = String(text6 ?? ""), add = (m, d) => m >= 1 && m <= 12 && d >= 1 && d <= 31 && keys.add(`${m}-${d}`);
+    for (let m of t.matchAll(/(?:(\d{4})\s*[-年/.]\s*)?(\d{1,2})\s*[-月/.]\s*(\d{1,2})\s*(?:[日号]|(?!\d))/g)) add(Number(m[2]), Number(m[3]));
+    for (let m of t.matchAll(/([零一二三四五六七八九十]{1,3})\s*月\s*([零一二三四五六七八九十]{1,3})\s*[日号]?/g)) {
+      let mo = cn2n(m[1]), d = cn2n(m[2]);
+      mo != null && d != null && add(mo, d);
+    }
+    return keys;
+  }
+  function criterionIssues(text6) {
+    let t = clueText2(text6), out = [];
+    if (!t) return out;
+    let pos = t.split(/[，,；;。\n]/).filter((s) => !/不算|不登记|不计|不能算|不能登记/.test(s)).join("；"), inner = INNER.filter((w) => pos.includes(w));
+    inner.length && out.push(`写了内心活动「${inner.join("、")}」：正文不替主角写心理，填表模型也看不到，可能一直登记不上。改成看得见的言行或事件`);
+    let choice = CHOICE.filter((w) => pos.includes(w));
+    choice.length && out.push(`限定了由谁、怎么做「${choice.join("、")}」：主角换个做法或别人代劳就可能登记不上。写结果，谁做到都算`);
+    let m = METHOD.exec(pos);
+    return m && out.push(`限定了做法「${m[0]}」：换一种办法达到同样的结果也该能登记。写结果，可以列几种做法「…都算」；「不算」只用来防提前登记`), (pos.split(/[；;]/)[0].match(/且|同时|并且/g) || []).length >= 2 && out.push("要同时满足好几件事，很容易只做到一部分就卡住。拆成几条，或只留最关键的一件"), out;
+  }
+  function chainHints(compiled) {
+    let producer = /* @__PURE__ */ new Map(), byUid = new Map(compiled.nodes.filter((n) => n.uid).map((n) => [n.uid, n])), pred = /* @__PURE__ */ new Map(), out = [];
+    for (let n of compiled.nodes) for (let d of gives(n)) d.fact && producer.set(d.fact, producer.has(d.fact) ? null : n);
+    for (let n of compiled.nodes) {
+      if (!n.required || !n.open) continue;
+      let refs = conditionRefs2(n.open), ps = /* @__PURE__ */ new Set();
+      for (let u of refs.nodes || []) byUid.get(u) && ps.add(byUid.get(u));
+      for (let f of refs.facts || []) producer.get(f) && ps.add(producer.get(f));
+      let same3 = [...ps].filter((p) => p !== n && p.unit === n.unit && p.required);
+      same3.length === 1 && pred.set(n, same3[0]);
+    }
+    let heads = new Set(pred.values());
+    for (let tail of compiled.nodes) {
+      if (!pred.has(tail) || heads.has(tail)) continue;
+      let chain = [tail];
+      for (let p = pred.get(tail); p && !chain.includes(p); p = pred.get(p)) chain.unshift(p);
+      chain.length >= 3 && out.push(
+        `阶段「${stageLabel(tail.unit.stage.key)}」的必需节点串成一条直线：${chain.map((n) => n.name || n.uid).join(" → ")}。逐个确认没有前一个、后一个真的不会发生；只是原作里的先后就改成并行。主角同一时间只能在一处：别处发生、主角需要得知的结果，放进他能走进去的报信或善后场景，不要求他逐处到场`
+      );
+    }
+    return out;
+  }
+  function deadlineHints(compiled) {
+    let out = [], judge = (label, conds) => {
+      let atoms = conds.flatMap(timeAtoms).filter((a) => !clockOnly(a.value));
+      if (!atoms.some(lower) || atoms.some(upper)) return;
+      let lo = atoms.find(lower);
+      out.push(`${label}只写了「时间 ${lo.op} ${lo.value}」，没有上限，到点以后会一直开着。限时的事（生日、节日、期限内才有的机会）再补一个「时间 <= …」；常驻的可以不管`);
+    };
+    for (let n of compiled.nodes) {
+      if (!n.required || n.kind === "side") continue;
+      let up = [n.open, n.unit.clue && n.unit.clue.enter].filter(Boolean).flatMap(timeAtoms).find((a) => upper(a) && !clockOnly(a.value));
+      up && out.push(`必需节点「${nodeName(n)}」写了「时间 ${up.op} ${up.value}」：过了这个日子它就永远打不开，主线会卡死。只在那几天才有的机会设为可选（必需: false）；必需的事不写上限`);
+    }
+    for (let n of compiled.nodes) (!n.required || n.kind === "side") && judge(`可选节点「${nodeName(n)}」`, [n.open, n.early, n.unit.clue && n.unit.clue.enter].filter(Boolean));
+    for (let l of compiled.lines || []) l.kind === "side" && judge(`支线 ${l.id}`, [l.open, ...l.units.map((u) => u.clue && u.clue.enter)].filter(Boolean));
+    return out;
+  }
+  function timeGapHints(compiled, setting = "") {
+    let out = [], required = (c) => c ? c.kind === "time" ? lower(c) && !clockOnly(c.value) ? [c] : [] : c.kind === "group" && c.mode === "all" ? c.items.flatMap(required) : [] : [], texts = (n) => {
+      let it = isPlainObject(n.item) ? n.item : {};
+      return [clueText2(it.入口), clueText2(it.场景), ...gives(n).map((d) => d.text)].filter(Boolean);
+    }, hints = (compiled.lines || []).filter((l) => l.kind === "side" && l.entryHint).map((l) => l.entryHint), seen = /* @__PURE__ */ new Set(), open = setting ? stripAuthorBlocks(String(setting)) : "", check = (label, atom, before) => {
+      let keys = dateKeys(atom.value), sig = `${label}|${atom.value}`;
+      if (!keys.size || seen.has(sig)) return;
+      seen.add(sig), [...before.flatMap(texts), ...hints, open].some((t) => [...dateKeys(t)].some((k) => keys.has(k))) || out.push(`${label}要等到 ${atom.value}，但设定和前面的节点（入口、场景、发现）里都没有出现过这个日期，玩家可能不知道要等到哪天。在更早的场景里让人说出这个日期，或放一个不设时间门槛的过渡节点交代它`);
+    };
+    compiled.nodes.forEach((n, i) => {
+      if (!n.early)
+        for (let a of required(n.open)) check(`节点「${nodeName(n)}」`, a, compiled.nodes.slice(0, i).concat(compiled.nodes.filter((x) => x !== n && x.unit === n.unit)));
+    });
+    for (let u of compiled.units) {
+      let first = compiled.nodes.findIndex((n) => n.unit === u), before = first < 0 ? compiled.nodes.filter((n) => n.unit.index < u.index) : compiled.nodes.slice(0, first);
+      for (let a of required(u.clue && u.clue.enter)) check(`阶段「${stageLabel(u.stage.key)}」`, a, before);
+    }
+    return out;
+  }
+  function recordHints(compiled) {
+    let out = [], need = /* @__PURE__ */ new Set();
+    for (let n of compiled.nodes) n.required && n.done && conditionRefs2(n.done).facts.forEach((f) => need.add(f));
+    for (let n of compiled.nodes)
+      for (let d of gives(n)) d.fact && need.has(d.fact) && criterionIssues(d.record).forEach((t) => out.push(`${d.fact}（${nodeName(n)}）的登记标准${t}`));
+    return out;
+  }
+  function clueDesignHints(compiled, { setting = "" } = {}) {
+    return !compiled || !compiled.nodes ? [] : [...chainHints(compiled), ...timeGapHints(compiled, setting), ...deadlineHints(compiled), ...recordHints(compiled)];
+  }
+  var walk, timeAtoms, clockOnly, lower, upper, nodeName, gives, CN, INNER, CHOICE, METHOD, init_clue_design = __esm({
+    "src/core/clue-design.js"() {
+      init_clue_rules();
+      init_clue_project();
+      init_outline();
+      init_clue_model();
+      walk = (c, fn) => c && (fn(c), c.kind === "group" && (c.items || []).forEach((x) => walk(x, fn))), timeAtoms = (c) => {
+        let out = [];
+        return walk(c, (x) => x.kind === "time" && out.push(x)), out;
+      }, clockOnly = (v) => /^\d{1,2}[:：]\d{2}$/.test(String(v).trim()), lower = (a) => a.op === ">=" || a.op === ">", upper = (a) => a.op === "<=" || a.op === "<", nodeName = (n) => `${stageLabel(n.unit.stage.key)}·${n.name || n.uid}`, gives = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}), CN = { 零: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+      INNER = ["确信", "怀疑锁定", "认定", "意识到", "下定决心", "心动"], CHOICE = ["主角决定", "主角选择", "没有同行"], METHOD = /经(?:由|过)?[^，。；、]{1,12}(?:未果|之后)|(?:必须|只有|只能)(?:先|通过|经过|靠|亲自)/;
+    }
+  });
+
   // src/core/clue-project.js
   function choicePhase(snapshot, node) {
     let cv = snapshot && snapshot.choices;
@@ -6152,12 +6261,12 @@ ${u.yaml}`].filter(Boolean).join(`
     let compiled = compileClue2(volumes || []), target = (volumes || []).find((v) => v.id === targetVolumeId), mine = compiled.nodes.filter((n) => n.unit.volume === target), myFacts = new Set(mine.flatMap((n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact)).filter(Boolean)), myNodes = new Set(mine.map((n) => n.uid).filter(Boolean)), out = [];
     for (let v of volumes || []) {
       if (v === target) continue;
-      let nodes = compiled.nodes.filter((n) => n.unit.volume === v), gives2 = [...new Set(nodes.flatMap((n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact)).filter(Boolean))], refs = volumeUses(compiled, v), uses = [...refs.facts].filter((f) => myFacts.has(f)).concat([...refs.nodes].filter((x) => myNodes.has(x))), line = isPlainObject(v.line) ? v.line : {}, head = `- ${volumeShowName(v)}${clueText2(line.简介) ? `：${clueText2(line.简介)}` : ""}`;
+      let nodes = compiled.nodes.filter((n) => n.unit.volume === v), gives3 = [...new Set(nodes.flatMap((n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact)).filter(Boolean))], refs = volumeUses(compiled, v), uses = [...refs.facts].filter((f) => myFacts.has(f)).concat([...refs.nodes].filter((x) => myNodes.has(x))), line = isPlainObject(v.line) ? v.line : {}, head = `- ${volumeShowName(v)}${clueText2(line.简介) ? `：${clueText2(line.简介)}` : ""}`;
       out.push(
         [
           head,
           nodes.some((n) => n.uid) && `  节点 id：${nodes.map((n) => n.uid).filter(Boolean).join("、")}`,
-          gives2.length && `  产出事实：${gives2.join("、")}`,
+          gives3.length && `  产出事实：${gives3.join("、")}`,
           uses.length && `  用到这条线的：${uses.join("、")}（改写时不能删掉或改编号）`
         ].filter(Boolean).join(`
 `)
@@ -6176,13 +6285,13 @@ ${out.join(`
     let brief = [];
     for (let v of list3) {
       if (want.has(v.id)) continue;
-      let nodes = compiled.nodes.filter((n) => n.unit.volume === v), gives2 = [...new Set(nodes.flatMap((n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact)).filter(Boolean))], refs = volumeUses(compiled, v), uses = [...refs.facts].filter((f) => mineFacts.has(f)).concat([...refs.nodes].filter((x) => mineNodes.has(x))), line = isPlainObject(v.line) ? v.line : {}, stages = v.stages.map((s) => stageLabel(s.key)).join("、");
+      let nodes = compiled.nodes.filter((n) => n.unit.volume === v), gives3 = [...new Set(nodes.flatMap((n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact)).filter(Boolean))], refs = volumeUses(compiled, v), uses = [...refs.facts].filter((f) => mineFacts.has(f)).concat([...refs.nodes].filter((x) => mineNodes.has(x))), line = isPlainObject(v.line) ? v.line : {}, stages = v.stages.map((s) => stageLabel(s.key)).join("、");
       brief.push(
         [
           `- ${volumeShowName(v)}${clueText2(line.简介) ? `：${clueText2(line.简介)}` : ""}`,
           stages && `  阶段：${stages}`,
           nodes.some((n) => n.uid) && `  节点 id：${nodes.map((n) => n.uid).filter(Boolean).join("、")}`,
-          gives2.length && `  产出事实：${gives2.join("、")}`,
+          gives3.length && `  产出事实：${gives3.join("、")}`,
           uses.length && `  用到上面完整附带的线：${uses.join("、")}`
         ].filter(Boolean).join(`
 `)
@@ -6219,9 +6328,9 @@ ${brief.join(`
     for (let l of compiled.lines || []) lines3.push(`- 线 ${l.id}（${l.kind === "main" ? "主线" : "支线"}）「${l.name}」`);
     for (let node of compiled.nodes) {
       if (!node.uid) continue;
-      let item = isPlainObject(node.item) ? node.item : {}, gives2 = discoveryList2(item).map((d) => d.fact).filter(Boolean), needs = [...new Set([node.open, node.done].flatMap((c) => [...conditionRefs2(c).facts]))];
+      let item = isPlainObject(node.item) ? node.item : {}, gives3 = discoveryList2(item).map((d) => d.fact).filter(Boolean), needs = [...new Set([node.open, node.done].flatMap((c) => [...conditionRefs2(c).facts]))];
       lines3.push(
-        `- ${node.uid}「${node.name}」${clueText2(item.入口) ? ` 入口：${clueText2(item.入口)}` : ""}${gives2.length ? ` · 产出 ${gives2.join("、")}` : ""}${needs.length ? ` · 用到 ${needs.join("、")}` : ""}`
+        `- ${node.uid}「${node.name}」${clueText2(item.入口) ? ` 入口：${clueText2(item.入口)}` : ""}${gives3.length ? ` · 产出 ${gives3.join("、")}` : ""}${needs.length ? ` · 用到 ${needs.join("、")}` : ""}`
       );
     }
     return lines3.join(`
@@ -6372,12 +6481,12 @@ ${brief.join(`
     return { ...snap2 || {}, facts, knowledge, tables };
   }
   function withdrawnFillPlan(compiled, snap2, prog, config, fact) {
-    let gives2 = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), base = computeClueState2(compiled, snap2, prog, config), done = new Set(base.nodeStates.filter((s) => s.status === "done").map((s) => s.node)), overs = prog && prog.overrides || {};
-    for (let p of compiled.nodes.filter((n) => gives2(n).includes(fact))) {
+    let gives3 = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), base = computeClueState2(compiled, snap2, prog, config), done = new Set(base.nodeStates.filter((s) => s.status === "done").map((s) => s.node)), overs = prog && prog.overrides || {};
+    for (let p of compiled.nodes.filter((n) => gives3(n).includes(fact))) {
       let at = compiled.nodes.indexOf(p), opens = (list3) => {
         let ov = { ...overs };
         for (let n of list3) ov[n.uid] = { ...ov[n.uid] || {}, done: "force" };
-        let have = new Set(list3.flatMap(gives2)), st10 = computeClueState2(compiled, assumeHave(compiled, snap2, config, have), { ...prog, overrides: ov }, config), s = st10.nodeStates.find((x) => x.node === p);
+        let have = new Set(list3.flatMap(gives3)), st10 = computeClueState2(compiled, assumeHave(compiled, snap2, config, have), { ...prog, overrides: ov }, config), s = st10.nodeStates.find((x) => x.node === p);
         return !!s && !!s.open && s.open.v === TRI2.t;
       };
       if (opens([])) return [];
@@ -6394,11 +6503,11 @@ ${brief.join(`
   }
   function nodeFrontier(compiled, state, snap2, prog, config, { cap = FRONTIER_CAP } = {}) {
     if (!state || !state.nodeStates) return null;
-    let gives2 = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), out = /* @__PURE__ */ new Set(), have = /* @__PURE__ */ new Set();
-    for (let ns of state.nodeStates) ns.status !== "locked" && (out.add(ns.node), gives2(ns.node).forEach((f) => have.add(f)));
+    let gives3 = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), out = /* @__PURE__ */ new Set(), have = /* @__PURE__ */ new Set();
+    for (let ns of state.nodeStates) ns.status !== "locked" && (out.add(ns.node), gives3(ns.node).forEach((f) => have.add(f)));
     let simSnap = assumeHave(compiled, snap2, config, have), sims = [computeClueState2(compiled, simSnap, prog, config), computeClueState2(compiled, simSnap, prog, config, { timeAhead: !0 })], realStarted = startedLines(state) || /* @__PURE__ */ new Set(), byUid = new Map(compiled.nodes.filter((n) => n.uid).map((n) => [n.uid, n])), added = 0, take = (node) => {
       if (!node || out.has(node)) return !1;
-      let fresh = gives2(node).filter((f) => !have.has(f));
+      let fresh = gives3(node).filter((f) => !have.has(f));
       return added + fresh.length > cap ? !1 : (added += fresh.length, out.add(node), !0);
     };
     out.lines = /* @__PURE__ */ new Set();
@@ -6562,7 +6671,7 @@ ${brief.join(`
       kept: plan.facts.filter((f) => haveFacts.has(f.code)).map((f) => f.code)
     };
   }
-  function checkClueDraft2(draftVolumes, existingVolumes, { keepIds = [], isObtained = () => !1, obtainedFacts = [], claimedFacts = [], applied = null, tables = null } = {}) {
+  function checkClueDraft2(draftVolumes, existingVolumes, { keepIds = [], isObtained = () => !1, obtainedFacts = [], claimedFacts = [], applied = null, tables = null, setting = "" } = {}) {
     let out = [], draft = compileClue2(draftVolumes || []), existing = compileClue2(existingVolumes || []), keep = new Set(keepIds), existingIds = new Set(existing.nodes.map((n) => n.uid).filter((id) => id && !keep.has(id)));
     out.push(...draft.errors.filter((e) => !/引用了不存在的节点|引用了不存在的线/.test(e)));
     let dup = draft.nodes.filter((n) => n.uid && existingIds.has(n.uid)).map((n) => n.uid);
@@ -6623,7 +6732,7 @@ ${brief.join(`
     let plain = (n) => n.kind === "main" && !n.choice && !n.ending, noDone = draft.nodes.filter((n) => plain(n) && !n.done).map((n) => n.uid || n.name);
     noDone.length && out.push(`这些剧情节点没有完成条件，只能人工标记完成：${noDone.join("、")}`);
     let noFind = draft.nodes.filter((n) => plain(n) && !discoveryList2(isPlainObject(n.item) ? n.item : {}).length).map((n) => n.uid || n.name);
-    if (noFind.length && out.push(`这些剧情节点没有「发现」：${noFind.join("、")}`), !applied) return out;
+    if (noFind.length && out.push(`这些剧情节点没有「发现」：${noFind.join("、")}`), out.push(...clueDesignHints(draft, { setting })), !applied) return out;
     let reach = clueReachability2(applied, { knownFacts: obtainedFacts, claimedFacts }), list3 = (xs) => xs.slice(0, 6).map((x) => `${x.stage}${x.node ? `·${x.node}` : ""}（${x.why}）`).join("；");
     reach.verdict === "blocked" && out.push(`按大纲自身推演，有走不通的地方：${list3([...reach.stuckStages, ...reach.stuckNodes])}`), reach.verdict === "unknown" && out.push(`有些地方要看时间、知情、表格里的值或玩家的选择才能走通，这里判断不了：${list3([...reach.stuckStages, ...reach.stuckNodes])}`);
     for (let r of clueAlternativeRoutes2(applied, { knownFacts: obtainedFacts, claimedFacts }))
@@ -6816,7 +6925,7 @@ ${guide ? `${guide}
     );
   }
   function clueReachability2(volumes, { knownFacts = [], claimedFacts = [] } = {}) {
-    let compiled = compileClue2(volumes || []), have = new Set(knownFacts), claimed = new Set(claimedFacts), external = /* @__PURE__ */ new Set(), cfg = normalizeClue({ mode: "clue", autoFocusSingle: !1 }), gives2 = new Map(
+    let compiled = compileClue2(volumes || []), have = new Set(knownFacts), claimed = new Set(claimedFacts), external = /* @__PURE__ */ new Set(), cfg = normalizeClue({ mode: "clue", autoFocusSingle: !1 }), gives3 = new Map(
       compiled.nodes.map((n) => [
         n,
         discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean)
@@ -6839,7 +6948,7 @@ ${guide ? `${guide}
     for (let u of compiled.units)
       u.clue && [u.clue.enter, u.clue.end].forEach((c) => conditionRefs2(c).facts.forEach((f) => allFacts.add(f)));
     for (let n of compiled.nodes)
-      nodeConds(n).forEach((c) => conditionRefs2(c).facts.forEach((f) => allFacts.add(f))), gives2.get(n).forEach((f) => allFacts.add(f));
+      nodeConds(n).forEach((c) => conditionRefs2(c).facts.forEach((f) => allFacts.add(f))), gives3.get(n).forEach((f) => allFacts.add(f));
     let state = null, lineProg = { lines: {} };
     for (let round = 0; round < 64; round++) {
       let facts = claimSnapshot2(allFacts, have, claimed), knowledge = [...knowActors].flatMap(
@@ -6852,7 +6961,7 @@ ${guide ? `${guide}
       if (Object.keys(lineProg.lines).length !== before0) continue;
       let before = have.size;
       for (let s of state.nodeStates)
-        (s.status === "available" || s.status === "active" || s.status === "done") && gives2.get(s.node).forEach((f) => have.add(f));
+        (s.status === "available" || s.status === "active" || s.status === "done") && gives3.get(s.node).forEach((f) => have.add(f));
       if (have.size === before) break;
     }
     let stuckStages = [], stuckNodes = [], depends = !1;
@@ -6892,7 +7001,7 @@ ${guide ? `${guide}
     };
   }
   function clueAlternativeRoutes2(volumes, { knownFacts = [], claimedFacts = [] } = {}) {
-    let compiled = compileClue2(volumes || []), out = [], cfg = normalizeClue({ mode: "clue", autoFocusSingle: !1 }), units = compiled.units, claimed = new Set(claimedFacts), gives2 = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), reach = null, obtainable = () => reach || (reach = new Set(clueReachability2(volumes, { knownFacts, claimedFacts }).obtainable)), all = /* @__PURE__ */ new Set([...knownFacts, ...claimed]), knowActors = /* @__PURE__ */ new Map(), knowAtoms = (cond) => {
+    let compiled = compileClue2(volumes || []), out = [], cfg = normalizeClue({ mode: "clue", autoFocusSingle: !1 }), units = compiled.units, claimed = new Set(claimedFacts), gives3 = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), reach = null, obtainable = () => reach || (reach = new Set(clueReachability2(volumes, { knownFacts, claimedFacts }).obtainable)), all = /* @__PURE__ */ new Set([...knownFacts, ...claimed]), knowActors = /* @__PURE__ */ new Map(), knowAtoms = (cond) => {
       if (cond) {
         if (cond.kind === "group") return cond.items.forEach(knowAtoms);
         cond.kind === "know" && knowActors.set(cond.fact, (knowActors.get(cond.fact) || /* @__PURE__ */ new Set()).add(cond.actor));
@@ -6901,7 +7010,7 @@ ${guide ? `${guide}
     for (let u of units)
       u.clue && [u.clue.enter, u.clue.end].forEach((c) => (conditionRefs2(c).facts.forEach((f) => all.add(f)), knowAtoms(c)));
     for (let n of compiled.nodes)
-      nodeConds(n).forEach((c) => (conditionRefs2(c).facts.forEach((f) => all.add(f)), knowAtoms(c))), gives2(n).forEach((f) => all.add(f));
+      nodeConds(n).forEach((c) => (conditionRefs2(c).facts.forEach((f) => all.add(f)), knowAtoms(c))), gives3(n).forEach((f) => all.add(f));
     let snapshot = (have) => ({
       facts: claimSnapshot2(all, have, claimed),
       knowledge: [...knowActors].flatMap(
@@ -6914,13 +7023,13 @@ ${guide ? `${guide}
     for (let [ui, u] of units.entries()) {
       let own = compiled.nodes.filter((n) => n.unit === u), alts = own.filter((n) => n.kind === "main" && !n.required);
       if (alts.length < 2) continue;
-      let altFacts = new Set(alts.flatMap(gives2)), altIds = new Set(alts.map((n) => n.uid).filter(Boolean)), starts = alts.filter((n) => {
+      let altFacts = new Set(alts.flatMap(gives3)), altIds = new Set(alts.map((n) => n.uid).filter(Boolean)), starts = alts.filter((n) => {
         let refs = conditionRefs2(n.open);
-        return ![...refs.facts].some((f) => altFacts.has(f) && !gives2(n).includes(f)) && ![...refs.nodes].some((id) => altIds.has(id) && id !== n.uid);
+        return ![...refs.facts].some((f) => altFacts.has(f) && !gives3(n).includes(f)) && ![...refs.nodes].some((id) => altIds.has(id) && id !== n.uid);
       });
       if (starts.length < 2) continue;
       let base = new Set(knownFacts), got2 = obtainable(), required = own.filter((n) => n.required), sideNodes = compiled.nodes.filter((n) => n.unit.line && n.unit.line !== u.line && n.unit.line.kind === "side"), sideLines = new Set(sideNodes.map((n) => n.unit.line.id));
-      for (let n of compiled.nodes) units.indexOf(n.unit) < ui && !sideNodes.includes(n) && gives2(n).forEach((f) => got2.has(f) && base.add(f));
+      for (let n of compiled.nodes) units.indexOf(n.unit) < ui && !sideNodes.includes(n) && gives3(n).forEach((f) => got2.has(f) && base.add(f));
       let route = (have) => {
         let lines3 = {};
         for (let round = 0; round < 8; round++) {
@@ -6933,7 +7042,7 @@ ${guide ? `${guide}
       }, entry = new Set(base);
       for (let round = 0; round < 32; round++) {
         let st10 = route(entry), before = entry.size;
-        for (let ns of st10.nodeStates) sideNodes.includes(ns.node) && ns.status !== "locked" && gives2(ns.node).forEach((f) => entry.add(f));
+        for (let ns of st10.nodeStates) sideNodes.includes(ns.node) && ns.status !== "locked" && gives3(ns.node).forEach((f) => entry.add(f));
         if (entry.size === before) break;
       }
       if (!(units.length && route(entry).stageStates.get(u.id).entered.v !== TRI2.t))
@@ -6943,7 +7052,7 @@ ${guide ? `${guide}
             state = route(have);
             let before = have.size;
             for (let ns2 of state.nodeStates)
-              allowed.has(ns2.node) && ns2.status !== "locked" && (ns2.node.required || sideNodes.includes(ns2.node) || used.includes(ns2.node) || used.push(ns2.node), gives2(ns2.node).forEach((f) => have.add(f)));
+              allowed.has(ns2.node) && ns2.status !== "locked" && (ns2.node.required || sideNodes.includes(ns2.node) || used.includes(ns2.node) || used.push(ns2.node), gives3(ns2.node).forEach((f) => have.add(f)));
             if (have.size === before) break;
           }
           let s = state.stageStates.get(u.id), next = units[ui + 1] && units[ui + 1].line === u.line ? units[ui + 1] : null, ns = next && state.stageStates.get(next.id), tri = (x) => x && x.v, endV = s.done ? TRI2.t : s.entered.v !== TRI2.t ? tri(s.entered) : s.requiredLeft.length ? TRI2.f : tri(s.end), nextV = next ? tri(ns.entered) : TRI2.t, verdict = endV === TRI2.t && nextV === TRI2.t ? "ok" : endV === TRI2.f || endV === TRI2.t && nextV === TRI2.f ? "blocked" : "unknown", why = verdict === "ok" ? "" : endV !== TRI2.t ? `本阶段结束${verdict === "unknown" ? "要看运行时的情况" : "不了"}：${(s.entered.v !== TRI2.t ? s.entered.reasons : s.end.reasons).join("；") || s.requiredLeft.map((n) => n.uid).join("、")}` : `下一阶段${verdict === "unknown" ? "能否进入要看运行时的情况" : "进不去"}：${ns.entered.reasons.join("；")}`, need = verdict === "ok" ? null : endV !== TRI2.t ? s.entered.v !== TRI2.t ? u.clue && u.clue.enter : u.clue && u.clue.end : next && next.clue && next.clue.enter;
@@ -6960,7 +7069,7 @@ ${guide ? `${guide}
             nodeNames: used.map((n) => n.name || n.uid),
             at: verdict === "ok" ? "" : endV !== TRI2.t ? s.entered.v !== TRI2.t ? "enter" : s.requiredLeft.length ? "required" : "end" : "next",
             nextStageId: next ? next.id : "",
-            gets: [...have].filter((f) => used.some((n) => gives2(n).includes(f))),
+            gets: [...have].filter((f) => used.some((n) => gives3(n).includes(f))),
             needs: need ? [...conditionRefs2(need).facts].filter((f) => !have.has(f)) : [],
             left: s.requiredLeft.map((n) => n.name || n.uid)
           });
@@ -7050,6 +7159,7 @@ ${guide ? `${guide}
       init_outline();
       init_inject();
       init_choice();
+      init_clue_design();
       CLUE_STATUS_TEXT = { locked: "未开放", available: "可进行", active: "进行中", done: "已完成" };
       FRONTIER_CAP = 30;
       ARRIVE_RULE = "用户这一轮刚到这里：只写到达时自然看到的、对方主动说出的；需要用户进一步搜查、说服、检验才能得到的，留到用户真的做了再写。", CLUE_OFF_MATERIAL_RULE2 = "用户转去调查另一件事，而本轮材料没有提供那件事的具体发现时，写到到达、接触和开始调查为止：可以写环境、人物和对方的反应；东西上写着什么、翻开或打开后看到什么、对方说出的关键信息，都不要自己编，待后续材料提供后再写。本轮已经提供的发现、前文已经明确的内容以及普通日常行动，可以按实际行动继续，不必机械等到下一轮。";
@@ -7748,21 +7858,21 @@ ${guide ? `${guide}
     return !f.error && tierOrderInNote2(f.sheet.note, atom.tiers);
   }
   function confirmTierOrder2(volumes, tiers) {
-    let want = (tiers || []).join(""), changed = !1, walk = (v) => {
+    let want = (tiers || []).join(""), changed = !1, walk2 = (v) => {
       if (Array.isArray(v)) {
-        let out2 = v.map(walk);
+        let out2 = v.map(walk2);
         return out2.some((x, i) => x !== v[i]) ? out2 : v;
       }
       if (!isPlainObject(v)) return v;
       let out = null;
       for (let [k, x] of Object.entries(v)) {
-        let y = walk(x);
+        let y = walk2(x);
         y !== x && ((out = out || { ...v })[k] = y);
       }
       let cur = out || v;
       return cur.表 !== void 0 && Array.isArray(cur.档位) && cur.档位.map((t) => String(t ?? "").trim()).join("") === want && String(cur.顺序 ?? "").trim() !== "已确认" ? (changed = !0, { ...cur, 顺序: "已确认" }) : cur;
     }, next = (volumes || []).map((vol) => {
-      let line = walk(vol.line), stages = walk(vol.stages);
+      let line = walk2(vol.line), stages = walk2(vol.stages);
       return line === vol.line && stages === vol.stages ? vol : { ...vol, ...vol.line !== void 0 ? { line } : {}, stages };
     });
     return changed ? next : volumes;
@@ -9661,16 +9771,16 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       return (Array.isArray(fb.说法值) ? fb.说法值 : [fb.说法值 || "存疑"]).map(cellText2).includes(cellText2(status));
     }
     function knowGates(compiled, codes) {
-      let out = [], seen = /* @__PURE__ */ new Set(), walk = (c) => {
+      let out = [], seen = /* @__PURE__ */ new Set(), walk2 = (c) => {
         if (!c) return;
-        if (c.kind === "group") return c.items.forEach(walk);
+        if (c.kind === "group") return c.items.forEach(walk2);
         if (c.kind !== "know" || !codes.has(c.fact)) return;
         let k = `${c.fact}@${c.actor}@${c.verified ? 1 : 0}`;
         seen.has(k) || (seen.add(k), out.push({ fact: c.fact, actor: c.actor, verified: !!c.verified }));
       };
-      for (let u of compiled.units) u.clue && (walk(u.clue.enter), walk(u.clue.end));
-      for (let l of compiled.lines || []) walk(l.open);
-      for (let n of compiled.nodes) [n.open, n.early, n.done].forEach(walk);
+      for (let u of compiled.units) u.clue && (walk2(u.clue.enter), walk2(u.clue.end));
+      for (let l of compiled.lines || []) walk2(l.open);
+      for (let n of compiled.nodes) [n.open, n.early, n.done].forEach(walk2);
       return out;
     }
     function nodeFillIn(uid) {
@@ -10655,7 +10765,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
 
   // src/trpg/trpg-rows.js
   function trpgWantFacts(compiled, state, snap2, prog, config, { depth = TRPG_ROW_DEPTH, cap = TRPG_ROW_CAP } = {}) {
-    let want = /* @__PURE__ */ new Set(), have = /* @__PURE__ */ new Set(), add = (ns) => ns.status !== "locked" && gives(ns.node).forEach((f) => want.add(f));
+    let want = /* @__PURE__ */ new Set(), have = /* @__PURE__ */ new Set(), add = (ns) => ns.status !== "locked" && gives2(ns.node).forEach((f) => want.add(f));
     for (let ns of state && state.nodeStates || []) add(ns);
     for (let [id, f] of snap2 && snap2.facts || []) f && f.status === "confirmed" && have.add(id);
     let knowAtoms = /* @__PURE__ */ new Set();
@@ -10682,15 +10792,15 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     return want;
   }
   function trpgRowFilter(compiled, want) {
-    let produced = new Set(compiled.nodes.flatMap(gives));
+    let produced = new Set(compiled.nodes.flatMap(gives2));
     return (code) => !produced.has(code) || want.has(code);
   }
-  var TRPG_ROW_DEPTH, TRPG_ROW_CAP, gives, init_trpg_rows = __esm({
+  var TRPG_ROW_DEPTH, TRPG_ROW_CAP, gives2, init_trpg_rows = __esm({
     "src/trpg/trpg-rows.js"() {
       init_trpg_clue_rules();
       init_trpg_clue_project();
       init_outline();
-      TRPG_ROW_DEPTH = 1, TRPG_ROW_CAP = 30, gives = (n) => discoveryList(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean);
+      TRPG_ROW_DEPTH = 1, TRPG_ROW_CAP = 30, gives2 = (n) => discoveryList(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean);
     }
   });
 
@@ -14625,7 +14735,7 @@ ${ref.text}`).join(`
       ].join(`
 `), CLUE_SAMPLE_STAGE = `剧情_卷一_示例:
   阶段一_报案:
-    AI指令: 节奏平缓，以日常对话为主。
+    AI指令: 节奏平缓，以日常对话为主；只跟主角的视角，老板娘私下做的事不写进正文。
     主线节点:
       - id: n01_report
         名称: 接受报案
@@ -14639,7 +14749,7 @@ ${ref.text}`).join(`
         完成条件: {事实: F01}
         作者备注: <仅作者>真正的小偷是老板娘的侄子。</仅作者>
   阶段二_调查:
-    AI指令: 允许玩家自由选择先查哪条线。
+    AI指令: 允许玩家自由选择先查哪条线；问话时人物说话留余地，没查到的不替主角说破。
     # 账本是必需节点；另外证词和后门手印任有一样，本阶段才结束（证人拒绝作证时，凭手印也能继续）。
     结束条件: {任一: [{事实: F03}, {事实: F05}]}
     主线节点:
@@ -14695,22 +14805,29 @@ ${ref.text}`).join(`
         "顶层键是剧情线的名字「剧情_卷X_标题」（YAML 里照旧叫卷），下面是阶段「阶段N_标题」。阶段字段：AI指令、主线节点、支线事件，可选 进入条件、结束条件。不写时间范围。",
         "· 叫法对照：作者界面上说的「剧情线」= YAML 顶层的一卷；「剧情节点」= 阶段里的 主线节点:；「可选事件」= 阶段里的 支线事件:。输出时只用 YAML 键名（主线节点、支线事件），不要写成「剧情节点:」「可选事件:」。",
         "线索模式按「拿到什么才能往下走」组织剧情，不按时间排事件。每个节点是一处可以调查、交谈或行动的场景，可以持续多楼，允许失败、离开、再回来。不要为走路、寒暄这类动作单独建节点。",
+        "正文只拿到主角当前所在那一场的场景和发现，别处节点的场景它看不到。所以：",
+        "· 几处同时发生的事（突袭、决战里几处同时出事）允许玩家选择，不要求逐处到场，写大纲时也不知道玩家会在哪一处：每一处现场写成「必需: false」的节点。这一段必须交代的结果，放进一个必需的、玩家能走进去的报信或善后节点（优先复用已有节点），写成它的发现；入口写清何时、在哪里听到后续（如「天亮后回值房听各处的消息」）。这个节点的完成条件覆盖必须交代的那几条结果（{全部: [...]}），都交代了阶段才结束。",
+        "· 是否必需，看这个结果是否必须交代，不看主角是否在场：必要的结果不因主角不在场就改成可选，需要交代的开场铺垫和收尾同理。「任一」只用于能达成同一个推进目标的几条替代途径，不要因为几处里任一处出了事就结束阶段。",
+        "阶段的 AI指令：一两句写给正文的这一段写法——基调和节奏；视角（只跟主角，还是穿插别的角色；穿插时写明哪些事在被告知之前主角不知道）；时间怎么过（没有新消息时可以用「几天后」过渡）。不写剧情内容和答案；同样的要求只写在这里，不在每个节点重复。",
         "节点字段：id、名称、入口、地点、场景、发现、完成条件，可选 开放条件、提前条件、相关事实、必需、作者备注。",
         "· id：英文字母开头的稳定编号（如 n05_archive），全大纲唯一。已有节点的 id 不要改。",
         "· 名称、作者备注只给作者看；入口是节点开放后告诉正文「可以去做这件事」的一句话，不能含答案。",
         "· 地点写具体的地方（如「码头仓库值夜棚」），不写「附近」「街上」。一段剧情要用到几个地方时都列出来：地点: [码头仓库, 值夜棚]。",
-        "· 场景写进入时看到的情况，不写调查结果。",
-        "· 发现：列表，每项是 {事实, 内容, 记录}。事实是事实编号（如 F05）；内容是查到时可以揭示的结果；记录是给填表模型的判断标准，写清「正文出现什么才算拿到」，不要复述答案。",
+        "· 场景写进入时看到的情况，不写调查结果。场景会交给正文，作者备注不会：要正文照着写的（比如被追问时的应对）都写在场景里。后面才揭开的秘密，在揭开之前的节点场景里写一句被追问时的应对（「若主角追问他昨晚去了哪，他只说出去走了走，把话题岔开」）：只写能说什么、怎么岔开，不点出秘密是什么。",
+        "· 发现：列表，每项是 {事实, 内容, 记录}。事实是事实编号（如 F05）；内容是这一场可以揭示的结果，只写主角当场能看到、听到的，别人私下做的事和幕后真相写进作者备注。",
+        "· 记录是给填表模型的判断标准，写清「正文出现什么才算拿到」，不复述答案。按事实的类型写：某人得知了什么（证词、文件、痕迹）——写谁得知、得知到什么程度（当面听到、亲手打开读到、看清）；发生了什么事（警报响了、人被救出、有人启程）——写这个结果在正文里出现，谁做成的都算；主角自己的举动（动身、留下来等候）——写看得见的举动，不写怎么想、怎么决定、用什么办法。每条只写一件事；「…不算」只用来防提前登记。",
         "· 一个事实编号只记一件能单独揭示的事；能分开知道的两件事拆成两个编号。",
         "· 先明确这个编号追踪哪件事。「老人确实对主角说了这句话」可以由主角亲耳听见来确认；「老人所说的事情是真的」仍需独立证据，要用另一个编号。门槛要求「取得证词」时，用追踪发言的那个编号，不要用「知情」（「知情」连主角自己的推测也算）。",
         "· 只是传闻、推测或未经证实的说法，记录里写「记为存疑」；只有可靠实物、明确验证或亲耳听到的发言本身，才记为已核实。",
-        "条件写法（YAML 对象，最多两层组合）：{事实: F01}（正文里已经出现：已核实，或证词、传闻已经说出口记为存疑都算）、{核实: F01}（必须已核实，说法不算）、{知情: F01@角色}（该角色有任何知情记录，含传闻和自己的推测）、{核实: F01@角色}、{节点: n01}（节点已完成）、{全部: [...]}、{任一: [...]}。主角写作 user。",
+        "条件写法（YAML 对象，最多两层组合）：{事实: F01}（正文里已经出现：已核实，或证词、传闻已经说出口记为存疑都算）、{核实: F01}（必须已核实，说法不算）、{知情: F01@角色}（该角色有任何知情记录，含传闻和自己的推测）、{核实: F01@角色}、{节点: n01}（节点已完成）、「时间 >= 2024-05-29 00:00」（故事时间）、{全部: [...]}、{任一: [...]}。主角写作 user。",
         "· 门槛只要求「听到了这番话」「拿到了这份证词」时用 {事实}；要求「这件事被证实」时才用 {核实}。证词、传闻类的发现在填表时记为存疑，如果用 {核实} 去等它，节点永远完不成。",
         "· 完成条件必须写，并且只依赖本节点自己的发现，或正文中可以确定的知情。",
-        "· 开放条件 / 进入条件依赖之前节点的发现。同一阶段的多个节点尽量互不依赖，让玩家可以自选顺序。",
+        "· 开放条件 / 进入条件只写因果前提。每写一个 {节点: X} 或依赖前一步发现的条件，都问一句：没有 X，这件事真的不会发生吗？只是原作里 X 排在前面的，去掉这个条件，改成并行或时间条件。同一阶段的节点尽量互不依赖，让玩家可以自选顺序。",
+        '· 时间条件能不用就不用，只用来挡住「日子没到就不会发生」的事，并且只在前面的正文一定会说出这个日期时用（请柬、约定、通知）；门槛就写那个日期，不另编提前几天的日子。几周、几个月没有剧情的空档，不设玩家不知道的日期门槛：在空档前放一个不设门槛的节点交代下一件事的日期，或在场景开头写「进入这一场时，先用一两句把时间推进到某月某日」。限时机会（生日、节日、只在那几天才有、错过就没了）写进阶段的「支线事件:」（默认不阻塞阶段），同时写上下限：{全部: ["时间 >= 2024-05-29 00:00", "时间 <= 2024-05-31 23:59"]}；后面的节点不要以它为前提。主线节点不写时间上限，过了日期它就永远打不开，主线会卡死。',
         "· 关键结论最好有两条获得途径（用「任一」），避免某个角色不配合就永远卡住。替代途径上的节点写「必需: false」，各条途径产出的事实都写进下一步条件的「任一」里。能不能走通由插件按条件检查。",
+        "· 互斥的路线（选 A / 选 B、走这条支线 / 不走）要写死：另一条路的节点加上排除条件，走任一条时另一条的节点都不会打开。",
         "· 只引用大纲里确实有节点产出的事实编号。",
-        "真相、幕后安排等不能提前给正文的内容，写在作者备注里，用 <仅作者>…</仅作者> 包住。",
+        "真相、幕后安排等不能提前给正文的内容，写在作者备注里，用 <仅作者>…</仅作者> 包住。作者备注里不写依赖别的事先后的细节（「此时那封信还没寄出」），玩家的走向会打乱先后。",
         "每个阶段 1 到 4 个剧情节点（主线节点:）。可选事件（支线事件:）可以不写，写法与剧情节点相同，默认不阻塞阶段。"
       ].join(`
 `);
@@ -15110,13 +15227,13 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
   });
 
   // src/trpg/trpg-steer.js
-  function nodeName(ns) {
+  function nodeName2(ns) {
     return ns.node.name || ns.node.uid;
   }
   function sceneHintHtml(c) {
     if (!c || !KP_UNSET_SOURCES.includes(c.state.focus.source)) return "";
     let nodes = c.state.nodeStates.filter((ns) => (ns.status === "available" || ns.status === "active") && !ns.disabled && ns.node.uid);
-    return `<p class="pi-hint is-warn">${KP_UNSET_HINT}</p>${nodes.length ? `<div class="pi-row"><select class="pi-sel pi-grow" data-kp-scene>${nodes.map((ns) => `<option value="${esc(ns.node.uid)}">${esc(nodeName(ns))}</option>`).join("")}</select><button type="button" class="pi-btn is-sm" data-act="kp-scene">设为本轮场景</button></div>` : ""}`;
+    return `<p class="pi-hint is-warn">${KP_UNSET_HINT}</p>${nodes.length ? `<div class="pi-row"><select class="pi-sel pi-grow" data-kp-scene>${nodes.map((ns) => `<option value="${esc(ns.node.uid)}">${esc(nodeName2(ns))}</option>`).join("")}</select><button type="button" class="pi-btn is-sm" data-act="kp-scene">设为本轮场景</button></div>` : ""}`;
   }
   function timelineHintHtml(project, now) {
     return now == null && parseTimeline(project.setting && project.setting.text).length ? '<p class="pi-hint">没有读到游戏内时间，时间线不会自动推进。</p>' : "";
@@ -16161,14 +16278,19 @@ ${floor.text}`).join(`
         content: [
           "你在帮作者给剧情里的关键事实写标签和登记口径。两样都会写进数据库表格，填表模型每一楼都看得到，所以都不能透露答案。",
           "标签：两到八个字的中性名字，只说「这是关于什么的」，不说「查到了什么」。例：「看守的证词」「抽屉里的单据」。不写人物真名、身份、动机、结论。",
-          "登记口径：一两句话，写清正文写到哪里才算拿到这一条。要写清三件事：",
-          "1. 谁取得：写材料里取得它的人（材料写「老周询问看守」，就写老周问到），不要一律改成「主角」。材料没写是谁，或写的是 <user>，才写「主角」。",
+          "登记口径：一两句话，写清正文写到哪里才算拿到这一条。先看这条事实属于哪一类：",
+          "- 得知类：某人得知了什么（证词、文件、看到的痕迹、读到的内容）。",
+          "- 事件类：发生了什么事（警报响了、闸门关上、人被救出、有人启程离开）。别人做成也一样算数；主角可能在场，也可能事后才听说。",
+          "- 举动类：主角自己的举动（动身去某地、留下来等候、换了个地方打听）。",
+          "然后写清三件事：",
+          "1. 谁取得：得知类写材料里取得它的人（材料写「老周询问看守」，就写老周问到），不要一律改成「主角」；材料没写是谁，或写的是 <user>，才写「主角」。事件类不写由谁做成，写「谁…都算」；场景写了主角可能不在场的，再写「亲眼见到、听人转述、看到新闻都算」。",
           "2. 什么时候：点出这一步接在哪一步之后。「前提」给的是前一步开头的公开说法，把它概括成那件事写进口径（前提是「仓库后门外的泥地上好像留着痕迹，可以过去看看」，就写「查过仓库后门的痕迹之后」），不要只写「现场处理完后」，否则会和前面阶段的相似场面混在一起。",
-          "3. 做到哪一步：写取得的动作和看到、听到的程度（当面听到、亲手打开读到、看清是什么），不写看到、听到的内容本身（写「对方当面说出那晚看到了什么时」，不写他说了什么）；再写一句什么不算，如只是到了地方、看到上了锁、对方推托没开口、远远看见还没看清、自己猜的。",
-          "作者登记标准里带出答案的部分不要照抄。",
+          "3. 做到哪一步：得知类写取得的动作和看到、听到的程度（当面听到、亲手打开读到、看清是什么），不写看到、听到的内容本身（写「对方当面说出那晚看到了什么时」，不写他说了什么）；事件类写这个结果在正文里出现；举动类写看得见的举动（已经出发、留在原地等着），不写怎么想、怎么决定、用了什么办法。再写一句什么不算，如只是到了地方、看到上了锁、对方推托没开口、远远看见还没看清、自己猜的、还只是计划。「不算」只用来防登记得太早，不用来卡做法。",
+          "作者登记标准里带出答案的部分不要照抄。作者标准是按自己设想的走法写的，常常写成「主角亲手…」「经某人试探未果…」「主角认清 / 确信…」：按上面的类型改写，事件类去掉由谁做，举动类去掉心理和做法。",
           "写的时候还要注意：",
+          "- 一条口径只验收一件事，不写「A 且 B 且 C」；另一处同时发生、取得的人看不到的事，不写进口径。",
           "- 证词、传闻、某人的说法，写「当面说出时登记，记为存疑」；实物、痕迹、原件、亲眼验证，写「亲眼看清 / 读到时登记」，不写存疑（实物看不出是谁的也照样是亲眼看到）。表格状态只有「已核实」「存疑」，材料里的「传闻」「推测」「证词」都写成「记为存疑」。",
-          "- 判断、结论类（如「证词被推翻」）：写「读到某样东西之后，正文里明确说出这个判断时登记」，不写判断的内容。",
+          "- 判断、结论类（如「证词被推翻」）：写「读到某样东西之后，正文里有人当面说出这个判断时登记」，不写判断的内容，也不写成某人心里认定（心里想的正文不写，填表模型也看不到）。",
           "- 有「另一种取得方式」的，口径要把每种方式都包括进去，否则走另一条路的玩家登记不上；一种是说法、一种是实物时，写「先记为存疑，拿到实物后改为已核实」。",
           "- 被条件用作「核实」的，写到被证实的那一步；只用作「事实」的，写到正文里出现即可。",
           "- 保留作者登记标准里只说形式、位置的细节（如「背面那行铅笔字」「信封上的邮戳」），不要写成「亲眼看清时」这种看到什么都算的说法；也不要和材料的取得方式冲突（材料里是当面说出的，不要求读到原件；东西本来没打开的，不把「没打开」写成不算）。",
@@ -16225,7 +16347,8 @@ ${block}`
     !label && warns.push("还没有标签"), !criterion && warns.push("还没有登记口径"), label && hit(label) && suspects.push({ where: "标签", piece: hit(label) }), criterion && hit(criterion) && suspects.push({ where: "口径", piece: hit(criterion) });
     for (let s of secrets) s && s.length >= 2 && `${label} ${criterion}`.includes(s) && warns.push(`出现了保密的名字「${s}」`);
     return label && label.length > 12 && warns.push("标签有点长，最好十个字以内"), criterion && !/不算|不计|不登记|不记|不能算|不能登记|没.{0,4}[开说读看到]|未.{0,2}[读看开]/.test(criterion) && warns.push("口径没写清楚什么情况不算（容易登记得太早）"), // 表格的状态只有「未获得 / 已核实 / 存疑」：口径写成「记为传闻 / 推测」，填表模型可能写错或不登记
-    criterion && (STATUS_WORD.exec(criterion) || [])[1] && warns.push(`口径写了「记为${STATUS_WORD.exec(criterion)[1]}」，表格只有「已核实」「存疑」两种，请改成「记为存疑」`), unsure && notes.push(unsure), ctx2.orphan && warns.push("大纲里没有节点产出这个事实"), { warns, suspects, notes };
+    criterion && (STATUS_WORD.exec(criterion) || [])[1] && warns.push(`口径写了「记为${STATUS_WORD.exec(criterion)[1]}」，表格只有「已核实」「存疑」两种，请改成「记为存疑」`), // D64：内心活动、限定由谁或怎么做、复合条件
+    criterionIssues(criterion).forEach((t) => warns.push(`口径${t}`)), unsure && notes.push(unsure), ctx2.orphan && warns.push("大纲里没有节点产出这个事实"), { warns, suspects, notes };
   }
   function factLabelReviewMessages(items) {
     let fence = "```", block = items.map(
@@ -16357,6 +16480,7 @@ ${block}`
   var STATUS_WORD, LABEL_BATCH_ITEMS, LABEL_BATCH_CHARS, init_fact_labels = __esm({
     "src/core/fact-labels.js"() {
       init_clue_rules();
+      init_clue_design();
       init_clue_project();
       init_outline();
       init_yaml();
@@ -16629,6 +16753,9 @@ ${joinText2(idx.作者资料)}`);
           ),
           onlyClue(
             "取得条件和替代路线以原文为准：原文明确写了的才整理成开放条件、「任一」和「必需: false」；原文没写取得条件的节点，开放条件留空；原文没写替代路线就只写一条，不要为了「多一条路」自己编。下面通用规则里「最好有两条获得途径」是从零写大纲时的建议，导入时不适用。节点能不能开放、几条路是否都走得通，由插件按条件检查，你不用推演。"
+          ),
+          onlyClue(
+            "节点是必需还是可选，导入时也照原文：开场铺垫和收尾照常是必需的，原文没说可以跳过的不改成可选。原文写了主角不在场、或几处同时出事的，按下面「别处同时发生的事」写：主角需要得知的结果放进他能走进去的报信或善后场景。阶段的 AI指令按下面的写法写，基调和节奏取自原文的笔调。"
           ),
           onlyClue(
             "材料里说「几条线先后不限、任一条完成即可继续」的（比如标题写成「第五阶段 a / 第五阶段 b」），把这几条线的节点放进**同一个阶段**（阶段名写成「阶段5_两条线」这样），各自写「必需: false」，阶段的结束条件用「任一」列出各条线的关键事实。**不要**写成「阶段5a」「阶段5b」两个阶段：阶段是先后进行的，后一个要等前一个结束才开放，两条线就都变成必须的了。"
@@ -17030,10 +17157,10 @@ ${add}` : add;
       fix: "让这个节点也产出能结束本阶段的线索；或者改成做完别的节点之后才开放它，这样它就不算单独的一条路。选哪种看原文的意思。"
     };
   }
-  function projectClueIssues(volumes, { secrets = null, knownFacts = [], claimedFacts = [] } = {}) {
+  function projectClueIssues(volumes, { secrets = null, knownFacts = [], claimedFacts = [], setting = "" } = {}) {
     let out = [], units = flattenUnits(volumes || []), marks = units.flatMap((u) => [stageLabel(u.stage.key), u.stage.key, ...stageNodes(u.stage.data).map((n) => nodeUid(n.item)).filter(Boolean)].map((t) => [t, u.stage.id])).sort((a, b) => b[0].length - a[0].length), hint = (text6) => (marks.find(([t]) => t && text6.includes(t)) || [])[1] || "";
     for (let t of compileClue2(volumes || []).errors) out.push({ level: "error", kind: "compile", text: t, plain: t, stageId: hint(t) });
-    let list3 = checkClueDraft2(volumes || [], [], { obtainedFacts: knownFacts, claimedFacts }).filter((t) => !/^这些(主线|剧情)节点没有/.test(t));
+    let list3 = checkClueDraft2(volumes || [], [], { obtainedFacts: knownFacts, claimedFacts, setting }).filter((t) => !/^这些(主线|剧情)节点没有/.test(t));
     for (let t of list3)
       out.some((x) => x.text === t) || out.push({
         level: /没有任何节点产出|不存在的节点|不存在的线|会一直开不了|编号和已有的线重复/.test(t) ? "error" : "warn",
@@ -17350,8 +17477,8 @@ ${mainLines}`,
       return [rid, no, t && clueText2(t.名称), m && m.name].filter(Boolean).some(
         (w) => w === no ? new RegExp(`(^|[^0-9])${esc2(w)}(?![0-9])`).test(text6) && !new RegExp(`与\\s*${esc2(w)}\\s*独立`).test(text6) : text6.includes(w)
       );
-    }, otherIds = (ident || []).filter((l) => l.编号 !== id), refsAny = otherIds.some((l) => mentions(l.编号)) || (mains || []).some((m) => mentions(m.id)), free = !!text6 && LINE_FREE_WORDS.test(text6) && !refsAny, stance = free ? "free" : text6 ? "stated" : "silent", atoms = [], errs = [], parsed = hasCond ? parseCondition2(cond, errs) : null, walk = (c) => c && (c.kind === "group" ? c.items.forEach(walk) : atoms.push(c));
-    walk(parsed);
+    }, otherIds = (ident || []).filter((l) => l.编号 !== id), refsAny = otherIds.some((l) => mentions(l.编号)) || (mains || []).some((m) => mentions(m.id)), free = !!text6 && LINE_FREE_WORDS.test(text6) && !refsAny, stance = free ? "free" : text6 ? "stated" : "silent", atoms = [], errs = [], parsed = hasCond ? parseCondition2(cond, errs) : null, walk2 = (c) => c && (c.kind === "group" ? c.items.forEach(walk2) : atoms.push(c));
+    walk2(parsed);
     let lineAtoms = atoms.filter((a) => a.kind === "line"), unbacked = lineAtoms.filter((a) => !mentions(a.line)).map((a) => a.line), others = atoms.filter((a) => a.kind !== "line"), problems2 = [];
     return unbacked.length && problems2.push(`要等${unbacked.join("、")}，但文档没提到${unbacked.length > 1 ? "它们" : "它"}`), stance === "free" && others.length && problems2.push(`多了${others.map((a) => a.raw || a.kind).join("、")}`), stance !== "free" && lineAtoms.length > unbacked.length && others.length && problems2.push(`除了等线，还多了${others.map((a) => a.raw || a.kind).join("、")}，请核对原文有没有这一项`), stance === "free" && win && problems2.push(`加了开启时段（${String(win.主线).trim()}）`), stance === "stated" && !lineAtoms.length && others.length && problems2.push(`是${others.map((a) => a.raw || a.kind).join("、")}，请核对原文是不是这个意思`), problems2.length ? {
       text: `${stance === "free" ? `文档里这条是独立的（${said}）` : stance === "stated" ? `文档写的是：${said}` : "文档没写这条的开启前提"}；AI写的开启条件${problems2.join("；")}`,
@@ -19559,9 +19686,9 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
   }
   function cnInt(s) {
     if (/^\d+$/.test(s)) return +s;
-    if (s.length === 1 && s in CN) return CN[s];
+    if (s.length === 1 && s in CN2) return CN2[s];
     let m = /^([一二两三四五六七八九])?十([一二三四五六七八九])?$/.exec(s);
-    return m ? (m[1] ? CN[m[1]] : 1) * 10 + (m[2] ? CN[m[2]] : 0) : null;
+    return m ? (m[1] ? CN2[m[1]] : 1) * 10 + (m[2] ? CN2[m[2]] : 0) : null;
   }
   function guessClock(text6) {
     let m = /^(凌晨|清晨|早上|早晨|上午|中午|下午|傍晚|晚上|夜里|夜晚|深夜)?\s*(\d{1,2}|[零〇一二两三四五六七八九十]{1,3})\s*(?:[:：]|点|时)\s*(半|整|\d{1,2}|[零〇一二三四五六七八九十]{1,3})?\s*分?\s*$/.exec(String(text6 || "").trim());
@@ -19713,7 +19840,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
     return out;
   }
-  var itemOf2, sat, isClock, quote, atomText, normAtom, isAny, isAll, empty, factAtom, STAGE_CONDS, NODE_CONDS, fixOf, shortText2, labelOf, CN, atomsOfUnit, init_trpg_import_check = __esm({
+  var itemOf2, sat, isClock, quote, atomText, normAtom, isAny, isAll, empty, factAtom, STAGE_CONDS, NODE_CONDS, fixOf, shortText2, labelOf, CN2, atomsOfUnit, init_trpg_import_check = __esm({
     "src/trpg/trpg-import-check.js"() {
       init_trpg_clue_rules();
       init_trpg_clue_project();
@@ -19731,7 +19858,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
         return x.length > n ? `${x.slice(0, n)}…` : x;
       };
       labelOf = (info, labels, code) => labels && labels[code] && labels[code].label || shortText2(info.get(code) && info.get(code).text) || "一条线索";
-      CN = { 零: 0, "〇": 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+      CN2 = { 零: 0, "〇": 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
       atomsOfUnit = (u, compiled) => [u.clue.enter, u.clue.end, ...compiled.nodes.filter((n) => n.unit === u).flatMap((n) => [n.open, n.early, n.done])].flatMap((c) => atomsOf2(c));
     }
   });
@@ -20763,8 +20890,8 @@ ${mainLines}`,
       return [rid, no, t && clueText(t.名称), m && m.name].filter(Boolean).some(
         (w) => w === no ? new RegExp(`(^|[^0-9])${esc2(w)}(?![0-9])`).test(text6) && !new RegExp(`与\\s*${esc2(w)}\\s*独立`).test(text6) : text6.includes(w)
       );
-    }, otherIds = (ident || []).filter((l) => l.编号 !== id), refsAny = otherIds.some((l) => mentions(l.编号)) || (mains || []).some((m) => mentions(m.id)), free = !!text6 && LINE_FREE_WORDS2.test(text6) && !refsAny, stance = free ? "free" : text6 ? "stated" : "silent", atoms = [], errs = [], parsed = hasCond ? parseCondition(cond, errs) : null, walk = (c) => c && (c.kind === "group" ? c.items.forEach(walk) : atoms.push(c));
-    walk(parsed);
+    }, otherIds = (ident || []).filter((l) => l.编号 !== id), refsAny = otherIds.some((l) => mentions(l.编号)) || (mains || []).some((m) => mentions(m.id)), free = !!text6 && LINE_FREE_WORDS2.test(text6) && !refsAny, stance = free ? "free" : text6 ? "stated" : "silent", atoms = [], errs = [], parsed = hasCond ? parseCondition(cond, errs) : null, walk2 = (c) => c && (c.kind === "group" ? c.items.forEach(walk2) : atoms.push(c));
+    walk2(parsed);
     let lineAtoms = atoms.filter((a) => a.kind === "line"), unbacked = lineAtoms.filter((a) => !mentions(a.line)).map((a) => a.line), others = atoms.filter((a) => a.kind !== "line"), problems2 = [];
     return unbacked.length && problems2.push(`要等${unbacked.join("、")}，但文档没提到${unbacked.length > 1 ? "它们" : "它"}`), stance === "free" && others.length && problems2.push(`多了${others.map((a) => a.raw || a.kind).join("、")}`), stance !== "free" && lineAtoms.length > unbacked.length && others.length && problems2.push(`除了等线，还多了${others.map((a) => a.raw || a.kind).join("、")}，请核对原文有没有这一项`), stance === "free" && win && problems2.push(`加了开启时段（${String(win.主线).trim()}）`), stance === "stated" && !lineAtoms.length && others.length && problems2.push(`是${others.map((a) => a.raw || a.kind).join("、")}，请核对原文是不是这个意思`), problems2.length ? {
       text: `${stance === "free" ? `文档里这条是独立的（${said}）` : stance === "stated" ? `文档写的是：${said}` : "文档没写这条的开启前提"}；AI写的开启条件${problems2.join("；")}`,
@@ -27246,7 +27373,7 @@ ${r2.yaml}`,
     return checkCache.set(key, n), n;
   }
   function checkHtml(view, project) {
-    let clue = isClueMode(project), current = clue && view.runtime.activeId() === view.projectId ? view.runtime.clue.compute() : null, { known, claimed } = chatFactSets2(current), base = outlineIssues(project.outline.volumes).filter((x) => !clue || x.kind !== "no-time"), more = clue ? projectClueIssues3(project, project.outline.volumes, { secrets: projectSecretNames(project), knownFacts: known, claimedFacts: claimed }) : [], errs = more.filter((x) => x.level === "error"), asks = more.filter((x) => x.level !== "error"), total = base.length + more.length, idOf2 = (x) => x.stageId || x.stageIds && x.stageIds[0] || x.volumeId || "", row3 = (x) => {
+    let clue = isClueMode(project), current = clue && view.runtime.activeId() === view.projectId ? view.runtime.clue.compute() : null, { known, claimed } = chatFactSets2(current), base = outlineIssues(project.outline.volumes).filter((x) => !clue || x.kind !== "no-time"), more = clue ? projectClueIssues3(project, project.outline.volumes, { secrets: projectSecretNames(project), knownFacts: known, claimedFacts: claimed, setting: (project.setting || {}).text || "" }) : [], errs = more.filter((x) => x.level === "error"), asks = more.filter((x) => x.level !== "error"), total = base.length + more.length, idOf2 = (x) => x.stageId || x.stageIds && x.stageIds[0] || x.volumeId || "", row3 = (x) => {
       let id = idOf2(x), body = `<span class="pi-pname">${esc(x.plain || x.text)}</span>${x.fix ? `<span class="pi-hint pi-check-fix">建议：${esc(x.fix)}</span>` : ""}`;
       return id ? `<button type="button" class="pi-titem is-issue pi-check-item" data-act="issue-go" data-id="${esc(id)}">${body}</button>` : `<div class="pi-titem is-issue pi-check-item">${body}</div>`;
     };
@@ -27385,7 +27512,7 @@ ${extra.length ? `<p class="pi-hint">另有字段：${esc(extra.join("、"))}（
       clueIssues = checkClueDraft2(
         good.flatMap((item) => item.volumes),
         view.project().outline.volumes,
-        { isObtained: (id) => known.includes(id), obtainedFacts: known, claimedFacts: claimed }
+        { isObtained: (id) => known.includes(id), obtainedFacts: known, claimedFacts: claimed, setting: (view.project().setting || {}).text || "" }
       );
     }
     return `<div class="pi-card"><h3>AI写的大纲<span class="pi-meta">${good.length}/${draft.n} ${vq(view, "卷", "条")}</span></h3>
@@ -27553,7 +27680,8 @@ ${extra.length ? `<p class="pi-hint">另有字段：${esc(extra.join("、"))}（
         obtainedFacts: obtained,
         claimedFacts: claimed,
         applied,
-        tables
+        tables,
+        setting: (project.setting || {}).text || ""
       }), draft.tableConds = tables ? tableCondReport2(draft.volumes, tables) : [], current && replaced.length) {
         let guard = historyGuard2(project.outline.volumes, applied, current.snap.cond || current.snap, current.prog, project.clue, {
           scope: new Set(keepIds)
@@ -35481,7 +35609,7 @@ ${suffix.trim()}` : body;
   }
 
   // src/index.js
-  var VERSION = "0.4.26", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  var VERSION = "0.4.27", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")

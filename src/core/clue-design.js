@@ -1,0 +1,167 @@
+// 大纲设计提醒（D64，2026-12-02）：机械检查查不出、但实玩会卡关或出戏的写法。
+// 来自一张线索卡的完整实测和写卡复核规则（同一阶段串成直线、玩家不知道的日期门槛、
+// 限时事件没有上限、登记标准写内心判断或限定做法）。只提醒，不拦。
+import { conditionRefs } from './clue-rules.js';
+import { discoveryList, clueText } from './clue-project.js';
+import { isPlainObject, stageLabel } from './outline.js';
+import { stripAuthorBlocks } from './clue-model.js';
+
+const walk = (c, fn) => c && (fn(c), c.kind === 'group' && (c.items || []).forEach((x) => walk(x, fn)));
+const timeAtoms = (c) => {
+    let out = [];
+    walk(c, (x) => x.kind === 'time' && out.push(x));
+    return out;
+};
+const clockOnly = (v) => /^\d{1,2}[:：]\d{2}$/.test(String(v).trim());
+const lower = (a) => a.op === '>=' || a.op === '>';
+const upper = (a) => a.op === '<=' || a.op === '<';
+const nodeName = (n) => `${stageLabel(n.unit.stage.key)}·${n.name || n.uid}`;
+const gives = (n) => discoveryList(isPlainObject(n.item) ? n.item : {});
+
+// ---------- 文字里的日期（月-日） ----------
+const CN = { 零: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+function cn2n(s) {
+    if (s === '十') return 10;
+    if (s.includes('十')) {
+        let [a, b] = s.split('十'),
+            t = a ? CN[a] : 1,
+            o = b ? CN[b] : 0;
+        return t == null || o == null ? null : t * 10 + o;
+    }
+    return s.length === 1 && s in CN ? CN[s] : null;
+}
+export function dateKeys(text) {
+    let keys = new Set(),
+        t = String(text ?? ''),
+        add = (m, d) => m >= 1 && m <= 12 && d >= 1 && d <= 31 && keys.add(`${m}-${d}`);
+    for (let m of t.matchAll(/(?:(\d{4})\s*[-年/.]\s*)?(\d{1,2})\s*[-月/.]\s*(\d{1,2})\s*(?:[日号]|(?!\d))/g)) add(Number(m[2]), Number(m[3]));
+    for (let m of t.matchAll(/([零一二三四五六七八九十]{1,3})\s*月\s*([零一二三四五六七八九十]{1,3})\s*[日号]?/g)) {
+        let mo = cn2n(m[1]),
+            d = cn2n(m[2]);
+        mo != null && d != null && add(mo, d);
+    }
+    return keys;
+}
+
+// ---------- 登记标准 / 口径的写法 ----------
+const INNER = ['确信', '怀疑锁定', '认定', '意识到', '下定决心', '心动'];
+// 「亲自查看」「亲手打开读到」是在分清亲眼看到和听人转述，口径提示词也这样要求，不算限定做法
+const CHOICE = ['主角决定', '主角选择', '没有同行'];
+const METHOD = /经(?:由|过)?[^，。；、]{1,12}(?:未果|之后)|(?:必须|只有|只能)(?:先|通过|经过|靠|亲自)/;
+// 只看正面的登记要求：「…不算 / 不登记」那几句是排除条件，里面提到「认定」「试探」正是在防误登记（GPT v0.4.27 审阅 R4）。
+// 逗号也要切开：中文常写「…时登记，…不算」，整句丢掉会把前面的正面要求一起漏掉（复核 R4）。只是启发式提醒，不做完整的否定分析。
+// 顿号多是在列替代途径（「原件、翻拍、副本、转述任一种」），不算复合门槛；只认明确的「且 / 同时 / 并且」。
+// 返回提醒（不带前缀），没有问题返回 []
+export function criterionIssues(text) {
+    let t = clueText(text),
+        out = [];
+    if (!t) return out;
+    let pos = t
+        .split(/[，,；;。\n]/)
+        .filter((s) => !/不算|不登记|不计|不能算|不能登记/.test(s))
+        .join('；');
+    let inner = INNER.filter((w) => pos.includes(w));
+    inner.length && out.push(`写了内心活动「${inner.join('、')}」：正文不替主角写心理，填表模型也看不到，可能一直登记不上。改成看得见的言行或事件`);
+    let choice = CHOICE.filter((w) => pos.includes(w));
+    choice.length && out.push(`限定了由谁、怎么做「${choice.join('、')}」：主角换个做法或别人代劳就可能登记不上。写结果，谁做到都算`);
+    let m = METHOD.exec(pos);
+    m && out.push(`限定了做法「${m[0]}」：换一种办法达到同样的结果也该能登记。写结果，可以列几种做法「…都算」；「不算」只用来防提前登记`);
+    (pos.split(/[；;]/)[0].match(/且|同时|并且/g) || []).length >= 2 && out.push('要同时满足好几件事，很容易只做到一部分就卡住。拆成几条，或只留最关键的一件');
+    return out;
+}
+
+// ---------- 结构 ----------
+// 同一阶段的必需节点一个接一个开放，串成 3 个以上
+function chainHints(compiled) {
+    let producer = new Map(),
+        byUid = new Map(compiled.nodes.filter((n) => n.uid).map((n) => [n.uid, n])),
+        pred = new Map(),
+        out = [];
+    for (let n of compiled.nodes) for (let d of gives(n)) d.fact && producer.set(d.fact, producer.has(d.fact) ? null : n);
+    for (let n of compiled.nodes) {
+        if (!n.required || !n.open) continue;
+        let refs = conditionRefs(n.open),
+            ps = new Set();
+        for (let u of refs.nodes || []) byUid.get(u) && ps.add(byUid.get(u));
+        for (let f of refs.facts || []) producer.get(f) && ps.add(producer.get(f));
+        let same = [...ps].filter((p) => p !== n && p.unit === n.unit && p.required);
+        same.length === 1 && pred.set(n, same[0]);
+    }
+    let heads = new Set(pred.values());
+    for (let tail of compiled.nodes) {
+        if (!pred.has(tail) || heads.has(tail)) continue;
+        let chain = [tail];
+        for (let p = pred.get(tail); p && !chain.includes(p); p = pred.get(p)) chain.unshift(p);
+        chain.length >= 3 &&
+            out.push(
+                `阶段「${stageLabel(tail.unit.stage.key)}」的必需节点串成一条直线：${chain.map((n) => n.name || n.uid).join(' → ')}。逐个确认没有前一个、后一个真的不会发生；只是原作里的先后就改成并行。主角同一时间只能在一处：别处发生、主角需要得知的结果，放进他能走进去的报信或善后场景，不要求他逐处到场`,
+            );
+    }
+    return out;
+}
+// 可选节点、支线只有时间下限没有上限：过期了还一直开着
+function deadlineHints(compiled) {
+    let out = [],
+        judge = (label, conds) => {
+            let atoms = conds.flatMap(timeAtoms).filter((a) => !clockOnly(a.value));
+            if (!atoms.some(lower) || atoms.some(upper)) return;
+            let lo = atoms.find(lower);
+            out.push(`${label}只写了「时间 ${lo.op} ${lo.value}」，没有上限，到点以后会一直开着。限时的事（生日、节日、期限内才有的机会）再补一个「时间 <= …」；常驻的可以不管`);
+        };
+    // 必需节点带时间上限：过了那个日子永远打不开，主线卡死
+    for (let n of compiled.nodes) {
+        if (!n.required || n.kind === 'side') continue;
+        let up = [n.open, n.unit.clue && n.unit.clue.enter].filter(Boolean).flatMap(timeAtoms).find((a) => upper(a) && !clockOnly(a.value));
+        up && out.push(`必需节点「${nodeName(n)}」写了「时间 ${up.op} ${up.value}」：过了这个日子它就永远打不开，主线会卡死。只在那几天才有的机会设为可选（必需: false）；必需的事不写上限`);
+    }
+    for (let n of compiled.nodes) (!n.required || n.kind === 'side') && judge(`可选节点「${nodeName(n)}」`, [n.open, n.early, n.unit.clue && n.unit.clue.enter].filter(Boolean));
+    for (let l of compiled.lines || []) l.kind === 'side' && judge(`支线 ${l.id}`, [l.open, ...l.units.map((u) => u.clue && u.clue.enter)].filter(Boolean));
+    return out;
+}
+// 要等到某个日期，但更早的节点从没提过这个日期：玩家不知道要等到哪天
+// setting：项目设定，每轮都发给正文，里面公开写出的日期玩家知道（<仅作者> 里的不算）
+function timeGapHints(compiled, setting = '') {
+    let out = [],
+        required = (c) => (!c ? [] : c.kind === 'time' ? (lower(c) && !clockOnly(c.value) ? [c] : []) : c.kind === 'group' && c.mode === 'all' ? c.items.flatMap(required) : []),
+        texts = (n) => {
+            let it = isPlainObject(n.item) ? n.item : {};
+            return [clueText(it.入口), clueText(it.场景), ...gives(n).map((d) => d.text)].filter(Boolean);
+        },
+        hints = (compiled.lines || []).filter((l) => l.kind === 'side' && l.entryHint).map((l) => l.entryHint),
+        seen = new Set(),
+        open = setting ? stripAuthorBlocks(String(setting)) : '',
+        check = (label, atom, before) => {
+            let keys = dateKeys(atom.value),
+                sig = `${label}|${atom.value}`;
+            if (!keys.size || seen.has(sig)) return;
+            seen.add(sig);
+            let corpus = [...before.flatMap(texts), ...hints, open];
+            corpus.some((t) => [...dateKeys(t)].some((k) => keys.has(k))) ||
+                out.push(`${label}要等到 ${atom.value}，但设定和前面的节点（入口、场景、发现）里都没有出现过这个日期，玩家可能不知道要等到哪天。在更早的场景里让人说出这个日期，或放一个不设时间门槛的过渡节点交代它`);
+        };
+    compiled.nodes.forEach((n, i) => {
+        if (n.early) return;
+        for (let a of required(n.open)) check(`节点「${nodeName(n)}」`, a, compiled.nodes.slice(0, i).concat(compiled.nodes.filter((x) => x !== n && x.unit === n.unit)));
+    });
+    for (let u of compiled.units) {
+        let first = compiled.nodes.findIndex((n) => n.unit === u),
+            before = first < 0 ? compiled.nodes.filter((n) => n.unit.index < u.index) : compiled.nodes.slice(0, first);
+        for (let a of required(u.clue && u.clue.enter)) check(`阶段「${stageLabel(u.stage.key)}」`, a, before);
+    }
+    return out;
+}
+// 必需节点完成要用的事实，作者写的登记标准
+function recordHints(compiled) {
+    let out = [],
+        need = new Set();
+    for (let n of compiled.nodes) n.required && n.done && conditionRefs(n.done).facts.forEach((f) => need.add(f));
+    for (let n of compiled.nodes)
+        for (let d of gives(n)) d.fact && need.has(d.fact) && criterionIssues(d.record).forEach((t) => out.push(`${d.fact}（${nodeName(n)}）的登记标准${t}`));
+    return out;
+}
+
+// compiled：compileClue 的结果；setting：项目设定（可空）。返回提醒文字列表
+export function clueDesignHints(compiled, { setting = '' } = {}) {
+    if (!compiled || !compiled.nodes) return [];
+    return [...chainHints(compiled), ...timeGapHints(compiled, setting), ...deadlineHints(compiled), ...recordHints(compiled)];
+}

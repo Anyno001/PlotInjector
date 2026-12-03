@@ -205,7 +205,7 @@ function checkHtml(view, project) {
         current = clue && view.runtime.activeId() === view.projectId ? view.runtime.clue.compute() : null,
         { known, claimed } = chatFactSets(current),
         base = outlineIssues(project.outline.volumes).filter((x) => !clue || x.kind !== 'no-time'),
-        more = clue ? projectClueIssues(project, project.outline.volumes, { secrets: projectSecretNames(project), knownFacts: known, claimedFacts: claimed }) : [],
+        more = clue ? projectClueIssues(project, project.outline.volumes, { secrets: projectSecretNames(project), knownFacts: known, claimedFacts: claimed, setting: (project.setting || {}).text || '' }) : [],
         errs = more.filter((x) => x.level === 'error'),
         asks = more.filter((x) => x.level !== 'error'),
         total = base.length + more.length,
@@ -442,7 +442,7 @@ function multiHtml(view, draft) {
         clueIssues = checkClueDraft(
             good.flatMap((item) => item.volumes),
             view.project().outline.volumes,
-            { isObtained: (id) => known.includes(id), obtainedFacts: known, claimedFacts: claimed },
+            { isObtained: (id) => known.includes(id), obtainedFacts: known, claimedFacts: claimed, setting: (view.project().setting || {}).text || '' },
         );
     }
     return `<div class="pi-card"><h3>AI写的大纲<span class="pi-meta">${good.length}/${draft.n} ${vq(view, '卷', '条')}</span></h3>
@@ -726,6 +726,7 @@ function setDraft(view, mode, reply, extra = {}, { all = !1 } = {}) {
                 claimedFacts: claimed,
                 applied,
                 tables,
+                setting: (project.setting || {}).text || '',
             })),
             (draft.tableConds = tables ? tableCondReport(draft.volumes, tables) : []),
             current && replaced.length)

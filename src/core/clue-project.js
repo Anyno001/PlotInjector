@@ -20,6 +20,7 @@ import { isPlainObject, stageLabel, flattenUnits, stageNodes, NODE_FIELDS, volum
 
 import { bodyGuideText } from './inject.js';
 import { choiceMaterial, endingMaterial } from './choice.js';
+import { clueDesignHints } from './clue-design.js';
 
 // 抉择节点在注入里的状态：功能关闭或不是抉择节点时为 ''（走原路径）
 function choicePhase(snapshot, node) {
@@ -780,7 +781,7 @@ export function prebuildDiff(plan, snapshot, bindings) {
 export function checkClueDraft(
     draftVolumes,
     existingVolumes,
-    { keepIds = [], isObtained = () => !1, obtainedFacts = [], claimedFacts = [], applied = null, tables = null } = {},
+    { keepIds = [], isObtained = () => !1, obtainedFacts = [], claimedFacts = [], applied = null, tables = null, setting = '' } = {},
 ) {
     let out = [],
         draft = compileClue(draftVolumes || []),
@@ -869,7 +870,10 @@ export function checkClueDraft(
     let noFind = draft.nodes
         .filter((n) => plain(n) && !discoveryList(isPlainObject(n.item) ? n.item : {}).length)
         .map((n) => n.uid || n.name);
-    if ((noFind.length && out.push(`这些剧情节点没有「发现」：${noFind.join('、')}`), !applied)) return out;
+    noFind.length && out.push(`这些剧情节点没有「发现」：${noFind.join('、')}`);
+    // 设计提醒（D64）：同阶段串成直线、玩家不知道的日期门槛、限时没有上限、登记标准写内心活动或限定做法
+    out.push(...clueDesignHints(draft, { setting }));
+    if (!applied) return out;
     let reach = clueReachability(applied, { knownFacts: obtainedFacts, claimedFacts }),
         list = (xs) =>
             xs
