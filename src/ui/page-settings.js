@@ -153,7 +153,7 @@ export function render(view) {
         <div class="pi-pair"><label class="pi-field"><span>同时注入的激活可选事件</span><input class="pi-inp" type="number" min="1" max="6" data-set="hookCap" value="${s.hookCap}"></label>
             <label class="pi-field"><span>正文出现大纲外的事件时</span><select class="pi-sel" data-set="newThreadMode">${options(threadModes, s.newThreadMode)}</select></label></div>
         ${paceRow(view, s)}</div>
-        <div class="pi-card"><h3>平行生活</h3><p class="pi-hint">只用于大纲模式；在执行页打开「平行生活」开关后生效。平时搭常规扫描的顺风车，仅跨天或每隔指定楼数单独验算一次。</p>
+        <div class="pi-card"><h3>平行生活</h3><p class="pi-hint">只用于大纲模式；在执行页打开「平行生活」开关后生效。配角近况、日程（每人最新 3 条）与暗流默认在后台静默运转，仅在主角找人/提及、撞上同地点或对方有动机主动联系时按需注入正文。</p>
         <div class="pi-pair"><label class="pi-field"><span>验算间隔（楼）</span><input class="pi-inp" type="number" min="2" max="50" data-set="worldSimEvery" value="${s.worldSimEvery}"></label>
             <label class="pi-field"><span>验算读取楼数</span><input class="pi-inp" type="number" min="4" max="24" data-set="worldSimFloors" value="${s.worldSimFloors}"></label></div>
         <div class="pi-pair"><label class="pi-field"><span>生活插曲频率</span><select class="pi-sel" data-set="worldSimSlice">${options(Object.values(SLICE_PROFILES), s.worldSimSlice)}</select></label>

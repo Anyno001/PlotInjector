@@ -313,6 +313,7 @@ function buildOutlineEntries(project, progress, settings, stayOf = () => '', olV
     if (!infinite && sw.worldSimOn) {
         const wsText = buildWorldSimInjection(progress, {
             recentText: (worldSimOpts && worldSimOpts.recentText) || '',
+            latestUserText: (worldSimOpts && worldSimOpts.latestUserText) || '',
             floor: (worldSimOpts && worldSimOpts.floor) || 0,
             sliceMode: settings.worldSimSlice,
         });

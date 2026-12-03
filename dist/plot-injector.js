@@ -1,4 +1,4 @@
-// PlotInjector v0.4.30
+// PlotInjector v0.4.31
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -15,7 +15,7 @@
       __defProp(target, name, { get: all[name], enumerable: !0 });
   };
 
-  // src/core/yaml.js
+  // PlotInjector/src/core/yaml.js
   function setYamlLib(value) {
     lib = value || null;
   }
@@ -36,12 +36,12 @@
     return match ? Number(match[1]) : 0;
   }
   var lib, init_yaml = __esm({
-    "src/core/yaml.js"() {
+    "PlotInjector/src/core/yaml.js"() {
       lib = null;
     }
   });
 
-  // src/host/st.js
+  // PlotInjector/src/host/st.js
   function hostWindow() {
     try {
       if (window.parent && window.parent !== window && window.parent.document) return window.parent;
@@ -144,11 +144,11 @@
     }
   }
   var init_st = __esm({
-    "src/host/st.js"() {
+    "PlotInjector/src/host/st.js"() {
     }
   });
 
-  // src/host/files.js
+  // PlotInjector/src/host/files.js
   function utf8Base64(text6) {
     let bytes = new TextEncoder().encode(text6), binary = "";
     for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
@@ -257,14 +257,14 @@
     };
   }
   var fetchFn, filePath, READ_TIMEOUT_MS, init_files = __esm({
-    "src/host/files.js"() {
+    "PlotInjector/src/host/files.js"() {
       init_st();
       fetchFn = () => hostWindow().fetch.bind(hostWindow());
       filePath = (name) => `user/files/${name}`, READ_TIMEOUT_MS = 2e4;
     }
   });
 
-  // src/core/clue-model.js
+  // PlotInjector/src/core/clue-model.js
   function stripAuthorBlocks(text6) {
     let src = String(text6 || ""), out = "", depth = 0, last = 0, m;
     for (AUTHOR_TAG.lastIndex = 0; m = AUTHOR_TAG.exec(src); )
@@ -512,7 +512,7 @@ ${body}
     ) : {};
   }
   var PLOT_MODES, CLUE_NODE_KEYS, CLUE_STAGE_KEYS, AUTHOR_TAG, NODE_COND_KEYS, STAGE_COND_KEYS, DEFAULT_CLUE, FACT_BINDING_KEYS, KNOW_BINDING_KEYS, CELL_BINDING_KEYS, LABEL_SRC, init_clue_model = __esm({
-    "src/core/clue-model.js"() {
+    "PlotInjector/src/core/clue-model.js"() {
       init_outline();
       PLOT_MODES = [
         { value: "outline", label: "大纲推进" },
@@ -531,7 +531,7 @@ ${body}
     }
   });
 
-  // src/core/setting.js
+  // PlotInjector/src/core/setting.js
   function splitBlocks(text6) {
     let lines3 = String(text6 || "").replace(
       /\r\n/g,
@@ -618,7 +618,7 @@ ${body}
     return out;
   }
   var HEADING, SECTION, AUTHOR_BLOCK_TITLE, init_setting = __esm({
-    "src/core/setting.js"() {
+    "PlotInjector/src/core/setting.js"() {
       init_clue_model();
       HEADING = /^(?:#{1,4}\s*)?([^\s\-*#\[][^:：]{0,30})[:：]\s*$|^(?:#{1,4}\s+)(.{1,30})$|^(\[追加\])\s*$/;
       SECTION = /^\s*(?:#{1,4}\s*|\d+\s*[.、．]\s*|\*\*)*\s*(世界观正文|补定|速查)\s*(?:\*\*)?\s*[:：]?\s*(?:\*\*)?\s*/;
@@ -626,7 +626,7 @@ ${body}
     }
   });
 
-  // src/core/outline.js
+  // PlotInjector/src/core/outline.js
   function changeLines(data) {
     let value = data && data[CHANGE_FIELD];
     return (Array.isArray(value) ? value : String(value || "").split(`
@@ -969,7 +969,7 @@ ${body}
     return { line, rest };
   }
   var NODE_FIELDS, CLUE_NODE_WORDS, nodeWord, STAGE_HINT_KEYS, CHANGE_FIELD, isPlainObject, stripPrefix, HISTORY_SOFT_CHARS, HISTORY_KEEP_MIN, STABLE_PREFIX, VOLUME_LINE_KEY, init_outline = __esm({
-    "src/core/outline.js"() {
+    "PlotInjector/src/core/outline.js"() {
       init_setting();
       init_yaml();
       NODE_FIELDS = [
@@ -985,7 +985,7 @@ ${body}
     }
   });
 
-  // src/app/import-store.js
+  // PlotInjector/src/app/import-store.js
   function createImportStore({ read = readJsonFile, write = writeJsonFile, remove = deleteFile } = {}) {
     let jobs = /* @__PURE__ */ new Map(), queues2 = /* @__PURE__ */ new Map(), saved = /* @__PURE__ */ new Map();
     function enqueue(name, fn) {
@@ -1048,14 +1048,14 @@ ${body}
     return `${jobId}:${partNo}:${stageKey}`;
   }
   var importSrcFile, importJobFile, init_import_store = __esm({
-    "src/app/import-store.js"() {
+    "PlotInjector/src/app/import-store.js"() {
       init_files();
       init_outline();
       importSrcFile = (id) => `pi-i-${id}-src.json`, importJobFile = (id) => `pi-i-${id}.json`;
     }
   });
 
-  // src/core/infinite.js
+  // PlotInjector/src/core/infinite.js
   function cleanList(value) {
     let out = [];
     for (let item of Array.isArray(value) ? value : []) {
@@ -1152,7 +1152,7 @@ ${body}
     return String(title2 || "").replace(/[\uFE0E\uFE0F\s]+/g, "").toLowerCase();
   }
   var INFINITE_SLOT, DEFAULT_POOLS, POOL_KEYS, POOL_LABELS, HUB_WORD_KEYS, DEFAULT_HUB, DEFAULT_CONFIG, init_infinite = __esm({
-    "src/core/infinite.js"() {
+    "PlotInjector/src/core/infinite.js"() {
       init_outline();
       INFINITE_SLOT = "@infinite", DEFAULT_POOLS = {
         horror: [
@@ -1194,7 +1194,7 @@ ${body}
     }
   });
 
-  // src/core/infinite-flow.js
+  // PlotInjector/src/core/infinite-flow.js
   function emptyInfinite() {
     return { phase: "train", worldId: "", worlds: [], log: [] };
   }
@@ -1260,13 +1260,13 @@ ${world.body}
 `);
   }
   var LOG_MAX, init_infinite_flow = __esm({
-    "src/core/infinite-flow.js"() {
+    "PlotInjector/src/core/infinite-flow.js"() {
       init_infinite();
       LOG_MAX = 12;
     }
   });
 
-  // src/core/align.js
+  // PlotInjector/src/core/align.js
   function normalizeRenames(value) {
     return (Array.isArray(value) ? value : []).filter((item) => isObj(item) && typeof item.stageId == "string" && item.stageId && FIELDS.has(item.field)).map((item) => ({ stageId: item.stageId, field: item.field, from: String(item.from ?? "").trim(), to: String(item.to ?? "").trim() })).filter((item) => item.from && item.to && item.from !== item.to).slice(-RENAME_MAX);
   }
@@ -1462,7 +1462,7 @@ ${value.name}`);
     return stable(next) === stable(progress) ? progress : next;
   }
   var RENAME_MAX, ALIAS_MAX, isObj, FIELD_OF, FIELDS, prefixOf, keyStage, keyNode, NO_LINKS, KIND_MAP, init_align = __esm({
-    "src/core/align.js"() {
+    "PlotInjector/src/core/align.js"() {
       init_outline();
       RENAME_MAX = 200, ALIAS_MAX = 300, isObj = (value) => !!value && typeof value == "object" && !Array.isArray(value), FIELD_OF = Object.fromEntries(NODE_FIELDS.map((meta2) => [meta2.prefix, meta2.field])), FIELDS = new Set(NODE_FIELDS.map((meta2) => meta2.field)), prefixOf = (id) => String(id).replace(/~?\d+$/, ""), keyStage = (key) => key.slice(0, key.indexOf(":")), keyNode = (key) => key.slice(key.indexOf(":") + 1);
       NO_LINKS = { resolve: (id) => id, family: (stageId, field3, name) => /* @__PURE__ */ new Set([name]), empty: !0 };
@@ -1470,7 +1470,7 @@ ${value.name}`);
     }
   });
 
-  // src/core/persona-progress.js
+  // PlotInjector/src/core/persona-progress.js
   function emptyPersonaProgress() {
     return { muted: [], manual: [], auto: {}, names: {}, unlocked: [] };
   }
@@ -1480,12 +1480,12 @@ ${value.name}`);
     return out.muted = strList(src.muted), out.manual = strList(src.manual), out.auto = strMap(src.auto), out.names = strMap(src.names), out.unlocked = strList(src.unlocked), out;
   }
   var PERSONA_RESERVED, isObj2, strMap, strList, init_persona_progress = __esm({
-    "src/core/persona-progress.js"() {
+    "PlotInjector/src/core/persona-progress.js"() {
       PERSONA_RESERVED = ["muted", "manual", "auto", "names", "unlocked"], isObj2 = (value) => !!value && typeof value == "object" && !Array.isArray(value), strMap = (value) => Object.fromEntries(Object.entries(isObj2(value) ? value : {}).filter(([, item]) => typeof item == "string")), strList = (value) => Array.isArray(value) ? [...new Set(value.filter((item) => typeof item == "string"))] : [];
     }
   });
 
-  // src/core/world-sim.js
+  // PlotInjector/src/core/world-sim.js
   function uid(prefix) {
     return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   }
@@ -1496,6 +1496,10 @@ ${value.name}`);
       if (item && !out.includes(item) && out.push(item), out.length >= max) break;
     }
     return out;
+  }
+  function normalizeScheduleStatus(value) {
+    let raw = str(value, 16).toLowerCase();
+    return SCHEDULE_STATUS_ALIAS[raw] || SCHEDULE_STATUS_ALIAS[str(value, 16)] || "pending";
   }
   function normalizeRippleStage(value) {
     let raw = str(value, 16);
@@ -1510,7 +1514,9 @@ ${value.name}`);
       lastSimFloor: 0,
       lastSimDay: "",
       lastSliceFloor: 0,
+      lastReachFloor: 0,
       lastAngles: [],
+      profiles: [],
       schedules: [],
       slices: [],
       ripples: [],
@@ -1518,22 +1524,46 @@ ${value.name}`);
       history: []
     };
   }
-  function normSchedule(raw) {
+  function normAliases(rawAliases, who, place = "") {
+    return normList(rawAliases, 6).filter((a) => a !== who && a !== place && !GENERIC_CHAR_ALIASES.has(a));
+  }
+  function normProfile(raw) {
+    if (!isObj3(raw)) return null;
+    let who = str(raw.who || raw.角色 || raw.name, 32);
+    if (!who) return null;
+    let busy = str(raw.busy || raw.在忙 || raw.近期在忙, 120), want = str(raw.want || raw.想干嘛 || raw.近期想法 || raw.动机, 120), reachNote = str(raw.reachNote || raw.来意 || raw.联系内容, 140), reachOut = !!((raw.reachOut ?? raw.主动联系 ?? raw.找上门) && (reachNote || want)), aliases = normAliases(raw.aliases ?? raw.别名 ?? raw.称呼, who);
+    return !busy && !want && !reachOut && !aliases.length ? null : {
+      id: str(raw.id, 40) || uid("wp"),
+      who,
+      aliases,
+      busy,
+      want,
+      reachOut,
+      reachNote: reachOut ? reachNote || want : "",
+      pin: !!raw.pin,
+      forceInject: !!raw.forceInject,
+      floor: Math.max(0, int(raw.floor))
+    };
+  }
+  function normSchedule(raw, seqFallback = 0) {
     if (!isObj3(raw)) return null;
     let who = str(raw.who || raw.角色, 32), what = str(raw.what || raw.事件 || raw.安排, 160);
     if (!who || !what) return null;
-    let status = ["pending", "done", "missed"].includes(raw.status) ? raw.status : "pending", tags = normList(raw.tags, 8);
+    let place = str(raw.place || raw.地点, 40), status = normalizeScheduleStatus(raw.status || raw.状态), aliases = normAliases(raw.aliases ?? raw.别名 ?? raw.称呼, who, place), tags = normList(raw.tags, 8);
     return tags.includes(who) || tags.unshift(who), {
       id: str(raw.id, 40) || uid("ws"),
       who,
+      aliases,
       day: str(raw.day || raw.日期, 24) || "今天",
       when: str(raw.when || raw.时间 || raw.时段, 40),
       what,
-      place: str(raw.place || raw.地点, 40),
+      place,
       tags,
       status,
       pin: !!raw.pin,
-      floor: Math.max(0, int(raw.floor))
+      forceInject: !!raw.forceInject,
+      floor: Math.max(0, int(raw.floor)),
+      seq: Math.max(0, int(raw.seq, seqFallback))
     };
   }
   function normSlice(raw) {
@@ -1547,6 +1577,7 @@ ${value.name}`);
       tags: normList(raw.tags || raw.场景, 8),
       status: raw.status === "done" ? "done" : "ready",
       pin: !!raw.pin,
+      forceInject: !!raw.forceInject,
       floor: Math.max(0, int(raw.floor))
     };
   }
@@ -1568,6 +1599,7 @@ ${value.name}`);
       playerKnows: !!(raw.playerKnows ?? raw.主角知情),
       outcome: str(raw.outcome || raw.结果, 180),
       pin: !!raw.pin,
+      forceInject: !!raw.forceInject,
       floor: Math.max(0, int(raw.floor))
     };
   }
@@ -1580,8 +1612,103 @@ ${value.name}`);
     let text6 = str(raw.text || raw.内容, 140);
     return text6 ? { text: text6, floor: Math.max(0, int(raw.floor)) } : null;
   }
+  function nextScheduleSeq(list3) {
+    let max = 0;
+    for (let item of list3 || [])
+      item && Number.isFinite(item.seq) && item.seq > max && (max = item.seq);
+    return max + 1;
+  }
+  function dedupeProfiles(list3) {
+    let byWho = /* @__PURE__ */ new Map();
+    for (let item of Array.isArray(list3) ? list3 : []) {
+      if (!item || !item.who) continue;
+      let prev = byWho.get(item.who);
+      if (!prev) {
+        byWho.set(item.who, item);
+        continue;
+      }
+      let aliases = [.../* @__PURE__ */ new Set([...prev.aliases, ...item.aliases])].slice(0, 6);
+      byWho.set(item.who, {
+        ...prev,
+        ...item,
+        id: prev.id,
+        aliases,
+        pin: prev.pin || item.pin,
+        forceInject: prev.forceInject || item.forceInject
+      });
+    }
+    return [...byWho.values()].sort(
+      (a, b) => Number(b.forceInject) - Number(a.forceInject) || Number(b.reachOut) - Number(a.reachOut) || Number(b.pin) - Number(a.pin) || b.floor - a.floor
+    ).slice(0, MAX_SCHEDULE_CHARS);
+  }
+  function trimSchedulesPerChar(list3, limit = 3) {
+    let cap = Math.max(1, int(limit, 3)), byChar = /* @__PURE__ */ new Map(), items = Array.isArray(list3) ? list3 : [];
+    for (let i = 0; i < items.length; i += 1) {
+      let item = items[i];
+      if (!item || !item.who) continue;
+      let withSeq = item.seq > 0 ? item : { ...item, seq: i + 1 };
+      byChar.has(withSeq.who) || byChar.set(withSeq.who, []), byChar.get(withSeq.who).push(withSeq);
+    }
+    let groups = [];
+    for (let [who, arr3] of byChar.entries()) {
+      let picked = arr3.length <= cap ? arr3.slice() : arr3.slice().sort(
+        (a, b) => Number(b.forceInject) - Number(a.forceInject) || Number(b.pin) - Number(a.pin) || (SCHEDULE_KEEP_RANK[b.status] ?? 1) - (SCHEDULE_KEEP_RANK[a.status] ?? 1) || b.floor - a.floor || b.seq - a.seq
+      ).slice(0, cap);
+      picked.sort(
+        (a, b) => (SCHEDULE_DISPLAY_RANK[a.status] ?? 1) - (SCHEDULE_DISPLAY_RANK[b.status] ?? 1) || a.floor - b.floor || a.seq - b.seq
+      );
+      let charScore = {
+        force: picked.some((x) => x.forceInject) ? 1 : 0,
+        pin: picked.some((x) => x.pin) ? 1 : 0,
+        ongoing: picked.some((x) => x.status === "ongoing") ? 1 : 0,
+        pending: picked.some((x) => x.status === "pending") ? 1 : 0,
+        maxFloor: Math.max(...picked.map((x) => x.floor)),
+        maxSeq: Math.max(...picked.map((x) => x.seq))
+      };
+      groups.push({ who, items: picked, charScore });
+    }
+    return groups.sort(
+      (a, b) => b.charScore.force - a.charScore.force || b.charScore.ongoing - a.charScore.ongoing || b.charScore.pending - a.charScore.pending || b.charScore.pin - a.charScore.pin || b.charScore.maxFloor - a.charScore.maxFloor || b.charScore.maxSeq - a.charScore.maxSeq
+    ), groups.slice(0, MAX_SCHEDULE_CHARS).flatMap((g) => g.items);
+  }
+  function groupSchedulesByChar(schedules, profiles = []) {
+    let byChar = /* @__PURE__ */ new Map(), ensure = (who) => (byChar.has(who) || byChar.set(who, { who, aliases: [], profile: null, items: [] }), byChar.get(who));
+    for (let p of Array.isArray(profiles) ? profiles : []) {
+      if (!p || !p.who) continue;
+      let grp = ensure(p.who);
+      grp.profile = p;
+      for (let a of Array.isArray(p.aliases) ? p.aliases : [])
+        a && a !== p.who && !grp.aliases.includes(a) && grp.aliases.push(a);
+    }
+    for (let raw of Array.isArray(schedules) ? schedules : []) {
+      if (!raw || !raw.who) continue;
+      let grp = ensure(raw.who);
+      grp.items.push(raw);
+      for (let a of Array.isArray(raw.aliases) ? raw.aliases : [])
+        a && a !== raw.who && !grp.aliases.includes(a) && grp.aliases.push(a);
+    }
+    let out = [];
+    for (let grp of byChar.values())
+      grp.items.sort(
+        (a, b) => (SCHEDULE_DISPLAY_RANK[a.status] ?? 1) - (SCHEDULE_DISPLAY_RANK[b.status] ?? 1) || a.floor - b.floor || (a.seq || 0) - (b.seq || 0)
+      ), out.push({
+        who: grp.who,
+        aliases: grp.aliases,
+        profile: grp.profile,
+        items: grp.items,
+        hasOngoing: grp.items.some((x) => x.status === "ongoing"),
+        hasActive: grp.items.some((x) => x.status === "ongoing" || x.status === "pending"),
+        hasForced: grp.items.some((x) => x.forceInject) || !!(grp.profile && grp.profile.forceInject),
+        hasReachOut: !!(grp.profile && grp.profile.reachOut),
+        maxFloor: Math.max(grp.profile && grp.profile.floor || 0, ...grp.items.map((x) => x.floor || 0)),
+        maxSeq: Math.max(0, ...grp.items.map((x) => x.seq || 0))
+      });
+    return out.sort(
+      (a, b) => Number(b.hasForced) - Number(a.hasForced) || Number(b.hasReachOut) - Number(a.hasReachOut) || Number(b.hasOngoing) - Number(a.hasOngoing) || Number(b.hasActive) - Number(a.hasActive) || b.maxFloor - a.maxFloor || b.maxSeq - a.maxSeq
+    ), out;
+  }
   function normSnapshotState(raw) {
-    let src = isObj3(raw) ? raw : {}, c = isObj3(src.clock) ? src.clock : {};
+    let src = isObj3(raw) ? raw : {}, c = isObj3(src.clock) ? src.clock : {}, rawSchedules = (Array.isArray(src.schedules) ? src.schedules : []).map((item, idx) => normSchedule(item, idx + 1)).filter(Boolean), rawProfiles = (Array.isArray(src.profiles) ? src.profiles : []).map(normProfile).filter(Boolean);
     return {
       clock: {
         day: str(c.day, 32),
@@ -1592,8 +1719,10 @@ ${value.name}`);
       lastSimFloor: Math.max(0, int(src.lastSimFloor)),
       lastSimDay: str(src.lastSimDay, 32),
       lastSliceFloor: Math.max(0, int(src.lastSliceFloor)),
+      lastReachFloor: Math.max(0, int(src.lastReachFloor)),
       lastAngles: normList(src.lastAngles, 4),
-      schedules: (Array.isArray(src.schedules) ? src.schedules : []).map(normSchedule).filter(Boolean),
+      profiles: dedupeProfiles(rawProfiles),
+      schedules: trimSchedulesPerChar(rawSchedules, 3),
       slices: (Array.isArray(src.slices) ? src.slices : []).map(normSlice).filter(Boolean),
       ripples: (Array.isArray(src.ripples) ? src.ripples : []).map(normRipple).filter(Boolean),
       seeds: (Array.isArray(src.seeds) ? src.seeds : []).map(normSeed).filter(Boolean).slice(-MAX_SEEDS)
@@ -1622,7 +1751,7 @@ ${value.name}`);
   function rollbackWorldSim(progress, floors) {
     if (!progress || !isObj3(progress.worldSim)) return progress;
     let sim = normalizeWorldSim(progress.worldSim), top = Math.max(0, int(floors));
-    if (!(sim.clock.floor > top || sim.lastSimFloor > top || sim.lastSliceFloor > top || sim.schedules.some((x) => x.floor > top) || sim.slices.some((x) => x.floor > top) || sim.ripples.some((x) => x.floor > top) || sim.seeds.some((x) => x.floor > top) || sim.history.some((h) => h.floor > top))) return progress;
+    if (!(sim.clock.floor > top || sim.lastSimFloor > top || sim.lastSliceFloor > top || sim.lastReachFloor > top || sim.profiles.some((x) => x.floor > top) || sim.schedules.some((x) => x.floor > top) || sim.slices.some((x) => x.floor > top) || sim.ripples.some((x) => x.floor > top) || sim.seeds.some((x) => x.floor > top) || sim.history.some((h) => h.floor > top))) return progress;
     let validHistory = sim.history.filter((h) => h.floor <= top), futureSnap = sim.history.find((h) => h.floor > top), base = futureSnap ? futureSnap.state : stripHistory(sim);
     if (base.lastSimFloor > top || base.clock.floor > top) {
       let fallback = [...validHistory].reverse().find((h) => h.state.lastSimFloor <= top && h.state.clock.floor <= top);
@@ -1636,7 +1765,9 @@ ${value.name}`);
       },
       lastSimFloor: Math.min(base.lastSimFloor, top),
       lastSliceFloor: Math.min(base.lastSliceFloor, top),
-      schedules: base.schedules.filter((x) => x.pin || x.floor <= top),
+      lastReachFloor: Math.min(base.lastReachFloor, top),
+      profiles: dedupeProfiles(base.profiles.filter((x) => x.pin || x.floor <= top)),
+      schedules: trimSchedulesPerChar(base.schedules.filter((x) => x.pin || x.floor <= top)),
       slices: base.slices.filter((x) => x.pin || x.floor <= top),
       ripples: base.ripples.filter((x) => x.pin || x.floor <= top),
       seeds: base.seeds.filter((x) => x.floor <= top),
@@ -1695,16 +1826,23 @@ ${value.name}`);
     return sim.lastSimFloor === 0 && f >= 2 ? { run: !0, reason: "首次世界验算" } : didDayAdvance(sim.lastSimDay, day || sim.clock.day) ? { run: !0, reason: `故事进入新的一天（${day || sim.clock.day}）` } : f - sim.lastSimFloor >= step ? { run: !0, reason: `距上次世界验算已过 ${f - sim.lastSimFloor} 楼` } : { run: !1, reason: "" };
   }
   function checkWorldSimPayload(progress) {
-    let sim = worldSimState(progress), schedules = sim.schedules.filter((s) => s.status === "pending").map((s, i) => ({ code: `S${i + 1}`, item: s })), slices = sim.slices.filter((s) => s.status === "ready").map((s, i) => ({ code: `I${i + 1}`, item: s })), ripples = sim.ripples.filter((r) => !TERMINAL_RIPPLE_STAGES.has(r.stage)).map((r, i) => ({ code: `R${i + 1}`, item: r }));
-    return { clock: sim.clock, schedules, slices, ripples };
+    let sim = worldSimState(progress), schedules = sim.schedules.filter((s) => s.status === "pending" || s.status === "ongoing").map((s, i) => ({ code: `S${i + 1}`, item: s })), slices = sim.slices.filter((s) => s.status === "ready").map((s, i) => ({ code: `I${i + 1}`, item: s })), reachOuts = sim.profiles.filter((p) => p.reachOut).map((p, i) => ({ code: `C${i + 1}`, item: p })), ripples = sim.ripples.filter((r) => !TERMINAL_RIPPLE_STAGES.has(r.stage)).map((r, i) => ({ code: `R${i + 1}`, item: r }));
+    return { clock: sim.clock, schedules, slices, reachOuts, ripples };
   }
   function worldSimCheckIndexLines(payload) {
     if (!payload) return [];
-    let lines3 = ["【动态世界·待核对】"], c = payload.clock || {};
+    let lines3 = ["【平行生活·待核对】"], c = payload.clock || {};
     if ((c.day || c.time || c.place) && lines3.push(`  当前记录：${[c.day, c.time, c.place].filter(Boolean).join(" · ")}`), payload.schedules.length) {
-      lines3.push("  角色日程：");
-      for (let { code, item } of payload.schedules)
-        lines3.push(`  - [${code}] ${item.who}｜${[item.day, item.when].filter(Boolean).join(" ")}：${item.what}`);
+      lines3.push("  角色后台日程（仅正文已明确写出发生或时间明显已过的才勾）：");
+      for (let { code, item } of payload.schedules) {
+        let st10 = SCHEDULE_STATUS_LABEL[item.status] || item.status;
+        lines3.push(`  - [${code}] ${item.who}（${st10}）｜${[item.day, item.when].filter(Boolean).join(" ")}：${item.what}`);
+      }
+    }
+    if (payload.reachOuts && payload.reachOuts.length) {
+      lines3.push("  待响应的主动联系（若正文里该角色已联系上/找上门，勾选编号）：");
+      for (let { code, item } of payload.reachOuts)
+        lines3.push(`  - [${code}] ${item.who}：${item.reachNote || item.want}`);
     }
     if (payload.slices.length) {
       lines3.push("  待触发生活插曲：");
@@ -1716,7 +1854,7 @@ ${value.name}`);
       for (let { code, item } of payload.ripples)
         lines3.push(`  - [${code}] ${item.title}（${item.stage}｜${item.playerKnows ? "主角知情" : "主角不知情"}）：${item.desc}`);
     }
-    return !payload.schedules.length && !payload.slices.length && !payload.ripples.length && lines3.push("  （暂无待核对条目，仅记录当前故事时间/地点与新苗头）"), lines3;
+    return !payload.schedules.length && !(payload.reachOuts && payload.reachOuts.length) && !payload.slices.length && !payload.ripples.length && lines3.push("  （暂无待核对条目，仅记录当前故事时间/地点与新苗头）"), lines3;
   }
   function applyWorldSimCheck(progress, payload, result2, { floor = 0, textClock = null } = {}) {
     if (!payload || !result2) return { progress, events: [], dayChanged: !1 };
@@ -1727,10 +1865,10 @@ ${value.name}`);
       floor: f || sim.clock.floor
     };
     (nextClock.day !== sim.clock.day || nextClock.time !== sim.clock.time || nextClock.place !== sim.clock.place) && (changed = !0);
-    let dayChanged = didDayAdvance(prevDay, nextClock.day) || didDayAdvance(sim.lastSimDay, nextClock.day), doneCodes = new Set((Array.isArray(result2.worldDone) ? result2.worldDone : []).map((x) => str(x, 16).toUpperCase())), schedIdByCode = new Map(payload.schedules.map((x) => [x.code, x.item.id])), sliceIdByCode = new Map(payload.slices.map((x) => [x.code, x.item.id])), doneSchedIds = /* @__PURE__ */ new Set(), doneSliceIds = /* @__PURE__ */ new Set();
+    let dayChanged = didDayAdvance(prevDay, nextClock.day) || didDayAdvance(sim.lastSimDay, nextClock.day), doneCodes = new Set((Array.isArray(result2.worldDone) ? result2.worldDone : []).map((x) => str(x, 16).toUpperCase())), schedIdByCode = new Map(payload.schedules.map((x) => [x.code, x.item.id])), sliceIdByCode = new Map(payload.slices.map((x) => [x.code, x.item.id])), reachIdByCode = new Map((payload.reachOuts || []).map((x) => [x.code, x.item.id])), doneSchedIds = /* @__PURE__ */ new Set(), doneSliceIds = /* @__PURE__ */ new Set(), doneReachIds = /* @__PURE__ */ new Set();
     for (let code of doneCodes)
-      schedIdByCode.has(code) && doneSchedIds.add(schedIdByCode.get(code)), sliceIdByCode.has(code) && doneSliceIds.add(sliceIdByCode.get(code));
-    let schedules = sim.schedules.map((s) => s.status === "pending" && doneSchedIds.has(s.id) ? (changed = !0, events.push(`角色日程「${s.who}·${s.what.slice(0, 14)}」已演出`), { ...s, status: "done", floor: f || s.floor }) : s), lastSliceFloor = sim.lastSliceFloor, slices = sim.slices.map((s) => s.status === "ready" && doneSliceIds.has(s.id) ? (changed = !0, lastSliceFloor = Math.max(lastSliceFloor, f), events.push(`生活插曲「${s.title}」已演出`), { ...s, status: "done", floor: f || s.floor }) : s), rippleIdByCode = new Map(payload.ripples.map((x) => [x.code, x.item.id])), ripplePatchById = /* @__PURE__ */ new Map();
+      schedIdByCode.has(code) && doneSchedIds.add(schedIdByCode.get(code)), sliceIdByCode.has(code) && doneSliceIds.add(sliceIdByCode.get(code)), reachIdByCode.has(code) && doneReachIds.add(reachIdByCode.get(code));
+    let seq = nextScheduleSeq(sim.schedules), schedules = sim.schedules.map((s) => (s.status === "pending" || s.status === "ongoing") && doneSchedIds.has(s.id) ? (changed = !0, events.push(`角色日程「${s.who}·${s.what.slice(0, 14)}」已过`), { ...s, status: "done", forceInject: !1, floor: f || s.floor, seq: seq++ }) : s), lastReachFloor = sim.lastReachFloor, profiles = sim.profiles.map((p) => p.reachOut && doneReachIds.has(p.id) ? (changed = !0, lastReachFloor = Math.max(lastReachFloor, f), events.push(`主动联系「${p.who}」已触达`), { ...p, reachOut: !1, reachNote: "", forceInject: !1, floor: f || p.floor }) : p), lastSliceFloor = sim.lastSliceFloor, slices = sim.slices.map((s) => s.status === "ready" && doneSliceIds.has(s.id) ? (changed = !0, lastSliceFloor = Math.max(lastSliceFloor, f), events.push(`生活插曲「${s.title}」已演出`), { ...s, status: "done", forceInject: !1, floor: f || s.floor }) : s), rippleIdByCode = new Map(payload.ripples.map((x) => [x.code, x.item.id])), ripplePatchById = /* @__PURE__ */ new Map();
     for (let item of Array.isArray(result2.worldRipples) ? result2.worldRipples : []) {
       if (!isObj3(item)) continue;
       let id = rippleIdByCode.get(str(item.id, 16).toUpperCase());
@@ -1747,6 +1885,7 @@ ${value.name}`);
         next: TERMINAL_RIPPLE_STAGES.has(finalStage) ? "" : r.next,
         playerKnows,
         outcome,
+        forceInject: TERMINAL_RIPPLE_STAGES.has(finalStage) ? !1 : r.forceInject,
         floor: f || r.floor
       });
     }), seeds = sim.seeds.slice();
@@ -1756,7 +1895,17 @@ ${value.name}`);
     }
     return changed ? { progress: withWorldSim(
       progress,
-      { ...sim, clock: nextClock, lastSliceFloor, schedules, slices, ripples, seeds: seeds.slice(-MAX_SEEDS) },
+      {
+        ...sim,
+        clock: nextClock,
+        lastSliceFloor,
+        lastReachFloor,
+        profiles,
+        schedules: trimSchedulesPerChar(schedules),
+        slices,
+        ripples,
+        seeds: seeds.slice(-MAX_SEEDS)
+      },
       { floor: f, recordHistory: !0 }
     ), events, dayChanged } : { progress, events, dayChanged };
   }
@@ -1776,34 +1925,43 @@ ${value.name}`);
     return picked;
   }
   function buildWorldSimMessages({ setting = "", stageSummary = "", sim, floors = [], settings = {}, angles = [], nowClock = null } = {}) {
-    let s = normalizeWorldSim(sim), prof = sliceProfile(settings.worldSimSlice), clock = nowClock || s.clock, activeSchedules = s.schedules.filter((x) => x.status === "pending"), readySlices = s.slices.filter((x) => x.status === "ready"), activeRipples = s.ripples.filter((x) => !TERMINAL_RIPPLE_STAGES.has(x.stage)), system = [
-      "你是故事的「后台动态世界验算员」。你的职责是推演主线之外、正在同时运转的真实生活与旁观者反应，让角色和世界活起来。",
+    let s = normalizeWorldSim(sim), prof = sliceProfile(settings.worldSimSlice), clock = nowClock || s.clock, charGroups = groupSchedulesByChar(s.schedules, s.profiles), readySlices = s.slices.filter((x) => x.status === "ready"), activeRipples = s.ripples.filter((x) => !TERMINAL_RIPPLE_STAGES.has(x.stage)), system = [
+      "你是故事的「后台平行生活验算员」。你的职责是在后台维护主角之外各角色的真实近况、动机、日程轨迹与旁观者动态——这些数据平时静默存在注入器里运转，不会打扰无关正文，只在主角找人、撞到同一具体地点或对方确有动机主动联系时才按需浮出。",
       "",
       "【核心原则】",
-      "1. 角色有自己的生活：对象与配角不是围着主角 24 小时待命的工具人。按他们的职业、性格与人际关系，安排他们接下来半天到一两天的个人事务（上班、开会、外勤、聚餐、家务、临时被叫走等）。",
-      "2. 去主角中心化：因果暗流要站在旁观者、同事、邻居、亲友等第三方的视角验算——主角做过的事（如跟某异性走得近、爽约、当众表态）会在主角看不见的地方按常理慢慢发酵。",
-      "3. 严格防幻觉与反狗血：",
+      "1. 角色近况与动机（profiles）：",
+      "   - 为活跃的对象与重要配角各维护一条近况：最近在忙什么（busy）、最近想干嘛/心里惦记什么（want）、专属别名（aliases，如小名/林哥，严禁填地点词或“同事/朋友”等泛称）。",
+      "   - 只有当某角色基于近期正文、约定或暗流**确有明确动机**主动联系主角或找上门（如还东西、赴约、有事求助、暗流到挑明想当面说清）时，才把 reachOut 设为 true 并写一句轻量来意（reachNote）；平时绝大多数角色 reachOut 应为 false，且同轮最多 1 位角色 reachOut 为 true。",
+      "2. 角色在后台自主活动（schedules）：",
+      "   - 配角不会因为正文没写到就静止不动。对照【当前故事时间与地点】，把时间已过的旧日程更新为 done（已过），把此刻正在做的标为 ongoing（进行中，写清人在哪、在干嘛、方不方便联系），并安排接下来的 pending（计划中）。",
+      "   - 按角色独立维护轨迹：每个活跃角色最多保留最新 3 条（推荐覆盖「刚做完的 done → 此刻 ongoing → 接下来 pending」）。",
+      "   - place 尽量写简短具体的地点关键词（2–8字，如“旧书店”“万象城”“茶水间”“图书馆”），方便主角恰好前往同一具体地点时触发轻度偶遇。",
+      "3. 生活插曲只写主角身边（slices）：",
+      "   - slices 只安排直接发生在主角身边的小插曲（物业上门、快递、天气、邻里琐事等），办完即走；配角在别处发生的事放进该角色的 schedules。",
+      "4. 去主角中心化的因果暗流（ripples）：",
+      "   - ripples 站在第三方视角验算主角已做言行的连锁发酵，平时在后台慢慢演进；tags 填直接牵涉的具体人名或明确场景词。",
+      "5. 严格防幻觉与反狗血：",
       "   - 只能基于已有设定、人物和近期正文推演，不得凭空造反派阴谋、绑架、车祸、出轨实锤或极端灾难。",
-      "   - 旧条目里的「下一步(next)」只是之前的推演，绝不是既成事实；没有新依据时原地保持现状和入口，不要因为本次调用就硬把事情结算或强行推向爆发。",
-      "   - 绝不替主角做决定；普通日常互动或一次亲近不要夸大为彻底决裂或全员敌视。",
-      "   - 不要剧透或抢跑主线大纲里的未来大事件；动态世界只做主线之外的真实生活伴生变化。",
-      "4. 锁定保护：标有 [锁定] 的条目不可删除，也不可标为「淡出」。",
-      "5. 宁缺毋滥：没有新苗头就不要硬编暗流；生活插曲偏自然日常（物业上门、快递、天气、临时来电等），办完即走。",
+      "   - 旧暗流里的「下一步(next)」只是之前的推演，绝不是既成事实；没有新依据时原地保持现状，不要硬推爆发。",
+      "   - 绝不替主角做决定，不要抢跑主线大纲里的未来大事件；标有 [锁定] 的条目不可删除或标为「淡出」。",
       "",
       "【只输出一个 JSON 对象，不加任何解释或多余文字】",
       "{",
       '  "clock": {"day":"当前日期或第几天","time":"当前时刻或时段","place":"主角当前地点"},',
+      '  "profiles": [',
+      '    {"id":"已有id或留空新建","who":"角色名","aliases":["专属别名或小名"],"busy":"最近在忙什么（一句话）","want":"最近想干嘛/心里惦记什么（一句话）","reachOut":false,"reachNote":"仅reachOut为true时写怎么联系/来意（如发消息或顺路来找），否则留空"}',
+      "  ],",
       '  "schedules": [',
-      '    {"id":"已有id或留空新建","who":"角色名","day":"今天/明天/具体日期","when":"时段或钟点","what":"具体要做的事（一句话）","place":"地点（可选）","tags":["角色名","关键词"],"status":"pending或done或missed"}',
+      '    {"id":"已有id或留空新建","who":"角色名","aliases":["专属别名（可选）"],"day":"今天/明天/具体日期","when":"时段或钟点","what":"具体在做什么（一句话）","place":"简短具体地点名（可选）","status":"done或ongoing或pending或missed"}',
       "  ],",
       '  "slices": [',
-      '    {"id":"已有id或留空新建","title":"简短标题","when":"触发时机（如白天/在家时）","detail":"发生了什么（1-2句生活化描写，办完即走）","tags":["触发地点或场景词"],"status":"ready或done"}',
+      '    {"id":"已有id或留空新建","title":"简短标题","when":"触发时机（如白天/在家时）","detail":"发生在主角身边的事（1-2句生活化描写，办完即走）","tags":["主角所在地点或场景词"],"status":"ready或done"}',
       "  ],",
       '  "ripples": [',
-      '    {"id":"已有id或留空新建","title":"暗流名称（不超过16字）","cause":"起因（基于正文事实）","stage":"起线/发酵/挑明/了结/淡出","who":["涉及人物或群体"],"tags":["命中正文的场景/人名关键词"],"desc":"此刻已经落地的真实状态（不含未发生猜测）","next":"若不管，下一步可能怎么演（了结/淡出时留空）","playerKnows":false,"outcome":"仅在stage为「了结」时写一句落地后果，其余留空"}',
+      '    {"id":"已有id或留空新建","title":"暗流名称（不超过16字）","cause":"起因（基于正文事实）","stage":"起线/发酵/挑明/了结/淡出","who":["涉及人物或群体"],"tags":["命中正文的专属人名或具体场景词"],"desc":"此刻已经落地的真实状态（不含未发生猜测）","next":"若不管，下一步可能怎么演（了结/淡出时留空）","playerKnows":false,"outcome":"仅在stage为「了结」时写一句落地后果，其余留空"}',
       "  ]",
       "}",
-      `数量控制：待发生 schedules 保持 2–4 条（最多 ${MAX_ACTIVE_SCHEDULES} 条）；待触发 slices 保持 1–${prof.maxGen} 条（最多 ${MAX_READY_SLICES} 条）；进行中 ripples 按实际依据增减（最多 ${MAX_ACTIVE_RIPPLES} 条，新起线不能直接是「了结/淡出」）。`
+      `数量控制：profiles 覆盖当前活跃的 2–6 位角色（reachOut=true 最多 1 位）；schedules 按角色分别维护，每人保持 2–3 条（最多 3 条/人）；待触发 slices 保持 1–${prof.maxGen} 条（最多 ${MAX_READY_SLICES} 条）；进行中 ripples 按实际依据增减（最多 ${MAX_ACTIVE_RIPPLES} 条，新起线不能直接是「了结/淡出」）。`
     ].join(`
 `), parts = [];
     setting && parts.push(`【世界与人物设定（节选）】
@@ -1812,18 +1970,29 @@ ${stageSummary}`), clock && (clock.day || clock.time || clock.place) && parts.pu
 ${angles.map((a) => `- ${a.label}：${a.hint}`).join(`
 `)}`);
     let curLines = [];
-    if (activeSchedules.length) {
-      curLines.push("◆ 现有角色日程：");
-      for (let item of activeSchedules)
-        curLines.push(`  - id=${item.id}${item.pin ? " [锁定]" : ""}｜${item.who}｜${[item.day, item.when].filter(Boolean).join(" ")}｜${item.what}`);
+    if (charGroups.length) {
+      curLines.push("◆ 现有角色近况与后台日程（按角色分类，每人最多保留最新 3 条）：");
+      for (let grp of charGroups) {
+        let aliasText = grp.aliases.length ? `（别名：${grp.aliases.join("、")}）` : "", p = grp.profile;
+        if (curLines.push(`  ● ${grp.who}${aliasText}${p ? ` [profileId=${p.id}${p.pin ? " 锁定" : ""}]` : ""}`), p && (p.busy || p.want || p.reachOut)) {
+          let bits = [];
+          p.busy && bits.push(`在忙：${p.busy}`), p.want && bits.push(`想干嘛：${p.want}`), p.reachOut && bits.push(`拟主动联系：${p.reachNote || p.want}`), curLines.push(`    近况：${bits.join("｜")}`);
+        }
+        for (let item of grp.items) {
+          let st10 = SCHEDULE_STATUS_LABEL[item.status] || item.status, when = [item.day, item.when].filter(Boolean).join(" ");
+          curLines.push(
+            `    - id=${item.id}${item.pin ? " [锁定]" : ""}｜[${st10}] ${when}｜${item.what}${item.place ? `（${item.place}）` : ""}`
+          );
+        }
+      }
     }
     if (readySlices.length) {
-      curLines.push("◆ 现有待触发生活插曲：");
+      curLines.push("◆ 现有待触发生活插曲（主角身边）：");
       for (let item of readySlices)
         curLines.push(`  - id=${item.id}${item.pin ? " [锁定]" : ""}｜${item.title}（${item.when || "不限"}）｜${item.detail}`);
     }
     if (activeRipples.length) {
-      curLines.push("◆ 现有因果暗流：");
+      curLines.push("◆ 现有因果暗流（后台发酵中）：");
       for (let item of activeRipples)
         curLines.push(
           `  - id=${item.id}${item.pin ? " [锁定]" : ""}｜${item.title}（${item.stage}｜${item.playerKnows ? "主角知情" : "主角尚不知情"}）
@@ -1832,10 +2001,10 @@ ${angles.map((a) => `- ${a.label}：${a.hint}`).join(`
         );
     }
     if (s.seeds.length) {
-      curLines.push("◆ 近期正文捕捉到的苗头（可按需孵化为暗流或日程，无必要可忽略）：");
+      curLines.push("◆ 近期正文捕捉到的苗头（可按需孵化为暗流、角色近况或日程，无必要可忽略）：");
       for (let seed of s.seeds) curLines.push(`  - 第${seed.floor}楼：${seed.text}`);
     }
-    return parts.push(`【当前动态世界池】
+    return parts.push(`【当前平行生活后台池】
 ${curLines.length ? curLines.join(`
 `) : "（首次验算，池子为空）"}`), floors.length && parts.push(`【最近正文】
 ${floors.map((f) => `【第 ${f.index} 楼】
@@ -1861,10 +2030,53 @@ ${f.text}`).join(`
     if (!isObj3(obj)) throw new Error("世界验算结果格式无效");
     return {
       clock: isObj3(obj.clock) ? obj.clock : null,
+      profiles: Array.isArray(obj.profiles) ? obj.profiles : [],
       schedules: Array.isArray(obj.schedules) ? obj.schedules : [],
       slices: Array.isArray(obj.slices) ? obj.slices : [],
       ripples: Array.isArray(obj.ripples) ? obj.ripples : []
     };
+  }
+  function mergeProfiles(prevList, incomingList, { floor }) {
+    let prevById = new Map(prevList.map((item) => [item.id, item])), prevByWho = new Map(prevList.map((item) => [item.who, item])), seenWho = /* @__PURE__ */ new Set(), kept = [], reachCount = 0;
+    for (let raw of incomingList) {
+      if (!isObj3(raw)) continue;
+      let who = str(raw.who || raw.角色 || raw.name, 32), prev = (raw.id ? prevById.get(str(raw.id, 40)) : null) || (who ? prevByWho.get(who) : null), item = normProfile({
+        ...prev || {},
+        ...raw,
+        id: prev ? prev.id : uid("wp"),
+        aliases: raw.aliases !== void 0 || raw.别名 !== void 0 || raw.称呼 !== void 0 ? raw.aliases ?? raw.别名 ?? raw.称呼 : prev ? prev.aliases : [],
+        pin: prev ? prev.pin : !1,
+        forceInject: prev ? prev.forceInject : !1,
+        floor: floor || (prev ? prev.floor : 0)
+      });
+      !item || seenWho.has(item.who) || (item.reachOut && !(prev && prev.pin) && (reachCount >= 1 ? (item.reachOut = !1, item.reachNote = "") : reachCount += 1), seenWho.add(item.who), kept.push(item));
+    }
+    for (let prev of prevList)
+      seenWho.has(prev.who) || (seenWho.add(prev.who), kept.push(prev));
+    return dedupeProfiles(kept);
+  }
+  function mergeSchedulesPerChar(prevList, incomingList, { floor }) {
+    let prevById = new Map(prevList.map((item) => [item.id, item])), seenIds = /* @__PURE__ */ new Set(), touchedChars = /* @__PURE__ */ new Set(), kept = [], seq = nextScheduleSeq(prevList);
+    for (let raw of incomingList) {
+      if (!isObj3(raw)) continue;
+      let prev = raw.id ? prevById.get(str(raw.id, 40)) : null, item = normSchedule(
+        {
+          ...prev || {},
+          ...raw,
+          id: prev ? prev.id : uid("ws"),
+          aliases: raw.aliases !== void 0 || raw.别名 !== void 0 || raw.称呼 !== void 0 ? raw.aliases ?? raw.别名 ?? raw.称呼 : prev ? prev.aliases : [],
+          pin: prev ? prev.pin : !1,
+          forceInject: prev ? prev.forceInject : !1,
+          floor: floor || (prev ? prev.floor : 0),
+          seq: seq++
+        },
+        seq
+      );
+      item && (seenIds.has(item.id) || (seenIds.add(item.id), touchedChars.add(item.who), kept.push(item)));
+    }
+    for (let prev of prevList)
+      seenIds.has(prev.id) || (prev.pin || prev.forceInject || !touchedChars.has(prev.who) || prev.status === "done" || prev.status === "missed") && (seenIds.add(prev.id), kept.push(prev));
+    return trimSchedulesPerChar(kept, 3);
   }
   function mergeByPinAndCap(prevList, incomingList, normFn, { isDone, maxActive, maxDone, floor, rejectNewDone = !1 }) {
     let prevById = new Map(prevList.map((item) => [item.id, item])), kept = [], seenIds = /* @__PURE__ */ new Set();
@@ -1872,17 +2084,18 @@ ${f.text}`).join(`
       let prev = isObj3(raw) && raw.id ? prevById.get(str(raw.id, 40)) : null, item = normFn({
         ...prev || {},
         ...isObj3(raw) ? raw : {},
-        id: prev ? prev.id : uid(normFn === normSchedule ? "ws" : normFn === normSlice ? "wi" : "wr"),
+        id: prev ? prev.id : uid(normFn === normSlice ? "wi" : "wr"),
         pin: prev ? prev.pin : !1,
+        forceInject: prev ? prev.forceInject : !1,
         floor: floor || (prev ? prev.floor : 0)
       });
-      item && (!prev && rejectNewDone && isDone(item) || (prev && prev.pin && item.stage === "淡出" && (item.stage = prev.stage), !seenIds.has(item.id) && (seenIds.add(item.id), kept.push(item))));
+      item && (!prev && rejectNewDone && isDone(item) || (prev && prev.pin && item.stage === "淡出" && (item.stage = prev.stage), isDone(item) && (item.forceInject = !1), !seenIds.has(item.id) && (seenIds.add(item.id), kept.push(item))));
     }
     for (let prev of prevList)
-      seenIds.has(prev.id) || (prev.pin || isDone(prev)) && (seenIds.add(prev.id), kept.push(prev));
+      seenIds.has(prev.id) || (prev.pin || prev.forceInject || isDone(prev)) && (seenIds.add(prev.id), kept.push(prev));
     let active = kept.filter((x) => !isDone(x)), done = kept.filter((x) => isDone(x));
-    active.sort((a, b) => Number(b.pin) - Number(a.pin) || b.floor - a.floor);
-    let trimmedActive = active.filter((x) => x.pin).concat(active.filter((x) => !x.pin).slice(0, Math.max(0, maxActive - active.filter((x) => x.pin).length))), trimmedDone = done.slice(-maxDone);
+    active.sort((a, b) => Number(b.forceInject) - Number(a.forceInject) || Number(b.pin) - Number(a.pin) || b.floor - a.floor);
+    let pinned = active.filter((x) => x.pin || x.forceInject), trimmedActive = pinned.concat(active.filter((x) => !x.pin && !x.forceInject).slice(0, Math.max(0, maxActive - pinned.length))), trimmedDone = done.slice(-maxDone);
     return [...trimmedActive, ...trimmedDone];
   }
   function applyWorldSimResult(progress, parsed, { floor = 0, sliceMode = "normal", angles = [] } = {}) {
@@ -1891,17 +2104,12 @@ ${f.text}`).join(`
       time: str(parsed.clock && parsed.clock.time, 32) || sim.clock.time,
       place: str(parsed.clock && parsed.clock.place, 48) || sim.clock.place,
       floor: f || sim.clock.floor
-    }, schedules = mergeByPinAndCap(sim.schedules, parsed.schedules, normSchedule, {
-      isDone: (x) => x.status !== "pending",
-      maxActive: MAX_ACTIVE_SCHEDULES,
-      maxDone: MAX_DONE_SCHEDULES,
-      floor: f
-    }), slices = mergeByPinAndCap(sim.slices, parsed.slices, normSlice, {
+    }, profiles = mergeProfiles(sim.profiles, Array.isArray(parsed.profiles) ? parsed.profiles : [], { floor: f }), schedules = mergeSchedulesPerChar(sim.schedules, Array.isArray(parsed.schedules) ? parsed.schedules : [], { floor: f }), slices = mergeByPinAndCap(sim.slices, Array.isArray(parsed.slices) ? parsed.slices : [], normSlice, {
       isDone: (x) => x.status === "done",
       maxActive: Math.min(MAX_READY_SLICES, prof.maxGen),
       maxDone: MAX_DONE_SLICES,
       floor: f
-    }), ripples = mergeByPinAndCap(sim.ripples, parsed.ripples, normRipple, {
+    }), ripples = mergeByPinAndCap(sim.ripples, Array.isArray(parsed.ripples) ? parsed.ripples : [], normRipple, {
       isDone: (x) => TERMINAL_RIPPLE_STAGES.has(x.stage),
       maxActive: MAX_ACTIVE_RIPPLES,
       maxDone: MAX_DONE_RIPPLES,
@@ -1912,62 +2120,143 @@ ${f.text}`).join(`
       lastSimFloor: f || sim.lastSimFloor,
       lastSimDay: nextClock.day || sim.lastSimDay,
       lastSliceFloor: sim.lastSliceFloor,
+      lastReachFloor: sim.lastReachFloor,
       lastAngles: angles.map((a) => typeof a == "string" ? a : a.id).filter(Boolean).slice(0, 4),
+      profiles,
       schedules,
       slices,
       ripples,
       seeds: []
-      // 已在本次验算中消化
     };
     return withWorldSim(progress, nextState, { floor: f, recordHistory: !0 });
   }
-  function hitScore(tags, haystack) {
-    if (!haystack || !tags || !tags.length) return 0;
-    let score = 0;
-    for (let tag of tags)
-      !tag || tag.length < 2 || GENERIC_TAGS.has(tag) || haystack.includes(tag) && (score += 1);
+  function hitScore(tokens, haystack, stopwords = GENERIC_TAGS) {
+    if (!haystack || !tokens || !tokens.length) return 0;
+    let score = 0, seen = /* @__PURE__ */ new Set();
+    for (let raw of tokens) {
+      let tag = str(raw, 32);
+      !tag || tag.length < 2 || stopwords.has(tag) || seen.has(tag) || (seen.add(tag), haystack.includes(tag) && (score += 1));
+    }
     return score;
   }
-  function selectWorldSimForInject(sim, { recentText = "", floor = 0, sliceMode = "normal" } = {}) {
-    let s = normalizeWorldSim(sim), prof = sliceProfile(sliceMode), f = Math.max(0, int(floor)), haystack = [s.clock.day, s.clock.time, s.clock.place, recentText].filter(Boolean).join(`
-`), pendingSchedules = s.schedules.filter((x) => x.status === "pending").map((item) => {
-      let hits = hitScore(item.tags, haystack) + (item.place && haystack.includes(item.place) ? 1 : 0), todayBoost = !item.day || item.day === "今天" || s.clock.day && normalizeDayKey(item.day) === normalizeDayKey(s.clock.day) ? 2 : 0;
-      return { item, score: (item.pin ? 10 : 0) + hits * 3 + todayBoost };
-    }).filter((x) => x.item.pin || x.score >= 2).sort((a, b) => b.score - a.score).slice(0, 3).map((x) => x.item), readySlices = s.slices.filter((x) => x.status === "ready"), inCooldown = s.lastSliceFloor > 0 && f > 0 && f - s.lastSliceFloor < prof.cooldown, pickedSlices = readySlices.map((item) => {
-      let hits = hitScore(item.tags, haystack), unlocated = !item.tags.length;
-      return { item, hits, score: (item.pin ? 10 : 0) + hits * 4 + (unlocated ? 1 : 0) };
-    }).filter((x) => x.item.pin ? !0 : inCooldown ? !1 : x.hits > 0 || !x.item.tags.length).sort((a, b) => b.score - a.score).slice(0, prof.maxInject).map((x) => x.item), activeRipples = s.ripples.filter((x) => !TERMINAL_RIPPLE_STAGES.has(x.stage)).map((item) => {
-      let hits = hitScore(item.tags, haystack), fresh = f > 0 && item.floor > 0 && f - item.floor <= 4, stageBoost = item.stage === "挑明" ? 5 : item.stage === "发酵" ? 2 : 0, salient = item.pin || item.stage === "挑明" || hits > 0 || fresh && item.stage !== "起线";
-      return { item, salient, score: (item.pin ? 10 : 0) + hits * 4 + stageBoost + (fresh ? 1 : 0) };
-    }).filter((x) => x.salient).sort((a, b) => b.score - a.score).slice(0, 3).map((x) => x.item);
-    return { clock: s.clock, schedules: pendingSchedules, slices: pickedSlices, ripples: activeRipples };
+  function placeKeywords(place) {
+    let raw = str(place, 40);
+    if (!raw) return [];
+    let parts = raw.split(/[·•/／\s,，、\-—()（）]+/).map((s) => s.trim()).filter(Boolean), out = [];
+    for (let token of [raw, ...parts])
+      token.length >= 2 && !GENERIC_PLACES.has(token) && !out.includes(token) && out.push(token);
+    return out;
   }
-  function buildWorldSimInjection(progress, { recentText = "", floor = 0, sliceMode = "normal" } = {}) {
-    let sim = worldSimState(progress), picked = selectWorldSimForInject(sim, { recentText, floor, sliceMode });
-    if (!picked.schedules.length && !picked.slices.length && !picked.ripples.length) return "";
+  function selectWorldSimForInject(sim, { recentText = "", latestUserText = "", floor = 0, sliceMode = "normal" } = {}) {
+    let s = normalizeWorldSim(sim), prof = sliceProfile(sliceMode), f = Math.max(0, int(floor)), focusText = String(recentText || ""), userText = String(latestUserText || ""), sliceHaystack = [s.clock.place, focusText].filter(Boolean).join(`
+`), charGroups = groupSchedulesByChar(s.schedules, s.profiles), scheduleGroups = charGroups.map((grp) => {
+      let visibleItems = grp.items.filter((x) => x.status !== "missed" || x.forceInject);
+      if (!visibleItems.length && !grp.profile) return null;
+      let places = new Set(visibleItems.map((x) => x.place).filter(Boolean)), matchers = [grp.who, ...grp.aliases.filter((a) => !places.has(a))], userHits = hitScore(matchers, userText, GENERIC_TAGS), focusHits = hitScore(matchers, focusText, GENERIC_TAGS), forced = visibleItems.some((x) => x.forceInject) || !!(grp.profile && grp.profile.forceInject);
+      if (!forced && focusHits <= 0 && userHits <= 0) return null;
+      let score = (forced ? 100 : 0) + userHits * 10 + focusHits * 3 + (grp.hasOngoing ? 2 : 0);
+      return {
+        who: grp.who,
+        profile: grp.profile,
+        items: visibleItems,
+        trigger: forced ? "force" : "contact",
+        score
+      };
+    }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, MAX_INJECT_CHARS), directWho = new Set(scheduleGroups.map((g) => g.who)), encounterGroups = charGroups.filter((grp) => !directWho.has(grp.who)).map((grp) => {
+      let ongoing = grp.items.filter((x) => x.status === "ongoing" && x.place);
+      if (!ongoing.length) return null;
+      let bestItem = null, bestScore = 0, hitPlace = "";
+      for (let item of ongoing) {
+        let kws = placeKeywords(item.place), uHits = hitScore(kws, userText, GENERIC_PLACES), fHits = hitScore(kws, focusText, GENERIC_PLACES), sc = uHits * 6 + fHits * 3;
+        sc > bestScore && (bestScore = sc, bestItem = item, hitPlace = item.place);
+      }
+      return bestItem ? {
+        who: grp.who,
+        profile: grp.profile,
+        items: [bestItem],
+        hitPlace,
+        trigger: "place",
+        score: bestScore
+      } : null;
+    }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 1), encounterWho = new Set(encounterGroups.map((g) => g.who)), reachInCooldown = s.lastReachFloor > 0 && f > 0 && f - s.lastReachFloor < prof.cooldown, reachGroups = charGroups.filter((grp) => !directWho.has(grp.who) && !encounterWho.has(grp.who) && grp.profile && grp.profile.reachOut).filter((grp) => grp.profile.forceInject || !reachInCooldown).map((grp) => ({
+      who: grp.who,
+      profile: grp.profile,
+      items: grp.items.filter((x) => x.status === "ongoing" || x.status === "pending").slice(0, 2),
+      trigger: "reach",
+      score: (grp.profile.forceInject ? 100 : 0) + (grp.profile.pin ? 10 : 0) + (grp.profile.floor || 0)
+    })).sort((a, b) => b.score - a.score).slice(0, 1), readySlices = s.slices.filter((x) => x.status === "ready"), inCooldown = s.lastSliceFloor > 0 && f > 0 && f - s.lastSliceFloor < prof.cooldown, pickedSlices = readySlices.map((item) => {
+      let hits = hitScore(item.tags, sliceHaystack, GENERIC_TAGS), unlocated = !item.tags.length;
+      return { item, hits, score: (item.forceInject ? 100 : 0) + (item.pin ? 10 : 0) + hits * 4 + (unlocated ? 1 : 0) };
+    }).filter((x) => x.item.forceInject ? !0 : inCooldown && !x.item.pin ? !1 : x.hits > 0 || !x.item.tags.length).sort((a, b) => b.score - a.score).slice(0, prof.maxInject).map((x) => x.item), activeRipples = s.ripples.filter((x) => !TERMINAL_RIPPLE_STAGES.has(x.stage)).map((item) => {
+      let matchers = [...item.who, ...item.tags], userHits = hitScore(matchers, userText, GENERIC_TAGS), hits = hitScore(matchers, focusText, GENERIC_TAGS);
+      if (!item.forceInject && hits <= 0 && userHits <= 0) return null;
+      let stageBoost = item.stage === "挑明" ? 4 : item.stage === "发酵" ? 2 : 0;
+      return { item, score: (item.forceInject ? 100 : 0) + userHits * 8 + hits * 4 + stageBoost };
+    }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 3).map((x) => x.item);
+    return {
+      clock: s.clock,
+      scheduleGroups,
+      encounterGroups,
+      reachGroups,
+      schedules: scheduleGroups.flatMap((g) => g.items),
+      slices: pickedSlices,
+      ripples: activeRipples
+    };
+  }
+  function formatProfileLine(profile, includeReach = !0) {
+    if (!profile) return "";
+    let bits = [];
+    return profile.busy && bits.push(`最近在忙：${profile.busy}`), profile.want && bits.push(`最近想：${profile.want}`), includeReach && profile.reachOut && profile.reachNote && bits.push(`想主动找主角：${profile.reachNote}`), bits.length ? `（${bits.join("；")}）` : "";
+  }
+  function buildWorldSimInjection(progress, { recentText = "", latestUserText = "", floor = 0, sliceMode = "normal" } = {}) {
+    let sim = worldSimState(progress), picked = selectWorldSimForInject(sim, { recentText, latestUserText, floor, sliceMode });
+    if (!picked.scheduleGroups.length && !picked.encounterGroups.length && !picked.reachGroups.length && !picked.slices.length && !picked.ripples.length)
+      return "";
     let blocks = [
       "<平行生活>",
-      "以下是独立于主线大纲的真实生活运转与旁观者动态，供正文自然穿插，切勿当成强制主线或强行扯进阴谋：",
+      "以下是与当前场景或主角动作相关的后台动态，请始终以主角视角推进正文，切勿切镜头去写无关配角的独角戏：",
       "- 未发生的事不要写成既成事实，也不要替主角做决定。",
+      "- 角色的后台日程与近况仅在主角联系、询问、遇见或同处一室时自然体现，不要让主角凭空得知他人行踪。",
       "- 标有「主角尚不知情」的暗流，正文只允许通过周围人的神态、言辞细节或侧面迹象隐约体现，不得让主角凭空得知。"
     ];
-    if ((picked.clock.day || picked.clock.time || picked.clock.place) && blocks.push(`当前参考时点：${[picked.clock.day, picked.clock.time, picked.clock.place].filter(Boolean).join(" · ")}`), picked.schedules.length) {
+    if ((picked.clock.day || picked.clock.time || picked.clock.place) && blocks.push(`当前参考时点：${[picked.clock.day, picked.clock.time, picked.clock.place].filter(Boolean).join(" · ")}`), picked.scheduleGroups.length) {
       blocks.push(`
-【角色各自日程（到点自然离场或处理，不必一直陪着主角）】`);
-      for (let s of picked.schedules) {
-        let when = [s.day, s.when].filter(Boolean).join(" ");
-        blocks.push(`- ${s.who}${when ? `（${when}）` : ""}：${s.what}${s.place ? `（地点：${s.place}）` : ""}`);
+【相关人物后台动向（仅含本轮出场或主角正在联系/提及的角色）】`);
+      for (let grp of picked.scheduleGroups) {
+        blocks.push(`◆ ${grp.who}${formatProfileLine(grp.profile, !0)}`);
+        for (let s of grp.items) {
+          let st10 = SCHEDULE_STATUS_LABEL[s.status] || s.status, when = [s.day, s.when].filter(Boolean).join(" ");
+          blocks.push(`  - [${st10}] ${when ? `${when}：` : ""}${s.what}${s.place ? `（地点：${s.place}）` : ""}`);
+        }
+      }
+    }
+    if (picked.encounterGroups.length) {
+      blocks.push(`
+【同地点偶遇候选（仅当正文顺势合适时可自然撞见，不合适可完全略过，勿强行打断当前戏份）】`);
+      for (let grp of picked.encounterGroups) {
+        let s = grp.items[0], when = [s.day, s.when].filter(Boolean).join(" ");
+        blocks.push(`- ${grp.who}${formatProfileLine(grp.profile, !1)}：此刻正在「${grp.hitPlace}」${s.what}${when ? `（${when}）` : ""}`);
+      }
+    }
+    if (picked.reachGroups.length) {
+      blocks.push(`
+【有动机主动联系主角的后台人物（仅在主角当前节奏合适时可顺势收到消息/来电或对方找来；若正忙于关键互动可延后，勿硬打断）】`);
+      for (let grp of picked.reachGroups) {
+        let p = grp.profile, ongoing = grp.items.find((x) => x.status === "ongoing");
+        blocks.push(
+          `- ${grp.who}：${p.reachNote || p.want}${p.busy ? `（近况：${p.busy}）` : ""}${ongoing ? `；此刻状态：${ongoing.what}` : ""}`
+        );
       }
     }
     if (picked.slices.length) {
       blocks.push(`
-【可自然穿插的生活插曲（时机合适时偶发，办完即走，不必强行发生）】`);
+【可自然穿插的生活插曲（发生在主角身边，时机合适时偶发，办完即走）】`);
       for (let s of picked.slices)
         blocks.push(`- ${s.title}${s.when ? `（${s.when}）` : ""}：${s.detail}`);
     }
     if (picked.ripples.length) {
       blocks.push(`
-【正在发酵的因果与旁观者反应】`);
+【相关因果与旁观者反应】`);
       for (let r of picked.ripples) {
         let know = r.playerKnows ? "主角已知情" : "主角尚不知情·切勿直接点破";
         blocks.push(`- ${r.title}（${r.stage}｜${know}）：${r.desc}${r.next ? `；若无干预可能走向：${r.next}` : ""}`);
@@ -1981,16 +2270,65 @@ ${f.text}`).join(`
   }
   function mutateList(progress, group, fn) {
     let sim = worldSimState(progress);
-    return Array.isArray(sim[group]) ? withWorldSim(progress, { ...sim, [group]: fn(sim[group]) }) : progress;
+    if (!Array.isArray(sim[group])) return progress;
+    let nextList = fn(sim[group]), cleaned = group === "schedules" ? trimSchedulesPerChar(nextList) : group === "profiles" ? dedupeProfiles(nextList) : nextList;
+    return withWorldSim(progress, { ...sim, [group]: cleaned });
   }
   function toggleWorldSimPin(progress, group, id) {
     return mutateList(progress, group, (list3) => list3.map((x) => x.id === id ? { ...x, pin: !x.pin } : x));
+  }
+  function toggleWorldSimForceInject(progress, group, id) {
+    return mutateList(progress, group, (list3) => list3.map((x) => x.id === id ? { ...x, forceInject: !x.forceInject } : x));
+  }
+  function setWorldSimScheduleStatus(progress, id, status) {
+    let nextStatus = normalizeScheduleStatus(status);
+    return mutateList(progress, "schedules", (list3) => {
+      let seq = nextScheduleSeq(list3);
+      return list3.map(
+        (x) => x.id === id ? { ...x, status: nextStatus, forceInject: nextStatus === "done" || nextStatus === "missed" ? !1 : x.forceInject, seq } : x
+      );
+    });
+  }
+  function setWorldSimReachOut(progress, whoOrId, reachOut, reachNote = "", floor = 0) {
+    let sim = worldSimState(progress), key = str(whoOrId, 40);
+    if (!key) return progress;
+    let idx = sim.profiles.findIndex((p) => p.id === key || p.who === key);
+    if (idx < 0) {
+      if (!reachOut) return progress;
+      let created = normProfile({ who: key, reachOut: !0, reachNote: reachNote || "想联系主角", pin: !0, floor });
+      return created ? withWorldSim(progress, { ...sim, profiles: dedupeProfiles([...sim.profiles, created]) }) : progress;
+    }
+    let nextProfiles = sim.profiles.map(
+      (p, i) => i === idx ? {
+        ...p,
+        reachOut: !!reachOut,
+        reachNote: reachOut ? str(reachNote, 140) || p.reachNote || p.want || "想联系主角" : "",
+        forceInject: reachOut ? p.forceInject : !1,
+        floor: floor || p.floor
+      } : p
+    ), lastReachFloor = !reachOut && floor > 0 ? Math.max(sim.lastReachFloor, floor) : sim.lastReachFloor;
+    return withWorldSim(progress, { ...sim, lastReachFloor, profiles: nextProfiles });
+  }
+  function upsertWorldSimProfile(progress, raw, floor = 0) {
+    let sim = worldSimState(progress), who = str(raw && (raw.who || raw.角色), 32);
+    if (!who) return progress;
+    let prev = sim.profiles.find((p) => p.who === who), nextItem = normProfile({
+      ...prev || {},
+      ...raw,
+      id: prev ? prev.id : uid("wp"),
+      who,
+      pin: raw && raw.pin !== void 0 ? !!raw.pin : prev ? prev.pin : !0,
+      floor: floor || (prev ? prev.floor : 0)
+    });
+    if (!nextItem) return progress;
+    let rest = sim.profiles.filter((p) => p.who !== who);
+    return withWorldSim(progress, { ...sim, profiles: dedupeProfiles([nextItem, ...rest]) });
   }
   function setWorldSimDone(progress, group, id, done) {
     return mutateList(
       progress,
       group,
-      (list3) => list3.map((x) => x.id !== id ? x : group === "schedules" ? { ...x, status: done ? "done" : "pending" } : group === "slices" ? { ...x, status: done ? "done" : "ready" } : group === "ripples" ? { ...x, stage: done ? "了结" : "发酵", outcome: done ? x.outcome || x.desc : x.outcome } : x)
+      (list3) => list3.map((x) => x.id !== id ? x : group === "schedules" ? { ...x, status: done ? "done" : "pending", forceInject: done ? !1 : x.forceInject } : group === "slices" ? { ...x, status: done ? "done" : "ready", forceInject: done ? !1 : x.forceInject } : group === "ripples" ? { ...x, stage: done ? "了结" : "发酵", outcome: done ? x.outcome || x.desc : x.outcome, forceInject: done ? !1 : x.forceInject } : x)
     );
   }
   function setWorldSimKnows(progress, id, knows) {
@@ -2000,12 +2338,46 @@ ${f.text}`).join(`
     return mutateList(progress, group, (list3) => list3.filter((x) => x.id !== id));
   }
   function addManualWorldSimItem(progress, group, raw, floor = 0) {
-    let item = (group === "schedules" ? normSchedule : group === "slices" ? normSlice : normRipple)({ ...raw, pin: !0, floor });
-    return item ? mutateList(progress, group, (list3) => [item, ...list3]) : progress;
+    let sim = worldSimState(progress);
+    if (group === "profiles") return upsertWorldSimProfile(progress, raw, floor);
+    let seq = group === "schedules" ? nextScheduleSeq(sim.schedules) : 0, item = (group === "schedules" ? (v) => normSchedule(v, seq) : group === "slices" ? normSlice : normRipple)({ ...raw, pin: raw && raw.pin !== void 0 ? !!raw.pin : !0, floor, seq });
+    return item ? mutateList(progress, group, (list3) => [...list3, item]) : progress;
   }
-  var isObj3, str, int, WORLD_SIM_SLOT, RIPPLE_STAGES, TERMINAL_RIPPLE_STAGES, STAGE_ALIAS, SLICE_PROFILES, WORLD_SIM_LLM_MODES, MAX_ACTIVE_SCHEDULES, MAX_DONE_SCHEDULES, MAX_READY_SLICES, MAX_DONE_SLICES, MAX_ACTIVE_RIPPLES, MAX_DONE_RIPPLES, MAX_SEEDS, MAX_HISTORY, SIM_ANGLES, TONE_WEIGHT, CN_DIGIT, GENERIC_TAGS, init_world_sim = __esm({
-    "src/core/world-sim.js"() {
-      isObj3 = (v) => !!v && typeof v == "object" && !Array.isArray(v), str = (v, max = 300) => String(v ?? "").trim().slice(0, max), int = (v, fallback = 0) => Number.isFinite(Number(v)) ? Math.round(Number(v)) : fallback, WORLD_SIM_SLOT = "@worldsim", RIPPLE_STAGES = ["起线", "发酵", "挑明", "了结", "淡出"], TERMINAL_RIPPLE_STAGES = /* @__PURE__ */ new Set(["了结", "淡出"]), STAGE_ALIAS = {
+  var isObj3, str, int, WORLD_SIM_SLOT, SCHEDULE_STATUS_LABEL, SCHEDULE_STATUS_ALIAS, SCHEDULE_KEEP_RANK, SCHEDULE_DISPLAY_RANK, RIPPLE_STAGES, TERMINAL_RIPPLE_STAGES, STAGE_ALIAS, SLICE_PROFILES, WORLD_SIM_LLM_MODES, MAX_SCHEDULE_CHARS, MAX_INJECT_CHARS, MAX_READY_SLICES, MAX_DONE_SLICES, MAX_ACTIVE_RIPPLES, MAX_DONE_RIPPLES, MAX_SEEDS, MAX_HISTORY, GENERIC_TAGS, GENERIC_PLACES, GENERIC_CHAR_ALIASES, SIM_ANGLES, TONE_WEIGHT, CN_DIGIT, init_world_sim = __esm({
+    "PlotInjector/src/core/world-sim.js"() {
+      isObj3 = (v) => !!v && typeof v == "object" && !Array.isArray(v), str = (v, max = 300) => String(v ?? "").trim().slice(0, max), int = (v, fallback = 0) => Number.isFinite(Number(v)) ? Math.round(Number(v)) : fallback, WORLD_SIM_SLOT = "@worldsim", SCHEDULE_STATUS_LABEL = {
+        done: "已过",
+        ongoing: "进行中",
+        pending: "计划中",
+        missed: "已取消"
+      }, SCHEDULE_STATUS_ALIAS = {
+        done: "done",
+        已过: "done",
+        已完成: "done",
+        完成: "done",
+        已演: "done",
+        结束: "done",
+        finished: "done",
+        ongoing: "ongoing",
+        进行中: "ongoing",
+        正在进行: "ongoing",
+        正在: "ongoing",
+        active: "ongoing",
+        in_progress: "ongoing",
+        pending: "pending",
+        计划中: "pending",
+        待办: "pending",
+        待发生: "pending",
+        未开始: "pending",
+        即将: "pending",
+        upcoming: "pending",
+        missed: "missed",
+        已取消: "missed",
+        取消: "missed",
+        错过: "missed",
+        已错过: "missed",
+        skipped: "missed"
+      }, SCHEDULE_KEEP_RANK = { ongoing: 3, pending: 2, done: 1, missed: 0 }, SCHEDULE_DISPLAY_RANK = { done: 0, missed: 0, ongoing: 1, pending: 2 }, RIPPLE_STAGES = ["起线", "发酵", "挑明", "了结", "淡出"], TERMINAL_RIPPLE_STAGES = /* @__PURE__ */ new Set(["了结", "淡出"]), STAGE_ALIAS = {
         萌芽: "起线",
         开始: "起线",
         初始: "起线",
@@ -2038,11 +2410,78 @@ ${f.text}`).join(`
         { value: "check", label: "跟随进度检测（推荐）" },
         { value: "outline", label: "跟随写设定与大纲" },
         { value: "tavern", label: "酒馆当前连接" }
-      ], MAX_ACTIVE_SCHEDULES = 6, MAX_DONE_SCHEDULES = 4, MAX_READY_SLICES = 2, MAX_DONE_SLICES = 3, MAX_ACTIVE_RIPPLES = 5, MAX_DONE_RIPPLES = 8, MAX_SEEDS = 8, MAX_HISTORY = 12, SIM_ANGLES = [
+      ], MAX_SCHEDULE_CHARS = 12, MAX_INJECT_CHARS = 3, MAX_READY_SLICES = 2, MAX_DONE_SLICES = 3, MAX_ACTIVE_RIPPLES = 5, MAX_DONE_RIPPLES = 8, MAX_SEEDS = 8, MAX_HISTORY = 12, GENERIC_TAGS = /* @__PURE__ */ new Set([
+        "日常",
+        "生活",
+        "事情",
+        "时间",
+        "现在",
+        "今天",
+        "明天",
+        "这里",
+        "那里",
+        "主角",
+        "人物",
+        "自己",
+        "大家",
+        "别人",
+        "对方",
+        "他们",
+        "她们"
+      ]), GENERIC_PLACES = /* @__PURE__ */ new Set([
+        ...GENERIC_TAGS,
+        "家",
+        "家里",
+        "家中",
+        "客厅",
+        "卧室",
+        "厨房",
+        "卫生间",
+        "阳台",
+        "房间",
+        "屋内",
+        "宿舍",
+        "公寓",
+        "公司",
+        "办公室",
+        "工位",
+        "单位",
+        "学校",
+        "教室",
+        "校园",
+        "外面",
+        "室外",
+        "街上",
+        "路上",
+        "市区",
+        "城里",
+        "市内",
+        "附近",
+        "本地",
+        "外地",
+        "楼下",
+        "楼上"
+      ]), GENERIC_CHAR_ALIASES = /* @__PURE__ */ new Set([
+        ...GENERIC_PLACES,
+        "商场",
+        "超市",
+        "餐厅",
+        "咖啡馆",
+        "茶水间",
+        "医院",
+        "同事",
+        "同学",
+        "朋友",
+        "熟人",
+        "邻居",
+        "路人",
+        "群里",
+        "部门"
+      ]), SIM_ANGLES = [
         { id: "work-duty", tone: "neutral", label: "临时工作或学业安排", hint: "某角色因上班、开会、外勤、值班、交稿或家务需要离开或改期，属于正常生活节奏。" },
-        { id: "home-visit", tone: "neutral", label: "物业/快递/邻里琐事", hint: "物业检修、抄表、快递派送、邻居敲门或社区通知等日常小打断，办完即走，不强行上升为阴谋。" },
+        { id: "home-visit", tone: "neutral", label: "物业/快递/邻里琐事", hint: "物业检修、抄表、快递派送、邻居敲门或社区通知等主角身边的日常小打断，办完即走，不强行上升为阴谋。" },
         { id: "weather-traffic", tone: "neutral", label: "天气或出行小变动", hint: "骤雨、降温、堵车、地铁延误或店铺临时休息，轻微改变接下来的出行或相处方式。" },
-        { id: "routine-errand", tone: "neutral", label: "个人私事与常规待办", hint: "看病复查、取东西、家人来电、朋友临时约饭、缴费或维修等角色自己的日常待办。" },
+        { id: "routine-errand", tone: "neutral", label: "个人私事与常规待办", hint: "看病复查、取东西、家人来电、朋友临时约饭、缴费或维修等角色自己的后台日常待办。" },
         { id: "quiet-space", tone: "neutral", label: "错峰与短暂独处", hint: "各自忙手头的事，出现短时间联系不上、回复变慢或各回各处的生活间隙。" },
         { id: "warm-favor", tone: "warm", label: "顺手照应或小惊喜", hint: "熟人顺路带东西、偶遇打招呼、收到好消息或对方默默记住的小细节。" },
         { id: "warm-gather", tone: "warm", label: "轻松邀约或日常聚会", hint: "同事聚餐、朋友组局或家人喊回家吃饭，提供普通社交选择。" },
@@ -2050,11 +2489,10 @@ ${f.text}`).join(`
         { id: "mild-friction", tone: "ripple", label: "轻微错位或小心思", hint: "爽约余波、回复冷淡、被误解了一点小事或某人心里存着一点别扭与试探，保持克制不升级为极端冲突。" }
       ], TONE_WEIGHT = { neutral: 0.65, warm: 0.2, ripple: 0.15 };
       CN_DIGIT = { 零: 0, "〇": 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
-      GENERIC_TAGS = /* @__PURE__ */ new Set(["日常", "生活", "事情", "时间", "现在", "今天", "明天", "这里", "那里", "主角", "人物", "自己"]);
     }
   });
 
-  // src/core/progress.js
+  // PlotInjector/src/core/progress.js
   function emptyProgress(projectId) {
     return { projectId, current: null, slots: {}, lastCheckFloor: 0, muted: [], offMuted: [], pace: "normal" };
   }
@@ -2174,7 +2612,7 @@ ${f.text}`).join(`
     return isMuted(progress, unitId) ? progress : { ...progress, muted: [...progress.muted, unitId] };
   }
   var SETTING_SLOT, STATES, STATE_LABELS, CLUE_SLOT, init_progress = __esm({
-    "src/core/progress.js"() {
+    "PlotInjector/src/core/progress.js"() {
       init_align();
       init_infinite_flow();
       init_persona_progress();
@@ -2184,7 +2622,7 @@ ${f.text}`).join(`
     }
   });
 
-  // src/core/wbtools.js
+  // PlotInjector/src/core/wbtools.js
   function fixKeys(keys) {
     let out = [];
     for (let raw of keys) {
@@ -2329,7 +2767,7 @@ ${f.text}`).join(`
     return by ? list3.sort((a, b) => by(a, b) || a.index - b.index).map((item) => item.entry) : entries;
   }
   var isRegexKey, SPLIT, TRIM, sameList, countIn, escapeRegex, matchedKeys, matchesAny, isShortKey, init_wbtools = __esm({
-    "src/core/wbtools.js"() {
+    "PlotInjector/src/core/wbtools.js"() {
       isRegexKey = (key) => /^\/.+\/[a-z]*$/i.test(key), SPLIT = /[,，、;；\n]/, TRIM = /^[\s　。，、；：！？,.;:!?]+|[\s　。，、；：！？,.;:!?]+$/g;
       sameList = (a, b) => a.length === b.length && a.every((item, index) => item === b[index]);
       countIn = (text6, pattern) => (String(text6).match(pattern) || []).length;
@@ -2342,7 +2780,7 @@ ${f.text}`).join(`
     }
   });
 
-  // src/core/personas.js
+  // PlotInjector/src/core/personas.js
   function emptyPersonas() {
     return { lines: [], imported: [] };
   }
@@ -2610,7 +3048,7 @@ ${f.text}`).join(`
     return next;
   }
   var PERSONA_MODES, MODE_KEYS, PERSONA_SLOT_PREFIX, FAVOR_DIMS, isObj4, text, intOr, num, hasPersonas, baseIndex, storedIndex, withPersonas, without, personaSlotId, itemLabel, moveText, init_personas = __esm({
-    "src/core/personas.js"() {
+    "PlotInjector/src/core/personas.js"() {
       init_align();
       init_outline();
       init_progress();
@@ -2631,7 +3069,7 @@ ${f.text}`).join(`
     }
   });
 
-  // src/core/threads.js
+  // PlotInjector/src/core/threads.js
   function clockSize(item) {
     if (!isObj5(item)) return 0;
     let size = int2(item.进度钟);
@@ -2938,7 +3376,7 @@ ${clocks.map(clockLine).join(`
     return (units || []).some((unit) => stageNodes(unit.stage.data).some((node) => node.name === name));
   }
   var isObj5, str2, clamp, int2, CLOCK_MAX_TICK, DEFAULT_HOOK_CAP, threadKey, mapOf, unitOfKey, nodeOfKey, kindNodes, fromText, indexName, init_threads = __esm({
-    "src/core/threads.js"() {
+    "PlotInjector/src/core/threads.js"() {
       init_align();
       init_outline();
       init_progress();
@@ -2949,7 +3387,7 @@ ${clocks.map(clockLine).join(`
     }
   });
 
-  // src/core/inject.js
+  // PlotInjector/src/core/inject.js
   function positionLabel(entry) {
     let pos = POSITIONS.find((item) => item.value === Number(entry.position));
     if (!pos) return "?";
@@ -3112,6 +3550,7 @@ ${lines3.join(`
     if (!infinite && sw.worldSimOn) {
       let wsText = buildWorldSimInjection(progress, {
         recentText: worldSimOpts && worldSimOpts.recentText || "",
+        latestUserText: worldSimOpts && worldSimOpts.latestUserText || "",
         floor: worldSimOpts && worldSimOpts.floor || 0,
         sliceMode: settings.worldSimSlice
       });
@@ -3174,7 +3613,7 @@ ${lines3.join(`
     return settings && settings.bodyGuide === !1 ? "" : settings && String(settings.bodyGuideText || "").trim() || BODY_GUIDE;
   }
   var POSITIONS, ROLES, DEFAULT_PARAMS, OLD_DEFAULT_PARAMS, LATER_LIMIT, PACES, PLAN, PACE_TEXT, CHANGES_HEAD, OL_CARRY_CAP, VIRTUAL_BASE_UID, BODY_GUIDE, init_inject = __esm({
-    "src/core/inject.js"() {
+    "PlotInjector/src/core/inject.js"() {
       init_outline();
       init_infinite();
       init_infinite_flow();
@@ -3232,7 +3671,7 @@ ${lines3.join(`
     }
   });
 
-  // src/trpg/trpg-clue-tables.js
+  // PlotInjector/src/trpg/trpg-clue-tables.js
   function cloneTables(raw) {
     if (!raw || typeof raw != "object") return {};
     try {
@@ -3504,7 +3943,7 @@ ${lines3.join(`
     return { state: "ok", count: n, unsure };
   }
   var RECALL_TAGS, ENTRY_OPEN, ENTRY_CLOSE, ENTRY_SEP, ENTRY_COMMA, ENTRY_HEAD, SELF_KEYS, TIER_EDGE, TIER_UP_WORDS, TIER_DOWN_WORDS, init_trpg_clue_tables = __esm({
-    "src/trpg/trpg-clue-tables.js"() {
+    "PlotInjector/src/trpg/trpg-clue-tables.js"() {
       init_outline();
       RECALL_TAGS = ["recall", "match", "记忆", "召回"];
       ENTRY_OPEN = "(（[【「『", ENTRY_CLOSE = ")）]】」』", ENTRY_SEP = `;；|｜
@@ -3514,7 +3953,7 @@ ${lines3.join(`
     }
   });
 
-  // src/trpg/trpg-clue-model.js
+  // PlotInjector/src/trpg/trpg-clue-model.js
   function stripAuthorBlocks2(text6) {
     let src = String(text6 || ""), out = "", depth = 0, last = 0, m;
     for (AUTHOR_TAG2.lastIndex = 0; m = AUTHOR_TAG2.exec(src); )
@@ -3683,7 +4122,7 @@ ${lines3.join(`
     ) : {};
   }
   var PLOT_MODES2, CLUE_NODE_KEYS2, CLUE_STAGE_KEYS2, AUTHOR_TAG2, NODE_COND_KEYS2, STAGE_COND_KEYS2, DEFAULT_CLUE2, FACT_BINDING_KEYS2, KNOW_BINDING_KEYS2, CELL_BINDING_KEYS2, init_trpg_clue_model = __esm({
-    "src/trpg/trpg-clue-model.js"() {
+    "PlotInjector/src/trpg/trpg-clue-model.js"() {
       init_outline();
       PLOT_MODES2 = [
         { value: "outline", label: "模组推进" },
@@ -3701,7 +4140,7 @@ ${lines3.join(`
     }
   });
 
-  // src/trpg/trpg-clue-project.js
+  // PlotInjector/src/trpg/trpg-clue-project.js
   function clueText(value) {
     return Array.isArray(value) ? value.map((v) => clueText(v)).filter(Boolean).join("、") : stripAuthorBlocks2(value == null ? "" : String(value)).trim();
   }
@@ -4287,7 +4726,7 @@ ${guide ? `${guide}
     return n;
   }
   var CLOCK_FACT, CLUE_OFF_MATERIAL_RULE, init_trpg_clue_project = __esm({
-    "src/trpg/trpg-clue-project.js"() {
+    "PlotInjector/src/trpg/trpg-clue-project.js"() {
       init_trpg_clue_rules();
       init_trpg_clue_tables();
       init_trpg_clue_model();
@@ -4299,7 +4738,7 @@ ${guide ? `${guide}
     }
   });
 
-  // src/trpg/trpg-timeline.js
+  // PlotInjector/src/trpg/trpg-timeline.js
   function toMinutes(period, h, m) {
     return h = Number(h), m = Number(m) || 0, h > 24 || m > 59 ? null : (/下午|傍晚|晚上|夜里|夜晚/.test(period || "") && h < 12 || period === "深夜" && h >= 6 && h < 12 ? h += 12 : period === "凌晨" && h === 12 && (h = 0), h % 24 * 60 + m);
   }
@@ -4376,7 +4815,7 @@ ${guide ? `${guide}
     };
   }
   var PERIOD, CLOCK_SRC, init_trpg_timeline = __esm({
-    "src/trpg/trpg-timeline.js"() {
+    "PlotInjector/src/trpg/trpg-timeline.js"() {
       init_setting();
       init_trpg();
       init_trpg_clue_tables();
@@ -4384,7 +4823,7 @@ ${guide ? `${guide}
     }
   });
 
-  // src/trpg/trpg-clue-rules.js
+  // PlotInjector/src/trpg/trpg-clue-rules.js
   var trpg_clue_rules_exports = {};
   __export(trpg_clue_rules_exports, {
     ATOM_KEYS: () => ATOM_KEYS,
@@ -5071,7 +5510,7 @@ ${guide ? `${guide}
     return !!v && (v === "无" || v === "离场" || !!binding && binding.离场值 != null && v === cellText(binding.离场值));
   }
   var COND_MAX_DEPTH, ATOM_KEYS, TRI, TAG_RE, sayKey, TIER_CELL, AWAY_PREFIX, NODE_STATUS_LABELS, sayMemo, LINE_STATES, LINE_STATE_ALIAS, CELL_EXTRA_KEYS, LINE_MODES, init_trpg_clue_rules = __esm({
-    "src/trpg/trpg-clue-rules.js"() {
+    "PlotInjector/src/trpg/trpg-clue-rules.js"() {
       init_trpg_clue_tables();
       init_outline();
       init_trpg_clue_project();
@@ -5089,7 +5528,7 @@ ${guide ? `${guide}
     }
   });
 
-  // src/trpg/trpg-slices.js
+  // PlotInjector/src/trpg/trpg-slices.js
   function keyIndex(src) {
     let key = "", at = [], endAt = [], pos = 0;
     for (let ch of String(src || "")) {
@@ -5357,7 +5796,7 @@ ${slices.map((s) => `- ${s.id}（${SLICE_KINDS[s.kind]}${s.who ? `，${s.who}` :
     return out;
   }
   var SLICE_KINDS, SLICE_TEXT_MAX, SLICE_HINT_MAX, SLICE_PER_PART, SLICE_STORE_MAX, MIN_KEY, SEED_ROUNDS, SCENE_ROUNDS, PICK_MAX, PICK_CHARS, LINE_MAX, isCjkEnd, textOf, sameText, hayOf, FOOT, ORDER, ALIGN_BATCH, short, init_trpg_slices = __esm({
-    "src/trpg/trpg-slices.js"() {
+    "PlotInjector/src/trpg/trpg-slices.js"() {
       init_outline();
       init_trpg_clue_rules();
       init_trpg_clue_project();
@@ -5378,7 +5817,7 @@ ${slices.map((s) => `- ${s.id}（${SLICE_KINDS[s.kind]}${s.who ? `，${s.who}` :
     }
   });
 
-  // src/trpg/trpg.js
+  // PlotInjector/src/trpg/trpg.js
   function normalizeTrpg(value) {
     if (!isPlainObject(value)) return null;
     let slices = normalizeSlices(value.slices), peopleSeen = Array.isArray(value.peopleSeen) ? value.peopleSeen.map(String).filter(Boolean) : [];
@@ -5614,7 +6053,7 @@ ${u.yaml}`].filter(Boolean).join(`
     return out.length ? ["刚才的判定结果（用户这一轮掷的骰）：", ...out] : [];
   }
   var TRPG_RULES, KP_BLOCK, LEVELS, CHECK_MODES, CHECK_RESULT, CHECK_RULE, CHECK_RULE_ANKE, igsView, TRPG_IMPORT_RULES, KP_SECTIONS, KP_SECTIONS_MOD, AI_CHECK_TAG, LEVEL_OF, CODE, escapeRe, LOOKS_ROLL, IGS_ROLL, ANKE_PICK_LINE, STRICT_ROLL, GOT_ANYWAY, init_trpg = __esm({
-    "src/trpg/trpg.js"() {
+    "PlotInjector/src/trpg/trpg.js"() {
       init_outline();
       init_trpg_slices();
       TRPG_RULES = [{ value: "coc7", label: "CoC 7 版" }], KP_BLOCK = "KP规则";
@@ -5649,7 +6088,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // src/core/acu.js
+  // PlotInjector/src/core/acu.js
   function acuField(title2) {
     let name = String(title2 || "");
     if (!ACU.test(name)) return "";
@@ -5665,12 +6104,12 @@ ${u.yaml}`].filter(Boolean).join(`
     return [...map].sort(([a], [b]) => +(a === EN_FIELD) - +(b === EN_FIELD));
   }
   var ACU, CUSTOM, TAIL, EN_FIELD, init_acu = __esm({
-    "src/core/acu.js"() {
+    "PlotInjector/src/core/acu.js"() {
       ACU = /^TavernDB-ACU/i, CUSTOM = /^TavernDB-ACU-CustomExport-/i, TAIL = /-(?:\d+|包裹|上|下)$/, EN_FIELD = "英文字段";
     }
   });
 
-  // src/core/refs.js
+  // PlotInjector/src/core/refs.js
   function entryRefId(book, entry) {
     return acuField(entry.title) ? `${book}|t:${entry.title}` : `${book}|k:${entry.key}`;
   }
@@ -5723,7 +6162,7 @@ ${u.yaml}`].filter(Boolean).join(`
     return rule;
   }
   var DEFAULT_WB_RULE, DEFAULT_MEMO, MEMO_FIELD, INDEX_FIELD, isMemoField, rowNo, init_refs = __esm({
-    "src/core/refs.js"() {
+    "PlotInjector/src/core/refs.js"() {
       init_acu();
       DEFAULT_WB_RULE = { fields: {}, picks: {} }, DEFAULT_MEMO = 10, MEMO_FIELD = /^纪要表?$/, INDEX_FIELD = /纪要/;
       isMemoField = (field3) => MEMO_FIELD.test(field3);
@@ -5734,7 +6173,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // src/core/store.js
+  // PlotInjector/src/core/store.js
   function pickConn(src) {
     let out = {};
     for (let key of CONN_KEYS) out[key] = String(src && src[key] != null ? src[key] : "").trim();
@@ -5945,7 +6384,7 @@ ${u.yaml}`].filter(Boolean).join(`
     return n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(2)} MB`;
   }
   var INDEX_FILE, projectFile, chatFile, FILE_PREFIX, LLM_ROLES, DEFAULT_LLM, CONN_KEYS, DEFAULT_SETTINGS, HANDLE_MODES, OFF_MODES, THREAD_MODES, PERSONA_MODES2, WORLD_SIM_SLICES, WORLD_SIM_LLMS, init_store = __esm({
-    "src/core/store.js"() {
+    "PlotInjector/src/core/store.js"() {
       init_clue_model();
       init_inject();
       init_infinite();
@@ -5991,7 +6430,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // src/core/clue-progress.js
+  // PlotInjector/src/core/clue-progress.js
   function anchorOf(chat, index) {
     let list3 = Array.isArray(chat) ? chat : [], i = Number.isInteger(index) && index >= 0 && index < list3.length ? index : list3.length - 1, msg = list3[i];
     return i < 0 || !msg ? { i: -1, swipe: 0, stamp: "" } : { i, swipe: Number(msg.swipe_id) || 0, stamp: String(msg.send_date ?? "") };
@@ -6153,7 +6592,7 @@ ${u.yaml}`].filter(Boolean).join(`
 `) : "";
   }
   var CLUE_OP_KINDS, STAY_KEEP, STAY_WORDS, init_clue_progress = __esm({
-    "src/core/clue-progress.js"() {
+    "PlotInjector/src/core/clue-progress.js"() {
       init_outline();
       CLUE_OP_KINDS = ["open", "done", "skip", "fact", "focus", "pause", "line"];
       STAY_KEEP = 60;
@@ -6165,7 +6604,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // src/core/clue-tables.js
+  // PlotInjector/src/core/clue-tables.js
   function cloneTables2(raw) {
     if (!raw || typeof raw != "object") return {};
     try {
@@ -6473,7 +6912,7 @@ ${u.yaml}`].filter(Boolean).join(`
     return { state: "ok", count: n, unsure };
   }
   var SEED_OFF, SEED_HOLD, RECALL_TAGS2, ENTRY_OPEN2, ENTRY_CLOSE2, ENTRY_SEP2, ENTRY_COMMA2, ENTRY_HEAD2, SELF_KEYS2, TIER_EDGE2, TIER_UP_WORDS2, TIER_DOWN_WORDS2, init_clue_tables = __esm({
-    "src/core/clue-tables.js"() {
+    "PlotInjector/src/core/clue-tables.js"() {
       init_outline();
       SEED_OFF = "__piSeedOff", SEED_HOLD = "__piSeedHold";
       RECALL_TAGS2 = ["recall", "match", "记忆", "召回"];
@@ -6484,7 +6923,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // src/core/choice.js
+  // PlotInjector/src/core/choice.js
   function readChoice(raw, errors = []) {
     if (!isPlainObject(raw)) return raw != null && raw !== "" && errors.push("「抉择」应写成对象（情境、选项）"), null;
     let seen = /* @__PURE__ */ new Set(), options2 = list(raw.选项).filter(isPlainObject).map((o, i) => {
@@ -6615,7 +7054,7 @@ ${u.yaml}`].filter(Boolean).join(`
     };
   }
   var CHOICE_V, TIERS, CUSTOM2, DIFF, MOD_CAP, text2, list, CHOICE_TEXT, ATTR_MIN, ATTR_MAX, CHOICE_FORMAT, CHOICE_DRAFT_RULE, CHOICE_WRITE_RULE, CHOICE_KEEP_RULE, init_choice = __esm({
-    "src/core/choice.js"() {
+    "PlotInjector/src/core/choice.js"() {
       init_outline();
       CHOICE_V = 1, TIERS = ["顺利", "有代价", "失败"], CUSTOM2 = "自定义", DIFF = { 容易: 1, 普通: 0, 困难: -1 }, MOD_CAP = 3, text2 = (v) => String(v ?? "").trim(), list = (v) => Array.isArray(v) ? v : v == null || v === "" ? [] : [v];
       CHOICE_TEXT = {
@@ -6683,7 +7122,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // src/core/clue-design.js
+  // PlotInjector/src/core/clue-design.js
   function cn2n(s) {
     if (s === "十") return 10;
     if (s.includes("十")) {
@@ -6779,7 +7218,7 @@ ${u.yaml}`].filter(Boolean).join(`
     return !compiled || !compiled.nodes ? [] : [...chainHints(compiled), ...timeGapHints(compiled, setting), ...deadlineHints(compiled), ...recordHints(compiled)];
   }
   var walk, timeAtoms, clockOnly, lower, upper, nodeName, gives, CN, INNER, CHOICE, METHOD, init_clue_design = __esm({
-    "src/core/clue-design.js"() {
+    "PlotInjector/src/core/clue-design.js"() {
       init_clue_rules();
       init_clue_project();
       init_outline();
@@ -6792,7 +7231,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // src/core/clue-project.js
+  // PlotInjector/src/core/clue-project.js
   function choicePhase(snapshot, node) {
     let cv = snapshot && snapshot.choices;
     if (!cv || !cv.enabled || !node.choice) return "";
@@ -7752,7 +8191,7 @@ ${guide ? `${guide}
     return n;
   }
   var CLUE_STATUS_TEXT, FRONTIER_CAP, ARRIVE_RULE, CLUE_OFF_MATERIAL_RULE2, init_clue_project = __esm({
-    "src/core/clue-project.js"() {
+    "PlotInjector/src/core/clue-project.js"() {
       init_clue_rules();
       init_clue_tables();
       init_clue_model();
@@ -7766,7 +8205,7 @@ ${guide ? `${guide}
     }
   });
 
-  // src/core/clue-rules.js
+  // PlotInjector/src/core/clue-rules.js
   var clue_rules_exports = {};
   __export(clue_rules_exports, {
     ATOM_KEYS: () => ATOM_KEYS2,
@@ -8576,7 +9015,7 @@ ${guide ? `${guide}
     return !!v && (v === "无" || v === "离场" || !!binding && binding.离场值 != null && v === cellText2(binding.离场值));
   }
   var COND_MAX_DEPTH2, CLOCK_PERIOD, CLOCK_RE, ATOM_KEYS2, TRI2, REACH_CHOICES, TAG_RE2, WEEKDAY_RE, TIER_CELL2, AWAY_PREFIX2, NODE_STATUS_LABELS2, LINE_STATES2, LINE_STATE_ALIAS2, CELL_EXTRA_KEYS2, LINE_MODES2, init_clue_rules = __esm({
-    "src/core/clue-rules.js"() {
+    "PlotInjector/src/core/clue-rules.js"() {
       init_clue_tables();
       init_outline();
       init_clue_project();
@@ -8594,7 +9033,7 @@ ${guide ? `${guide}
     }
   });
 
-  // src/core/lines.js
+  // PlotInjector/src/core/lines.js
   function sideSlots(lineStates, limit = 1) {
     let used = (lineStates || []).filter((s) => s.line.kind === "side" && s.state === "进行中");
     return { used: used.map((s) => s.line.id), limit, full: used.length >= limit };
@@ -8773,7 +9212,7 @@ ${guide ? `${guide}
 `) : "（暂时没有可以去做的剧情，当前场景写「无」）";
   }
   var LINE_SKIP_AFTER, ACU_SETTINGS_NS, ACU_GLOBAL_META, FILL_SOURCES, START_MIN_AI, START_TIMING, START_TRIES, aiFloorCount, LEGACY_FIELDS, LINE_CATALOG_COL, init_lines = __esm({
-    "src/core/lines.js"() {
+    "PlotInjector/src/core/lines.js"() {
       init_outline();
       init_clue_project();
       init_clue_tables();
@@ -8785,7 +9224,7 @@ ${guide ? `${guide}
     }
   });
 
-  // src/core/fold.js
+  // PlotInjector/src/core/fold.js
   function pauseRounds(ops, chat, line, need = FOLD_PAUSE_ROUNDS) {
     let list3 = Array.isArray(chat) ? chat : [], valid = (ops || []).filter((op) => anchorValid(op.at, list3)), mine = valid.filter((op) => op.kind === "line" && op.target === line.id && !["start", "deny", "skip"].includes(op.value)), last = mine[mine.length - 1];
     if (!last || last.value !== "pause") return { rounds: 0, floor: -1 };
@@ -8972,7 +9411,7 @@ ${guide ? `${guide}
     return new Set((status || []).filter((x) => ["folded", "lost", "check", "saved"].includes(x.st)).map((x) => x.row.code));
   }
   var ENDED_STATES, FOLD_AUTO_RELEASED, FOLD_QUIET, FOLD_PAUSE_ROUNDS, init_fold = __esm({
-    "src/core/fold.js"() {
+    "PlotInjector/src/core/fold.js"() {
       init_outline();
       init_clue_project();
       init_clue_tables();
@@ -8982,7 +9421,7 @@ ${guide ? `${guide}
     }
   });
 
-  // src/app/progress-store.js
+  // PlotInjector/src/app/progress-store.js
   function meta() {
     let c = ctx();
     return c && c.chatMetadata ? c.chatMetadata : null;
@@ -9038,14 +9477,14 @@ ${guide ? `${guide}
     );
   }
   var KEY, init_progress_store = __esm({
-    "src/app/progress-store.js"() {
+    "PlotInjector/src/app/progress-store.js"() {
       init_progress();
       init_st();
       KEY = "plotInjector";
     }
   });
 
-  // src/app/clue-fold.js
+  // PlotInjector/src/app/clue-fold.js
   function createFoldOps(d) {
     let fillStartAt = 0, busyFill = () => !!fillStartAt && Date.now() - fillStartAt < FILL_BUSY_MS, rawTables = (api) => entityTables(cloneTables2(api.exportTableAsJson())), binding = (p, kind) => ((kind === "fact" ? p.clue.bindings.facts : p.clue.bindings.knowledge) || [])[0] || null;
     function folds() {
@@ -9189,7 +9628,7 @@ ${guide ? `${guide}
     };
   }
   var SQL_WORD, FILL_BUSY_MS, rowKey, init_clue_fold = __esm({
-    "src/app/clue-fold.js"() {
+    "PlotInjector/src/app/clue-fold.js"() {
       init_fold();
       init_clue_tables();
       init_clue_progress();
@@ -9201,7 +9640,7 @@ ${guide ? `${guide}
     }
   });
 
-  // src/core/plot-scene.js
+  // PlotInjector/src/core/plot-scene.js
   function plotTimeText(table, column) {
     return `【剧情注入器：故事时间】
 表格记录的当前时间：{[sql "SELECT ${column} FROM ${table}"]}
@@ -9251,7 +9690,7 @@ ${guide ? `${guide}
 `) : typeof msg.qrf_plot == "string" ? msg.qrf_plot : "";
   }
   var PLOT_SUFFIX, PLOT_SCENE_TAG, PLOT_SCENE_MARK, PLOT_SCENE_NONE, PLOT_SCENE_TEXT, PLOT_TIME_TAG, plotTaskText, clone, isOurs, isAssistant, init_plot_scene = __esm({
-    "src/core/plot-scene.js"() {
+    "PlotInjector/src/core/plot-scene.js"() {
       init_outline();
       PLOT_SUFFIX = "（线索模式）", PLOT_SCENE_TAG = "pi_scene", PLOT_SCENE_MARK = "【剧情注入器：可去的剧情场景】", PLOT_SCENE_NONE = "无", PLOT_SCENE_TEXT = `${PLOT_SCENE_MARK}
 下面是现在可以展开的剧情场景（编号：要做的事；地点）。只用来判断这一轮该展开哪一个，不要在其他输出里提到。
@@ -9268,7 +9707,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     }
   });
 
-  // src/app/clue-plot.js
+  // PlotInjector/src/app/clue-plot.js
   function createPlotOps(d) {
     let lastSync = 0, builtFor = {}, scene = null, time2 = null, usable = (api) => !!api && API_FNS.every((k) => typeof api[k] == "function") && !(d.off && d.off()), current = (api) => {
       try {
@@ -9330,14 +9769,14 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     return { syncPreset, awaitScene, roundScene, roundTime, clear: () => (scene = null, time2 = null, lastSync = 0) };
   }
   var PLOT_WAIT, SYNC_GAP_MS, API_FNS, init_clue_plot = __esm({
-    "src/app/clue-plot.js"() {
+    "PlotInjector/src/app/clue-plot.js"() {
       init_plot_scene();
       init_st();
       PLOT_WAIT = { ms: 2e3, step: 100 }, SYNC_GAP_MS = 2e4, API_FNS = ["getCurrentPlotPreset", "getPlotPresetDetails", "importPlotPresetFromData", "switchPlotPreset"];
     }
   });
 
-  // src/app/choice-log.js
+  // PlotInjector/src/app/choice-log.js
   function readChoiceLog(chat, projectId, { enabled = !1, generating = !1 } = {}) {
     let choices = /* @__PURE__ */ new Map(), ending = null;
     if (!enabled || !Array.isArray(chat)) return { enabled: !!enabled, choices, ending, stateOf: () => null };
@@ -9362,13 +9801,13 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     return isUser(message) ? (message.extra = message.extra || {}, message.extra[MSG_KEY] = { ...message.extra[MSG_KEY] || {}, [key]: rec }, !0) : !1;
   }
   var MSG_KEY, isUser, isReply, hasText, init_choice_log = __esm({
-    "src/app/choice-log.js"() {
+    "PlotInjector/src/app/choice-log.js"() {
       init_choice();
       MSG_KEY = "plot_injector", isUser = (m) => !!m && m.is_user && !m.is_system, isReply = (m) => !!m && !m.is_user && !m.is_system, hasText = (m) => String(m && m.mes || "").trim().length > 0;
     }
   });
 
-  // src/app/choice-runtime.js
+  // PlotInjector/src/app/choice-runtime.js
   function createChoiceOps({ compute, project, enabled, generating = () => !1, fillBusy = () => !1, chatMessages: chatMessages2, chatId: chatId2, act, invalidate, note, save: save5, getProgress = () => null, setProgress = () => {
   } }) {
     let pending = null, cued = { key: "", set: /* @__PURE__ */ new Set() }, scopeKey = () => `${chatId2()}|${(project() || {}).id || ""}`;
@@ -9454,7 +9893,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     return { view, pick, cancel, off, commit: commit3, handled, armEnding, cue, setAttr };
   }
   var ENDING_SENTENCE, init_choice_runtime = __esm({
-    "src/app/choice-runtime.js"() {
+    "PlotInjector/src/app/choice-runtime.js"() {
       init_choice();
       init_clue_tables();
       init_clue_rules();
@@ -9463,7 +9902,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     }
   });
 
-  // src/core/clue-audit.js
+  // PlotInjector/src/core/clue-audit.js
   function normText(text6) {
     return String(text6 || "").replace(/\s+/g, "");
   }
@@ -9593,7 +10032,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
 `) : isPlainObject(payload) ? requestToText(payload.chat || payload.messages || payload.prompt || payload.finalPrompt || "") : "";
   }
   var AUDIT_MIN, AUDIT_SAMPLE, AUDIT_MAX_PER_SOURCE, IF_BLOCK_RE, init_clue_audit = __esm({
-    "src/core/clue-audit.js"() {
+    "PlotInjector/src/core/clue-audit.js"() {
       init_clue_model();
       init_outline();
       init_clue_project();
@@ -9602,7 +10041,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     }
   });
 
-  // src/app/clue-runtime.js
+  // PlotInjector/src/app/clue-runtime.js
   function acuApi() {
     return hostWindow().AutoCardUpdaterAPI || window.AutoCardUpdaterAPI || null;
   }
@@ -10874,7 +11313,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     };
   }
   var CLUE_LOG_MAX, ROUND_TTL_MS, PENDING_TTL_MS, CANDIDATE_KEEP, init_clue_runtime = __esm({
-    "src/app/clue-runtime.js"() {
+    "PlotInjector/src/app/clue-runtime.js"() {
       init_setting();
       init_clue_rules();
       init_clue_progress();
@@ -10895,7 +11334,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     }
   });
 
-  // src/trpg/trpg-clue-progress.js
+  // PlotInjector/src/trpg/trpg-clue-progress.js
   function anchorOf2(chat, index) {
     let list3 = Array.isArray(chat) ? chat : [], i = Number.isInteger(index) && index >= 0 && index < list3.length ? index : list3.length - 1, msg = list3[i];
     return i < 0 || !msg ? { i: -1, swipe: 0, stamp: "" } : { i, swipe: Number(msg.swipe_id) || 0, stamp: String(msg.send_date ?? "") };
@@ -11051,7 +11490,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
 `) : "";
   }
   var CLUE_OP_KINDS2, STAY_WORDS2, init_trpg_clue_progress = __esm({
-    "src/trpg/trpg-clue-progress.js"() {
+    "PlotInjector/src/trpg/trpg-clue-progress.js"() {
       init_outline();
       CLUE_OP_KINDS2 = ["open", "done", "skip", "fact", "focus", "pause", "line", "stage"];
       STAY_WORDS2 = {
@@ -11062,7 +11501,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     }
   });
 
-  // src/trpg/trpg-kp.js
+  // PlotInjector/src/trpg/trpg-kp.js
   function aiFloorCount2(messages) {
     return (messages || []).filter((m) => m && !m.is_user).length;
   }
@@ -11336,7 +11775,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     return skipped.length && parts.push(`跳过：${skipped.map((x) => `${x.name}（${NPC_SKIP[x.reason] || x.reason}）`).join("、")}`), parts.join("。") + "。";
   }
   var KP_LEVELS, KP_STUCK_ROUNDS, KP_HOST_RULE, KP_UNSET_SOURCES, KP_UNSET_HINT, got, STUCK_VERDICTS, STUCK_ADVICE, STEER_VERDICTS, NPC_FAIL, NPC_SKIP, init_trpg_kp = __esm({
-    "src/trpg/trpg-kp.js"() {
+    "PlotInjector/src/trpg/trpg-kp.js"() {
       init_trpg_clue_project();
       init_trpg_clue_rules();
       init_trpg();
@@ -11363,7 +11802,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     }
   });
 
-  // src/trpg/trpg-rows.js
+  // PlotInjector/src/trpg/trpg-rows.js
   function trpgWantFacts(compiled, state, snap2, prog, config, { depth = TRPG_ROW_DEPTH, cap = TRPG_ROW_CAP } = {}) {
     let want = /* @__PURE__ */ new Set(), have = /* @__PURE__ */ new Set(), add = (ns) => ns.status !== "locked" && gives2(ns.node).forEach((f) => want.add(f));
     for (let ns of state && state.nodeStates || []) add(ns);
@@ -11396,7 +11835,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     return (code) => !produced.has(code) || want.has(code);
   }
   var TRPG_ROW_DEPTH, TRPG_ROW_CAP, gives2, init_trpg_rows = __esm({
-    "src/trpg/trpg-rows.js"() {
+    "PlotInjector/src/trpg/trpg-rows.js"() {
       init_trpg_clue_rules();
       init_trpg_clue_project();
       init_outline();
@@ -11404,7 +11843,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     }
   });
 
-  // src/trpg/trpg-clue-audit.js
+  // PlotInjector/src/trpg/trpg-clue-audit.js
   function normText2(text6) {
     return String(text6 || "").replace(/\s+/g, "");
   }
@@ -11498,7 +11937,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
 `) : isPlainObject(payload) ? requestToText2(payload.chat || payload.messages || payload.prompt || payload.finalPrompt || "") : "";
   }
   var AUDIT_MIN2, AUDIT_SAMPLE2, AUDIT_MAX_PER_SOURCE2, init_trpg_clue_audit = __esm({
-    "src/trpg/trpg-clue-audit.js"() {
+    "PlotInjector/src/trpg/trpg-clue-audit.js"() {
       init_trpg_clue_model();
       init_outline();
       init_trpg_clue_project();
@@ -11506,7 +11945,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     }
   });
 
-  // src/trpg/trpg-clue-runtime.js
+  // PlotInjector/src/trpg/trpg-clue-runtime.js
   function acuApi2() {
     return hostWindow().AutoCardUpdaterAPI || window.AutoCardUpdaterAPI || null;
   }
@@ -12227,7 +12666,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     };
   }
   var CLUE_LOG_MAX2, ROUND_TTL_MS2, CANDIDATE_KEEP2, init_trpg_clue_runtime = __esm({
-    "src/trpg/trpg-clue-runtime.js"() {
+    "PlotInjector/src/trpg/trpg-clue-runtime.js"() {
       init_setting();
       init_trpg_clue_rules();
       init_trpg_clue_progress();
@@ -12247,7 +12686,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     }
   });
 
-  // src/trpg/trpg-route.js
+  // PlotInjector/src/trpg/trpg-route.js
   function viewIsTrpg(view) {
     try {
       return isTrpg(view && typeof view.project == "function" ? view.project() : null);
@@ -12271,14 +12710,14 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     return out;
   }
   var outlineWord, settingWord, BOTH, init_trpg_route = __esm({
-    "src/trpg/trpg-route.js"() {
+    "PlotInjector/src/trpg/trpg-route.js"() {
       init_trpg();
       outlineWord = (project) => isTrpg(project) ? "模组" : "大纲", settingWord = (project) => isTrpg(project) ? "公共设定" : "设定";
       BOTH = /* @__PURE__ */ new Set(["stop", "setLineBar", "hideLineBar", "onChatChanged", "endRound", "discardPendingCandidates"]);
     }
   });
 
-  // src/host/llm.js
+  // PlotInjector/src/host/llm.js
   function apiBase(endpoint) {
     let base = String(endpoint || "").trim().replace(/\/+$/, "");
     if (!base) throw new Error("请先填写接口地址");
@@ -12483,18 +12922,18 @@ ${mark}` } : m) : [{ role: "system", content: mark }, ...messages];
     throw new Error("当前酒馆不支持后台生成，请改用独立接口");
   }
   var backgroundMarks, init_llm = __esm({
-    "src/host/llm.js"() {
+    "PlotInjector/src/host/llm.js"() {
       init_st();
       backgroundMarks = /* @__PURE__ */ new Set();
     }
   });
 
-  // src/ui/styles.js
+  // PlotInjector/src/ui/styles.js
   function foldIcon(open) {
     return `<span class="pi-fold-ic${open ? " is-open" : ""}">${ICONS.chev}</span>`;
   }
   var CSS, ICONS, CHOICE_CSS, init_styles = __esm({
-    "src/ui/styles.js"() {
+    "PlotInjector/src/ui/styles.js"() {
       CSS = `
 .pi-root{--pi-accent:#E8507B;--pi-accent-soft:#FEF0F3;--pi-dark:#1E1E2E;--pi-bg:#FFFFFF;--pi-surf:#F3F4F7;--pi-fill:#F5F6F8;--pi-fill2:#ECEDF1;--pi-line:#ECECF1;--pi-rule:#C9CAD3;--pi-txt:#1E1E2E;--pi-txt2:#7C7C8A;--pi-ok:#2E9E6A;--pi-ok-soft:#E9F7F0;--pi-warn:#C98A12;--pi-warn-soft:#FDF5E4;--pi-danger:#D64545;--pi-danger-soft:#FDEDED;--pi-add:#E9F7F0;--pi-del:#FDEDED;--pi-on-dark:#FFFFFF;--pi-knob:#FFFFFF;--pi-user-bg:#1E1E2E;--pi-user-txt:#FFFFFF;--pi-user-txt2:#B4B4C0;--pi-user-hover:#34344A;--pi-r:14px;--pi-r-in:10px;--pi-shadow:0 8px 32px rgba(0,0,0,.15);--pi-font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;--pi-mono:Consolas,"JetBrains Mono",monospace;font-family:var(--pi-font);color:var(--pi-txt);font-size:14px;line-height:1.55}
 .pi-root.is-night{--pi-accent:#F0688F;--pi-accent-soft:#3A2230;--pi-dark:#E6E6EE;--pi-bg:#1F1F2A;--pi-surf:#16161F;--pi-fill:#282835;--pi-fill2:#313140;--pi-line:#2C2C38;--pi-rule:#4A4A5A;--pi-txt:#E6E6EE;--pi-txt2:#9A9AA8;--pi-ok:#4CC08A;--pi-ok-soft:#1C3329;--pi-warn:#E0A63A;--pi-warn-soft:#3A3020;--pi-danger:#EF6B6B;--pi-danger-soft:#3D2224;--pi-add:#1C3329;--pi-del:#3D2224;--pi-on-dark:#16161F;--pi-knob:#F4F4F8;--pi-user-bg:#3A3A4C;--pi-user-txt:#E6E6EE;--pi-user-txt2:#A8A8B6;--pi-user-hover:#4A4A5E;--pi-shadow:0 8px 32px rgba(0,0,0,.5);color-scheme:dark}
@@ -13360,6 +13799,16 @@ label.pi-wb-row{cursor:pointer}
 .pi-ws-row{padding:8px 0;border-top:1px solid var(--pi-line)}
 .pi-ws-row:first-child{border-top:0;padding-top:2px}
 .pi-ws-row.is-done{opacity:.58}
+.pi-ws-char{margin-top:8px;padding:8px 10px;border-radius:var(--pi-r-in);background:var(--pi-surf)}
+.pi-ws-char:first-child{margin-top:4px}
+.pi-ws-char-hd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pi-ws-prof{margin:4px 0 0;font-size:12px;color:var(--pi-txt2);line-height:1.45}
+.pi-ws-reach{margin:3px 0 0;font-size:12px;color:var(--pi-accent);line-height:1.45}
+.pi-ws-items{margin-top:6px}
+.pi-ws-item{padding:6px 0 2px;border-top:1px solid var(--pi-line)}
+.pi-ws-item:first-child{border-top:0;padding-top:2px}
+.pi-ws-item.is-done{opacity:.58}
+.pi-ws-empty{margin:4px 0 0}
 .pi-ws-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pi-ws-title{font-weight:600;font-size:13px;color:var(--pi-dark)}
 .pi-ws-desc{margin:4px 0 0;font-size:12.5px;color:var(--pi-txt);line-height:1.5}
@@ -13440,7 +13889,7 @@ label.pi-wb-row{cursor:pointer}
     }
   });
 
-  // src/ui/dom.js
+  // PlotInjector/src/ui/dom.js
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
   }
@@ -13522,7 +13971,7 @@ label.pi-wb-row{cursor:pointer}
     });
   }
   var STYLE_ID, night, isNight, init_dom = __esm({
-    "src/ui/dom.js"() {
+    "PlotInjector/src/ui/dom.js"() {
       init_st();
       init_styles();
       STYLE_ID = "pi-style";
@@ -13531,7 +13980,7 @@ label.pi-wb-row{cursor:pointer}
     }
   });
 
-  // src/core/check.js
+  // PlotInjector/src/core/check.js
   function cleanFloorText(text6, limit = 3e3) {
     let out = String(text6 || "");
     return out = out.replace(/<(think|thinking|reasoning|status|statusbar|状态栏|details)\b[^>]*>[\s\S]*?<\/\1>/gi, ""), out = out.replace(/```[\s\S]*?```/g, ""), out = out.replace(/<\s*剧情推进\s*\/?\s*>/g, ""), out = out.replace(/<[^>\n]{1,80}>/g, ""), out = out.replace(/\n{3,}/g, `
@@ -13720,23 +14169,23 @@ ${floor.text}`)].join(`
     ];
   }
   var PERSONA_KEY, PERSONA_RULE, FACT_KEY, FACT_RULE, WORLD_SIM_KEYS, WORLD_SIM_RULE, EMPTY_NAMES, isEmptyName, CLOCK_TICK_MAX, names, init_check = __esm({
-    "src/core/check.js"() {
+    "PlotInjector/src/core/check.js"() {
       init_world_sim();
       PERSONA_KEY = '"personas":[{"line":"线名","to":"下一阶段名","floor":依据所在楼号,"reason":"一句话依据"}]', PERSONA_RULE = "personas 对照【人设阶段】：只填正文里已经写出、满足该线「进入条件」的线；to 只能填该线的下一阶段名，不能跳段、不能退回；floor 填依据所在的楼号，reason 写一句依据。没有满足的就填空数组。";
       FACT_KEY = '"facts":[{"id":"编号","floor":写出这件事的楼号}]', FACT_RULE = "facts 对照【待确认的事】：只有正文已经明确写出这件事发生了才填，id 原样照抄，floor 填写出它的楼号。只是提到、计划、猜测、角色以为的都不算。没有就填空数组。";
       WORLD_SIM_KEYS = [
         '"worldClock":{"day":"日期或第几天，未提留空","time":"时刻或时段，未提留空","place":"主角当前地点，未提留空"}',
-        '"worldDone":["已演出的日程或插曲编号，如S1、I1"]',
+        '"worldDone":["已演出的日程/主动联系/插曲编号，如S1、C1、I1"]',
         '"worldRipples":[{"id":"R1","stage":"起线/发酵/挑明/了结/淡出","desc":"已落地的新现状","playerKnows":false,"outcome":"若已了结写一句结果"}]',
         '"worldSeeds":["这几楼主角或角色做出的、可能影响他人安排或引发旁人议论的新苗头（一句话，最多2条，没有留空数组）"]'
-      ], WORLD_SIM_RULE = "worldClock/worldDone/worldRipples/worldSeeds 对照【动态世界·待核对】：worldDone 只填最近正文里已经明确演出或发生过的日程/插曲编号（如 S1、I1）；worldRipples 只填正文里有明确新进展或已解决的暗流（没有变化就填空数组，不要凭空推进）；worldSeeds 只记录这几楼里真正值得后续发酵的新行为或新约会（日常寒暄不记，最多 2 条）。", EMPTY_NAMES = /^(?:无|没有|暂无|空|none|null|nil|n\/a|na|undefined|-|—|无新线|没有新线|没有新的线)$/i, isEmptyName = (name) => EMPTY_NAMES.test(
+      ], WORLD_SIM_RULE = "worldClock/worldDone/worldRipples/worldSeeds 对照【平行生活·待核对】：worldDone 只填最近正文里已经明确演出或时间明显已过的日程/主动联系/插曲编号（如 S1、C1、I1；未在正文出现且时间未过的后台日程不要误勾）；worldRipples 只填正文里有明确新进展或已解决的暗流（没有变化就填空数组，不要凭空推进）；worldSeeds 只记录这几楼里真正值得后续发酵的新行为或新约会（日常寒暄不记，最多 2 条）。", EMPTY_NAMES = /^(?:无|没有|暂无|空|none|null|nil|n\/a|na|undefined|-|—|无新线|没有新线|没有新的线)$/i, isEmptyName = (name) => EMPTY_NAMES.test(
         String(name).trim().replace(/[。．.！!？?；;，,、\s]+$/, "").trim()
       );
       CLOCK_TICK_MAX = 2, names = (list3) => Array.isArray(list3) ? list3.map((item) => String(item ?? "").trim()).filter(Boolean) : [];
     }
   });
 
-  // src/trpg/trpg-kp-check.js
+  // PlotInjector/src/trpg/trpg-kp-check.js
   function recentTwo(messages, limit = 4e3) {
     let out = [];
     for (let i = (messages || []).length - 1; i >= 0 && out.length < 2; i -= 1) {
@@ -14002,7 +14451,7 @@ ${rules}`
     return entry.recheck != null ? `重新核实第${entry.recheck}–${entry.floor}楼 · 拿到${got2}条线索 · ${entry.conds.filter((x) => x.ok).length}个条件成立` : `拿到${got2}条线索 · ${entry.scene ? `场景${entry.scene}` : "场景没变"} · ${entry.off ? "偏离了模组" : "未偏离"}`;
   }
   var KP_LOG_MAX, KP_NOTE, QUOTE_MIN, KP_OFF_KINDS, KP_OFF_GENERIC, kpOffText, kpAutoOn, flag, str3, offKindOf, RECHECK_FLOORS, RECHECK_MAX, AUTO_VERIFY_STEPS, RECHECK_FACT_MAX, init_trpg_kp_check = __esm({
-    "src/trpg/trpg-kp-check.js"() {
+    "PlotInjector/src/trpg/trpg-kp-check.js"() {
       init_check();
       init_trpg();
       init_trpg_clue_rules();
@@ -14021,7 +14470,7 @@ ${rules}`
     }
   });
 
-  // src/trpg/trpg-check-board.js
+  // PlotInjector/src/trpg/trpg-check-board.js
   function checkWhat(skill, level) {
     return `${skill}${level && level !== "普通" ? `（${level}）` : ""}`;
   }
@@ -14114,7 +14563,7 @@ ${rules}`
     };
   }
   var OPEN, NUDGE_FLOORS, init_trpg_check_board = __esm({
-    "src/trpg/trpg-check-board.js"() {
+    "PlotInjector/src/trpg/trpg-check-board.js"() {
       init_trpg_clue_project();
       init_trpg_clue_rules();
       init_trpg();
@@ -14125,13 +14574,13 @@ ${rules}`
     }
   });
 
-  // src/core/guide.js
+  // PlotInjector/src/core/guide.js
   function resolveGuide(settings) {
     let s = settings || {}, key = GUIDE_PRESETS.some((x) => x.value === s.guidePreset) ? s.guidePreset : "generic", p = GUIDE_PRESETS.find((x) => x.value === key), custom = String(s.guide || "").trim();
     return key === "custom" && !custom && (p = GUIDE_PRESETS[0]), { preset: p.value, title: p.title, text: key === "custom" && custom ? custom : p.text, opener: p.opener };
   }
   var FANFIC_GUIDE, GENERIC_GUIDE, GUIDE_PRESETS, BUILTIN_GUIDE, init_guide = __esm({
-    "src/core/guide.js"() {
+    "PlotInjector/src/core/guide.js"() {
       FANFIC_GUIDE = `# 同人世界观速成
 
 ## 用途
@@ -14404,7 +14853,7 @@ NSFW指引（涉及成人内容时）:
     }
   });
 
-  // src/core/clue-template.js
+  // PlotInjector/src/core/clue-template.js
   function clueTplExport(name, extra = {}) {
     return {
       enabled: !1,
@@ -14778,7 +15227,7 @@ ${tail}` };
     }
   }
   var FACT_VERIFIED_OLD, FACT_VERIFIED_RULE, EVIDENCE_TEXT, EVIDENCE_REWRITES, rewriteEvidence, CLUE_TPL_MARK_BEGIN, CLUE_TPL_MARK_END, CLUE_TPL_PLACE, CLUE_TPL_REALTIME, CLUE_TPL_EVIDENCE, CLUE_SCENE_CATALOG_HEAD, GLOBAL_TABLE_NAMES, GLOBAL_TIME_COLS, GLOBAL_PLACE_COLS, CLUE_TPL_DEFAULTS, CLUE_TPL_CHAR_COLS, CLUE_TPL_RULES, CLUE_TPL_REPLACE, init_clue_template = __esm({
-    "src/core/clue-template.js"() {
+    "PlotInjector/src/core/clue-template.js"() {
       init_lines();
       init_outline();
       FACT_VERIFIED_OLD = "已核实：正文里主角实际取得了这项结果，而且有可靠依据（亲眼看到实物、读到原件、得到明确验证）。", FACT_VERIFIED_RULE = "    · 已核实：正文里实际出现了这一行口径所说的结果（口径写了由谁取得，以那个人为准），而且有可靠依据（亲眼看到实物、读到原件、得到明确验证）。", EVIDENCE_TEXT = "- 依据：写故事里的时间和情节，如「周一晚 码头仓库 看守交出账本」。时间照正文或全局表写，拿不准就只写情节。不写楼层号（你看到的对话没有楼层编号）。", EVIDENCE_REWRITES = [
@@ -14852,7 +15301,7 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
     }
   });
 
-  // src/core/prompts.js
+  // PlotInjector/src/core/prompts.js
   function discussSystemPrompt({ guide, refs, persona = "" }) {
     let g = typeof guide == "string" ? { text: guide, title: "写作基准" } : guide || {}, parts = [
       g.opener || "你在帮用户构思一个故事的设定和剧情：一起把世界观、人物处境、信息差和大纲方向想清楚。",
@@ -15309,7 +15758,7 @@ ${list3.join(`
 要数好几个人时：表里有能数的列，就用 {计数: …}，例：「至少三个人关系到 2 以上」、关系表有「阶段」列 → {计数: {表: 关系表, 条件: 阶段 >= 2, 至少: 3}}，这种不要写成人工。表里没有能代表它的列（如「和几个人单独来往过」，表里没有记单独来往的列），不要硬凑，开启条件不写，写「开启方式: 人工」，把原来的要求写进「原开启条件」（一句话）。` : "";
   }
   var SAMPLE_STAGE, FOLD_KEEP, FOLD_CHARS, refBlock, OUTLINE_RULES, ONE_LINE_RULE, STAGE_OPS, SETTING_SECRET_RULE, CLUE_SAMPLE_STAGE, CLUE_OUTLINE_RULES, YAML_BLOCK_HEAD, BRIEF_RULE, ENTRY_HINT_RULE, CLUE_LINE_RULES, CLUE_OUTLINE_RULES_WITH_LINES, CATALOG_NOTE_HINT, CLUE_OWN_SHEETS, init_prompts = __esm({
-    "src/core/prompts.js"() {
+    "PlotInjector/src/core/prompts.js"() {
       init_choice();
       init_outline();
       init_clue_template();
@@ -15514,7 +15963,7 @@ ${CLUE_LINE_RULES.join(`
     }
   });
 
-  // src/ui/ai.js
+  // PlotInjector/src/ui/ai.js
   function ask(view, role, messages, { signal, onText } = {}) {
     return requestLlm(messages, resolveLlm(view.data.settings(), role), { signal, onText });
   }
@@ -15540,7 +15989,7 @@ ${CLUE_LINE_RULES.join(`
     return resolveGuide(view.data.settings());
   }
   var init_ai = __esm({
-    "src/ui/ai.js"() {
+    "PlotInjector/src/ui/ai.js"() {
       init_guide();
       init_prompts();
       init_store();
@@ -15548,7 +15997,7 @@ ${CLUE_LINE_RULES.join(`
     }
   });
 
-  // src/trpg/mod/module.js
+  // PlotInjector/src/trpg/mod/module.js
   function readLevel(v) {
     let s = text3(v).replace(/\s/g, "");
     return s ? /极难|extreme|1\/5|五分之一/i.test(s) ? "极难" : /困难|hard|1\/2|二分之一|一半/i.test(s) ? "困难" : /普通|常规|regular|normal|一般/i.test(s) ? "普通" : "" : "普通";
@@ -15686,7 +16135,7 @@ ${CLUE_LINE_RULES.join(`
     return [];
   }
   var STRUCTURES, NATURES, LEVELS2, isModuleProject, text3, list2, ids, readHidden, moduleScene, init_module = __esm({
-    "src/trpg/mod/module.js"() {
+    "PlotInjector/src/trpg/mod/module.js"() {
       init_outline();
       init_trpg();
       STRUCTURES = ["线性", "沙盒", "混合"], NATURES = ["关键", "辅助", "氛围"], LEVELS2 = ["普通", "困难", "极难"], isModuleProject = (project) => !!(isTrpg(project) && isPlainObject(project.trpg.module)), text3 = (v) => v == null ? "" : typeof v == "string" ? v.trim() : typeof v == "number" ? String(v) : "", list2 = (v) => Array.isArray(v) ? v : v == null || v === "" ? [] : [v], ids = (v) => list2(v).flatMap((x) => typeof x == "string" ? x.split(/[、,，\s]+/) : [x]).map(text3).filter(Boolean);
@@ -15695,7 +16144,7 @@ ${CLUE_LINE_RULES.join(`
     }
   });
 
-  // src/trpg/mod/run-state.js
+  // PlotInjector/src/trpg/mod/run-state.js
   function enter(mod, b) {
     return b ? { beat: b.id, scene: b.kind === "fixed" ? b.scene : "", roundsLeft: b.kind === "free" ? b.rounds : 0 } : { beat: "", scene: "", roundsLeft: 0 };
   }
@@ -15771,7 +16220,7 @@ ${CLUE_LINE_RULES.join(`
     return at.swipe !== void 0 && JSON.stringify(pickSched(st10)) !== JSON.stringify(pickSched(next)) && (hist = [...hist, { at: { floor: opts.floor ?? 0, ...at }, prev: pickSched(st10) }].slice(-HIST_MAX)), { ...next, hist };
   }
   var anchored, gotValid, beatIndex, SCHED, HIST_MAX, pickSched, histValid, currentBeat, go, allGot, clockText3, usedEvents, whenEvents, init_run_state = __esm({
-    "src/trpg/mod/run-state.js"() {
+    "PlotInjector/src/trpg/mod/run-state.js"() {
       init_module();
       init_trpg();
       init_trpg_clue_progress();
@@ -15787,7 +16236,7 @@ ${CLUE_LINE_RULES.join(`
     }
   });
 
-  // src/trpg/mod/run-table.js
+  // PlotInjector/src/trpg/mod/run-table.js
   function modTableGot(project, mod) {
     try {
       let api = acuApi2(), fb = (project.clue && project.clue.bindings && project.clue.bindings.facts || [])[0];
@@ -15800,14 +16249,14 @@ ${CLUE_LINE_RULES.join(`
     }
   }
   var init_run_table = __esm({
-    "src/trpg/mod/run-table.js"() {
+    "PlotInjector/src/trpg/mod/run-table.js"() {
       init_trpg_clue_runtime();
       init_trpg_clue_tables();
       init_module();
     }
   });
 
-  // src/trpg/mod/run-push.js
+  // PlotInjector/src/trpg/mod/run-push.js
   function kpRulesBlock(settingText) {
     let block = splitBlocks(settingText).find((b) => b.title === KP_BLOCK && !b.cont);
     return block ? block.text.trim() : "";
@@ -15861,7 +16310,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     return { lines: lines3, revealed };
   }
   var init_run_push = __esm({
-    "src/trpg/mod/run-push.js"() {
+    "PlotInjector/src/trpg/mod/run-push.js"() {
       init_setting();
       init_trpg();
       init_module();
@@ -15871,7 +16320,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     }
   });
 
-  // src/trpg/trpg-steer.js
+  // PlotInjector/src/trpg/trpg-steer.js
   function nodeName2(ns) {
     return ns.node.name || ns.node.uid;
   }
@@ -15902,7 +16351,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     return { recent, stage, rules: block ? block.text : "", facts };
   }
   var result, VERDICT_BADGE, steerActions, init_trpg_steer = __esm({
-    "src/trpg/trpg-steer.js"() {
+    "PlotInjector/src/trpg/trpg-steer.js"() {
       init_dom();
       init_st();
       init_trpg_clue_rules();
@@ -15957,7 +16406,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     }
   });
 
-  // src/trpg/trpg-kp-verify-ui.js
+  // PlotInjector/src/trpg/trpg-kp-verify-ui.js
   function stageDoneSet(compute) {
     let c = compute();
     return new Set(c ? [...c.state.stageStates].filter(([, s]) => s.done).map(([id]) => id) : []);
@@ -15997,7 +16446,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     return done ? (toast("success", `已写入${done.facts}条线索、${done.conds}个条件。${stageNote(compute, before)}`), !0) : (toast("info", "聊天或项目已切换，没有写入。"), !1);
   }
   var recheckHits, init_trpg_kp_verify_ui = __esm({
-    "src/trpg/trpg-kp-verify-ui.js"() {
+    "PlotInjector/src/trpg/trpg-kp-verify-ui.js"() {
       init_dom();
       init_st();
       init_outline();
@@ -16005,7 +16454,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     }
   });
 
-  // src/host/worldbook.js
+  // PlotInjector/src/host/worldbook.js
   function boundBookNames() {
     let c = ctx(), names2 = [], add = (name, source) => {
       let value = typeof name == "string" ? name.trim() : "";
@@ -16259,7 +16708,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     return "";
   }
   var queues, clone2, ENTRY_FIELDS, BLANK_ENTRY, nextUid, init_worldbook = __esm({
-    "src/host/worldbook.js"() {
+    "PlotInjector/src/host/worldbook.js"() {
       init_st();
       queues = /* @__PURE__ */ new Map();
       clone2 = (value) => hostWindow().structuredClone ? hostWindow().structuredClone(value) : JSON.parse(JSON.stringify(value));
@@ -16294,7 +16743,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     }
   });
 
-  // src/ui/choice-card.js
+  // PlotInjector/src/ui/choice-card.js
   function dicePopHtml(rec) {
     let mods = (rec.mods || []).map((m) => `${m.name} ${m.value > 0 ? "+" : ""}${m.value}`).join("，");
     return `<div class="pi-dice-faces">${face(rec.dice[0])}${face(rec.dice[1])}</div><div>${mods ? `<span class="pi-dice-g">${esc(mods)}</span><br>` : ""}合计 ${rec.total}，<span class="pi-dice-tier">${esc(rec.tier)}</span></div>`;
@@ -16445,7 +16894,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     return !!view.data.settings().choiceLab && isClueMode(project) && !(project && project.trpg && project.trpg.on);
   }
   var DIE, PIPS, face, choiceRunActions, init_choice_card = __esm({
-    "src/ui/choice-card.js"() {
+    "PlotInjector/src/ui/choice-card.js"() {
       init_st();
       init_dom();
       init_choice();
@@ -16505,17 +16954,17 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     }
   });
 
-  // src/core/tokens.js
+  // PlotInjector/src/core/tokens.js
   function estimateTokens(text6) {
     let value = String(text6 || ""), cjk = (value.match(/[　-鿿가-힯＀-￯]/g) || []).length;
     return Math.ceil(cjk + (value.length - cjk) / 4);
   }
   var init_tokens = __esm({
-    "src/core/tokens.js"() {
+    "PlotInjector/src/core/tokens.js"() {
     }
   });
 
-  // src/ui/outline-refs.js
+  // PlotInjector/src/ui/outline-refs.js
   function outlineMulti(project) {
     let vols = project && project.outline.volumes || [];
     return vols.length > 1 && compileClue2(vols).lines.length > 0;
@@ -16592,7 +17041,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     };
   }
   var STATE_BADGE, init_outline_refs = __esm({
-    "src/ui/outline-refs.js"() {
+    "PlotInjector/src/ui/outline-refs.js"() {
       init_clue_rules();
       init_clue_project();
       init_outline();
@@ -16602,7 +17051,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     }
   });
 
-  // src/ui/discuss-refs.js
+  // PlotInjector/src/ui/discuss-refs.js
   async function loadBoundBooks() {
     let out = [];
     for (let book of boundBookNames())
@@ -16766,7 +17215,7 @@ ${floor.text}`).join(`
     return { refs: used, report };
   }
   var row, init_discuss_refs = __esm({
-    "src/ui/discuss-refs.js"() {
+    "PlotInjector/src/ui/discuss-refs.js"() {
       init_clue_model();
       init_clue_project();
       init_acu();
@@ -16785,7 +17234,7 @@ ${floor.text}`).join(`
     }
   });
 
-  // src/core/fact-labels.js
+  // PlotInjector/src/core/fact-labels.js
   function beforeOf(compiled) {
     let by = /* @__PURE__ */ new Map();
     for (let n of compiled.nodes)
@@ -17123,7 +17572,7 @@ ${block}`
     return !v || v.leak === null || v.leak === void 0 ? { ok: !1 } : v.leak ? v.label || v.criterion ? { ok: !0, label: v.label || sent.label, criterion: v.criterion || sent.criterion } : { ok: !1 } : { ok: !0, label: sent.label, criterion: sent.criterion };
   }
   var STATUS_WORD, LABEL_BATCH_ITEMS, LABEL_BATCH_CHARS, init_fact_labels = __esm({
-    "src/core/fact-labels.js"() {
+    "PlotInjector/src/core/fact-labels.js"() {
       init_clue_rules();
       init_clue_design();
       init_clue_project();
@@ -17135,7 +17584,7 @@ ${block}`
     }
   });
 
-  // src/core/long-import.js
+  // PlotInjector/src/core/long-import.js
   var long_import_exports = {};
   __export(long_import_exports, {
     CHAPTER_HEAD: () => CHAPTER_HEAD,
@@ -18148,7 +18597,7 @@ ${mainLines}`,
 `);
   }
   var CHAPTER_HEAD, IMPORT_INDEX_FORMAT, INDEX_LIST_KEYS, IMPORT_AUTHOR_KEYS, SOURCE_KEYS, IMPORT_STAGE_KEYS, IMPORT_NODE_KEYS, SECRET_SHORT_STOP, IMPORT_LAYER_TEXT, shortText, FIELD_WORDS, IMPORT_NEEDS_EXAMPLE, IMPORT_LINE_INDEX, IMPORT_LINES_PER_CALL, LINE_FREE_WORDS, init_long_import = __esm({
-    "src/core/long-import.js"() {
+    "PlotInjector/src/core/long-import.js"() {
       init_prompts();
       init_choice();
       init_clue_project();
@@ -18200,7 +18649,7 @@ ${mainLines}`,
     }
   });
 
-  // src/ui/progress.js
+  // PlotInjector/src/ui/progress.js
   function progressHtml(key) {
     let s = live.get(key), pct = s ? Math.round(s.pct) : 0, text6 = s ? s.text : "";
     return `<div class="pi-prog" data-prog="${esc(key)}"${s ? "" : " hidden"}><div class="pi-prog-bar"><i style="width:${pct}%"></i></div><p class="pi-prog-text">${esc(text6)}</p></div>`;
@@ -18251,14 +18700,14 @@ ${mainLines}`,
     s && s.timer && hostWindow().clearInterval(s.timer), live.delete(key);
   }
   var live, init_progress2 = __esm({
-    "src/ui/progress.js"() {
+    "PlotInjector/src/ui/progress.js"() {
       init_st();
       init_dom();
       live = /* @__PURE__ */ new Map();
     }
   });
 
-  // src/ui/clue-run.js
+  // PlotInjector/src/ui/clue-run.js
   var clue_run_exports = {};
   __export(clue_run_exports, {
     BINDING_EXAMPLE: () => BINDING_EXAMPLE,
@@ -19115,7 +19564,7 @@ ${mainLines}`,
     }).join("");
   }
   var CLUE_STATUS_BADGE, FOCUS_SOURCE, BINDING_EXAMPLE, FACT_NAMES, startFace, clueActions, LINE_BADGE, LINE_TABS, FOLD_WHY, labelDrafts, draftKey, labelJob, voidAsked, LABEL_CONCURRENCY, labelProgress, init_clue_run = __esm({
-    "src/ui/clue-run.js"() {
+    "PlotInjector/src/ui/clue-run.js"() {
       init_lines();
       init_choice_card();
       init_fold();
@@ -19728,7 +20177,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // src/trpg/trpg-kp-log-ui.js
+  // PlotInjector/src/trpg/trpg-kp-log-ui.js
   function lastCheckHtml(kp) {
     let log = Array.isArray(kp.log) ? kp.log : [], last = log[log.length - 1];
     if (!last) return "";
@@ -19736,14 +20185,14 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     return `<details class="pi-fold"><summary><b>上轮检测</b><span>${esc(kpSummary(last))}</span></summary>${items.join("") || '<p class="pi-hint">这一轮没有要判断的线索和条件。</p>'}${last.off ? `<p class="pi-hint is-warn">${esc(kpOffText(last.offKind))}</p>${last.offReason ? `<details class="pi-fold"><summary>查看原因（可能剧透）</summary><p class="pi-hint">${esc(last.offReason)}</p></details>` : ""}` : ""}</details>`;
   }
   var CHECK_WHY, init_trpg_kp_log_ui = __esm({
-    "src/trpg/trpg-kp-log-ui.js"() {
+    "PlotInjector/src/trpg/trpg-kp-log-ui.js"() {
       init_dom();
       init_trpg_kp_check();
       CHECK_WHY = { roll: "判定未成功", text: "正文未写出" };
     }
   });
 
-  // src/trpg/mod/run-check.js
+  // PlotInjector/src/trpg/mod/run-check.js
   function modCheckBoard({ mod, st: st10, checks, labels = {}, messages = null }) {
     let b = currentBeat(mod, st10), open = new Set([st10.scene, b && b.kind === "fixed" ? b.scene : ""].filter(Boolean)), here = new Set([...open].flatMap((id) => (sceneAt(mod, id, st10.beat) || { clues: [] }).clues.map((c) => c.id))), requests = checks && checks.requests || [], rows2 = [], known = new Set(moduleClues(mod).map((c) => c.id));
     for (let c of moduleClues(mod)) {
@@ -19776,7 +20225,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     return { rows: rows2, problems: checkProblems(checks, known) };
   }
   var rollText2, init_run_check = __esm({
-    "src/trpg/mod/run-check.js"() {
+    "PlotInjector/src/trpg/mod/run-check.js"() {
       init_trpg();
       init_trpg_check_board();
       init_trpg_kp_check();
@@ -19786,7 +20235,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // src/trpg/trpg-check-card.js
+  // PlotInjector/src/trpg/trpg-check-card.js
   function nudgeHtml(r) {
     return r.nudge === "norequest" ? `<span class="pi-ck-nudge"><span class="pi-hint is-warn">正文已有两轮未提出这项检定</span><button type="button" class="pi-btn is-sm" data-act="kp-remind" data-skill="${esc(r.skill)}" data-fact="${esc(r.fact)}">下轮提醒检定</button></span>` : r.nudge === "unconfirmed" ? `<span class="pi-ck-nudge"><span class="pi-hint is-warn">${r.status === "fail" && r.anyway ? "失败仍可获得线索，但尚未确认" : "判定已成功，线索尚未确认"}</span><button type="button" class="pi-btn is-sm" data-act="kp-verify">重新核实阶段</button><button type="button" class="pi-icon-btn" data-act="kp-fact-menu" data-fact="${esc(r.fact)}" title="更多" aria-label="更多">${ICONS.more}</button></span>` : "";
   }
@@ -19807,7 +20256,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
         ${done.length ? `<details class="pi-fold"><summary><b>已完成（${done.length}）</b></summary>${done.map(rowHtml).join("")}</details>` : ""}</div>`;
   }
   var STATUS, CLUE, init_trpg_check_card = __esm({
-    "src/trpg/trpg-check-card.js"() {
+    "PlotInjector/src/trpg/trpg-check-card.js"() {
       init_dom();
       init_styles();
       init_st();
@@ -19824,7 +20273,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // src/trpg/mod/run-card.js
+  // PlotInjector/src/trpg/mod/run-card.js
   function renderModRun(view, project) {
     let mod = project.trpg.module, prog = view.runtime.progress(), chat = chatMessages(), st10 = { ...modState(mod, prog, chat), table: modTableGot(project, mod) }, b = currentBeat(mod, st10), scene = moduleScene(mod, st10.scene) || (b && b.kind === "fixed" ? moduleScene(mod, b.scene) : null), checks = trpgCheckResults(chat), n = clueCounts(mod, allGot(mod, st10, checks)), clock = clockText3(b), floors = aiFloorCount2(chat), kp = kpState(view), pulseOk = kp.pulse && kp.pulse.facts === n.got;
     pulseOk || Promise.resolve().then(() => {
@@ -19851,7 +20300,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
         ${stuck >= KP_STUCK_ROUNDS && !push ? `<p class="pi-hint is-warn">已经${stuck}轮没拿到新线索。</p>` : ""}</div>`;
   }
   var shown, BADGE, AI_LEVEL, kpState, saveKp, save2, modActions, init_run_card = __esm({
-    "src/trpg/mod/run-card.js"() {
+    "PlotInjector/src/trpg/mod/run-card.js"() {
       init_dom();
       init_styles();
       init_ai();
@@ -19909,7 +20358,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // src/trpg/trpg-kp-card.js
+  // PlotInjector/src/trpg/trpg-kp-card.js
   function npcImportHtml(project) {
     if (typeof window > "u" || typeof (window.IGS && window.IGS.stats && window.IGS.stats.importNpcCocText) != "function" || !kpSectionText(project.setting && project.setting.text, "NPC与敌人数据")) return "";
     let mine = npcImport && npcImport.projectId === project.id ? npcImport : null;
@@ -19967,7 +20416,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
         ${stuck >= KP_STUCK_ROUNDS && !push ? `<p class="pi-hint is-warn">已经${stuck}轮没拿到新线索。</p>` : ""}${npcImportHtml(project)}</div>`;
   }
   var shown2, npcImport, verifyFloors, BADGE2, AI_LEVEL2, kpActions, init_trpg_kp_card = __esm({
-    "src/trpg/trpg-kp-card.js"() {
+    "PlotInjector/src/trpg/trpg-kp-card.js"() {
       init_dom();
       init_styles();
       init_st();
@@ -20138,7 +20587,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // src/trpg/trpg-import-check.js
+  // PlotInjector/src/trpg/trpg-import-check.js
   function atomsOf2(cond, out = []) {
     return cond && (cond.kind === "group" ? cond.items.forEach((i) => atomsOf2(i, out)) : out.push(cond)), out;
   }
@@ -20486,7 +20935,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     return out;
   }
   var itemOf2, sat, isClock, quote, atomText, normAtom, isAny, isAll, empty, factAtom, STAGE_CONDS, NODE_CONDS, fixOf, shortText2, labelOf, CN2, atomsOfUnit, init_trpg_import_check = __esm({
-    "src/trpg/trpg-import-check.js"() {
+    "PlotInjector/src/trpg/trpg-import-check.js"() {
       init_trpg_clue_rules();
       init_trpg_clue_project();
       init_trpg_clue_model();
@@ -20508,7 +20957,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // src/trpg/trpg-people.js
+  // PlotInjector/src/trpg/trpg-people.js
   function mergeProfileField(key, old, add) {
     let a = profText(old), b = profText(add);
     if (!b || a === b) return a;
@@ -20545,14 +20994,14 @@ ${parts.join(`
     return { lines: lines3, names: names2 };
   }
   var PEOPLE_GROUP, PROFILE_KEYS, profText, isSecret, init_trpg_people = __esm({
-    "src/trpg/trpg-people.js"() {
+    "PlotInjector/src/trpg/trpg-people.js"() {
       init_outline();
       init_personas();
       PEOPLE_GROUP = "人物档案", PROFILE_KEYS = ["外貌", "性格", "口吻", "对玩家的态度", "底线", "台词"], profText = (v) => (Array.isArray(v) ? v.map((x) => String(x ?? "").trim()).filter(Boolean).join("；") : String(v ?? "").trim()).replace(/\s*\n\s*/g, "；"), isSecret = (p) => p.名字保密 === !0 || p.名字保密 === "true" || p.名字保密 === "是";
     }
   });
 
-  // src/trpg/trpg-long-import.js
+  // PlotInjector/src/trpg/trpg-long-import.js
   var trpg_long_import_exports = {};
   __export(trpg_long_import_exports, {
     CHAPTER_HEAD: () => CHAPTER_HEAD2,
@@ -21561,7 +22010,7 @@ ${mainLines}`,
 `);
   }
   var CHAPTER_HEAD2, IMPORT_INDEX_FORMAT2, INDEX_LIST_KEYS2, IMPORT_AUTHOR_KEYS2, SOURCE_KEYS2, IMPORT_STAGE_KEYS2, IMPORT_NODE_KEYS2, SECRET_SHORT_STOP2, IMPORT_LAYER_TEXT2, shortText3, FIELD_WORDS2, IMPORT_NEEDS_EXAMPLE2, IMPORT_LINE_INDEX2, IMPORT_LINES_PER_CALL2, LINE_FREE_WORDS2, init_trpg_long_import = __esm({
-    "src/trpg/trpg-long-import.js"() {
+    "PlotInjector/src/trpg/trpg-long-import.js"() {
       init_prompts();
       init_trpg_clue_project();
       init_outline();
@@ -21616,7 +22065,7 @@ ${mainLines}`,
     }
   });
 
-  // src/trpg/trpg-clue-template.js
+  // PlotInjector/src/trpg/trpg-clue-template.js
   function clueTplExport2(name, extra = {}) {
     return {
       enabled: !1,
@@ -21983,7 +22432,7 @@ ${tail}` };
     }
   }
   var CLUE_TPL_MARK_BEGIN2, CLUE_TPL_MARK_END2, CLUE_TPL_PLACE2, CLUE_TPL_REALTIME2, CLUE_TPL_MANUAL, CLUE_TPL_EVIDENCE2, CLUE_SCENE_CATALOG_HEAD2, GLOBAL_TABLE_NAMES2, GLOBAL_TIME_COLS2, GLOBAL_PLACE_COLS2, CLUE_TPL_DEFAULTS2, CLUE_TPL_CHAR_COLS2, CLUE_TPL_RULES2, CLUE_TPL_REPLACE2, init_trpg_clue_template = __esm({
-    "src/trpg/trpg-clue-template.js"() {
+    "PlotInjector/src/trpg/trpg-clue-template.js"() {
       init_lines();
       init_outline();
       CLUE_TPL_MARK_BEGIN2 = "【线索主线附加规则·剧情注入器】", CLUE_TPL_MARK_END2 = "【附加规则结束】", CLUE_TPL_PLACE2 = (depth, order, position = "at_depth_as_system") => ({ position, depth, order });
@@ -22049,7 +22498,7 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
     }
   });
 
-  // src/trpg/trpg-clue-run.js
+  // PlotInjector/src/trpg/trpg-clue-run.js
   var trpg_clue_run_exports = {};
   __export(trpg_clue_run_exports, {
     BINDING_EXAMPLE: () => BINDING_EXAMPLE2,
@@ -22597,7 +23046,7 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
     }).join("");
   }
   var CLUE_STATUS_BADGE2, FOCUS_SOURCE2, BINDING_EXAMPLE2, FACT_NAMES2, startFace2, clueActions2, LINE_BADGE2, labelDrafts2, draftKey2, labelJob2, voidAsked2, init_trpg_clue_run = __esm({
-    "src/trpg/trpg-clue-run.js"() {
+    "PlotInjector/src/trpg/trpg-clue-run.js"() {
       init_lines();
       init_trpg_clue_project();
       init_fact_labels();
@@ -23145,7 +23594,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // src/core/review-draft.js
+  // PlotInjector/src/core/review-draft.js
   function createReviewSession({ source, projectId, jobId = "", volumes }) {
     return {
       version: 1,
@@ -23410,7 +23859,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     return review.draft.filter((v) => !drop.has(v.id) && !adoptedIds.has((review.lineIds || {})[v.id] || String((v.line || {}).编号 || "")));
   }
   var clone3, stableText, same, unitKey, REVIEW_ONLY_LINE_KEYS, nodeList, condText, LINE_WORDS, init_review_draft = __esm({
-    "src/core/review-draft.js"() {
+    "PlotInjector/src/core/review-draft.js"() {
       init_outline();
       init_clue_model();
       init_clue_rules();
@@ -23421,7 +23870,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // src/ui/review-lines.js
+  // PlotInjector/src/ui/review-lines.js
   function reviewCheck(view, items, opts = {}) {
     let project = view.project(), rs = opts || {}, tables = currentTables(), kept = items.filter((x) => !x.dropped), base = rs.src === "import" ? project.outline.volumes : project.outline.volumes.filter((v) => !isPlainObject(v.line) || !kept.some((x) => x.vol.id === v.id)), all = [...base, ...kept.map((x) => x.vol)], comp = compileClue2(all), dropped = items.filter((x) => x.dropped).map((x) => x.id), depends = droppedLineRefs(
       kept.map((x) => x.vol),
@@ -23512,7 +23961,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     return vol && isPlainObject(vol.line) ? { id: String(vol.line.编号 || "").trim(), name: volumeName(vol.key), volId } : null;
   }
   var OP_WORD, init_review_lines = __esm({
-    "src/ui/review-lines.js"() {
+    "PlotInjector/src/ui/review-lines.js"() {
       init_long_import2();
       init_outline();
       init_tab_outline();
@@ -23523,7 +23972,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // src/ui/import-review.js
+  // PlotInjector/src/ui/import-review.js
   var import_review_exports = {};
   __export(import_review_exports, {
     adoptPlan: () => adoptPlan,
@@ -24135,7 +24584,7 @@ ${yamlOf(k)}`).join(`
     return !1;
   }
   var cut, FULL_CLUE, FULL_OUTLINE, WHEN, TABLE_OPS, complexCond, tableCondOf, sendLabel, LINE_EDITABLE, WHEN_KEYS, init_import_review = __esm({
-    "src/ui/import-review.js"() {
+    "PlotInjector/src/ui/import-review.js"() {
       init_choice_card();
       init_long_import();
       init_review_draft();
@@ -24181,7 +24630,7 @@ ${yamlOf(k)}`).join(`
     }
   });
 
-  // src/ui/long-import.js
+  // PlotInjector/src/ui/long-import.js
   var long_import_exports2 = {};
   __export(long_import_exports2, {
     IMPORT_PART_CHARS: () => IMPORT_PART_CHARS,
@@ -24832,7 +25281,7 @@ ${r2.yaml}`,
     }), touched ? { ok: !1, why: "等待期间这条线被修改，未替换（修改和意见都保留），需要时请重试" } : { ok: !0 };
   }
   var IMPORT_PART_CHARS, liveImport, liveSeq, importStops, sti, IMPORT_KINDS, KIND_WORD, IMPORT_NEEDS_SIDE, IMPORT_NEEDS_LINES, rvActions, importActions, IMPORT_CONCURRENCY, init_long_import2 = __esm({
-    "src/ui/long-import.js"() {
+    "PlotInjector/src/ui/long-import.js"() {
       init_long_import();
       init_import_review();
       init_review_draft();
@@ -24984,7 +25433,7 @@ ${r2.yaml}`,
     }
   });
 
-  // src/trpg/trpg-review.js
+  // PlotInjector/src/trpg/trpg-review.js
   function trpgReviewButton(view, job) {
     if (!job || !job.trpg) return "";
     let busy = view.busy[`trpg-check:${job.id}`];
@@ -25021,7 +25470,7 @@ ${r2.yaml}`,
     };
   }
   var WHOLE_MAX, init_trpg_review = __esm({
-    "src/trpg/trpg-review.js"() {
+    "PlotInjector/src/trpg/trpg-review.js"() {
       init_trpg();
       init_trpg_long_import();
       init_review_draft();
@@ -25034,7 +25483,7 @@ ${r2.yaml}`,
     }
   });
 
-  // src/trpg/trpg-review-lines.js
+  // PlotInjector/src/trpg/trpg-review-lines.js
   function reviewCheck2(view, items, opts = {}) {
     let project = view.project(), rs = opts || {}, tables = currentTables(), kept = items.filter((x) => !x.dropped), base = rs.src === "import" ? project.outline.volumes : project.outline.volumes.filter((v) => !isPlainObject(v.line) || !kept.some((x) => x.vol.id === v.id)), all = [...base, ...kept.map((x) => x.vol)], comp = compileClue(all), dropped = items.filter((x) => x.dropped).map((x) => x.id), depends = droppedLineRefs2(
       kept.map((x) => x.vol),
@@ -25122,7 +25571,7 @@ ${r2.yaml}`,
     return vol && isPlainObject(vol.line) ? { id: String(vol.line.编号 || "").trim(), name: volumeName(vol.key), volId } : null;
   }
   var OP_WORD2, init_trpg_review_lines = __esm({
-    "src/trpg/trpg-review-lines.js"() {
+    "PlotInjector/src/trpg/trpg-review-lines.js"() {
       init_trpg_long_import_ui();
       init_outline();
       init_tab_outline();
@@ -25133,7 +25582,7 @@ ${r2.yaml}`,
     }
   });
 
-  // src/trpg/trpg-import-review.js
+  // PlotInjector/src/trpg/trpg-import-review.js
   var trpg_import_review_exports = {};
   __export(trpg_import_review_exports, {
     adoptPlan: () => adoptPlan2,
@@ -25788,7 +26237,7 @@ ${yamlOf(k)}`).join(`
     return !1;
   }
   var cut2, FULL_CLUE2, FULL_OUTLINE2, WHEN2, TABLE_OPS2, complexCond2, tableCondOf2, sendLabel2, LINE_EDITABLE2, WHEN_KEYS2, init_trpg_import_review = __esm({
-    "src/trpg/trpg-import-review.js"() {
+    "PlotInjector/src/trpg/trpg-import-review.js"() {
       init_trpg_long_import();
       init_review_draft();
       init_outline();
@@ -25836,18 +26285,18 @@ ${yamlOf(k)}`).join(`
     }
   });
 
-  // src/trpg/trpg-import-store.js
+  // PlotInjector/src/trpg/trpg-import-store.js
   function adoptKey2(jobId, partNo, stageKey) {
     return `${jobId}:${partNo}:${stageKey}`;
   }
   var init_trpg_import_store = __esm({
-    "src/trpg/trpg-import-store.js"() {
+    "PlotInjector/src/trpg/trpg-import-store.js"() {
       init_files();
       init_outline();
     }
   });
 
-  // src/core/doc-pdf.js
+  // PlotInjector/src/core/doc-pdf.js
   function isCjk(ch) {
     return !!ch && new RegExp(`[${CJK}]`).test(ch);
   }
@@ -25976,12 +26425,12 @@ ${yamlOf(k)}`).join(`
     return toc.length && !keepToc && warnings.push(`第${toc.map((p) => p.no).join("、")}页像是目录，已略过。`), { text: text6, warnings, pages: pages.length, chars: text6.replace(/\s/g, "").length };
   }
   var CJK, CJK_SPACE, BULLET, SENT_END, DOT_LEADER, HEAD_END, LIST_HEAD, init_doc_pdf = __esm({
-    "src/core/doc-pdf.js"() {
+    "PlotInjector/src/core/doc-pdf.js"() {
       CJK = "\\u3000-\\u303f\\u3400-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef\\u2018-\\u201f\\u2026\\u2014", CJK_SPACE = new RegExp(`([${CJK}])[ \\u00a0]+(?=[${CJK}])`, "g"), BULLET = /^(?:[\uE000-\uF8FF•●▪◆■□◇○·]|-\s)\s*/, SENT_END = /[。！？!?…」』”）)：:]$/, DOT_LEADER = /[.·…．]{6,}/, HEAD_END = /[。！？!?…，,；;]$/, LIST_HEAD = /^(?:\d{1,2}[:：]\d{2}|\d{1,3}[.、．)）]|[（(]\d{1,3}[)）]|第[0-9一二三四五六七八九十百]+[章节条幕])/;
     }
   });
 
-  // src/host/pdf-load.js
+  // PlotInjector/src/host/pdf-load.js
   function loadPdfJs() {
     return loading || (loading = (async () => {
       let errors = [];
@@ -26017,7 +26466,7 @@ ${yamlOf(k)}`).join(`
     return pdfPagesToText(pages);
   }
   var PDFJS_VERSION, BASES, loading, importUrl, init_pdf_load = __esm({
-    "src/host/pdf-load.js"() {
+    "PlotInjector/src/host/pdf-load.js"() {
       init_doc_pdf();
       PDFJS_VERSION = "4.10.38", BASES = [
         `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/legacy/build/`,
@@ -26029,7 +26478,7 @@ ${yamlOf(k)}`).join(`
     }
   });
 
-  // src/trpg/trpg-kp-rules.js
+  // PlotInjector/src/trpg/trpg-kp-rules.js
   async function runKpRules(view, projectId, text6, sections = KP_SECTIONS) {
     if (running.has(projectId)) return toast("info", "KP规则还在整理中。");
     running.add(projectId);
@@ -26055,7 +26504,7 @@ ${yamlOf(k)}`).join(`
     }
   }
   var running, init_trpg_kp_rules = __esm({
-    "src/trpg/trpg-kp-rules.js"() {
+    "PlotInjector/src/trpg/trpg-kp-rules.js"() {
       init_trpg_long_import();
       init_setting();
       init_trpg();
@@ -26065,7 +26514,7 @@ ${yamlOf(k)}`).join(`
     }
   });
 
-  // src/trpg/mod/import-prompts.js
+  // PlotInjector/src/trpg/mod/import-prompts.js
   function structureInput(text6, { head = 300, maxHeads = 160 } = {}) {
     let src = String(text6 || "").replace(/\r\n?/g, `
 `), lines3 = src.split(`
@@ -26423,7 +26872,7 @@ ${tail}`)
     }), ...by.values()];
   }
   var SCENE_MAX, sys, user, STRUCTURE_FORMAT, text4, arr, SKIP, splitByChapters, CHAPTER_FORMAT, CHAPTER_RULES, placeListText, beatListText, isTruncated, chapterClues, addText, addList, isKeep, STRONG, WEAK, COC_SKILLS, CUE, norm2, same2, ORGANIZE_SHARED, init_import_prompts = __esm({
-    "src/trpg/mod/import-prompts.js"() {
+    "PlotInjector/src/trpg/mod/import-prompts.js"() {
       init_trpg_long_import();
       init_yaml();
       init_prompts();
@@ -26505,7 +26954,7 @@ ${b}`.trim();
     }
   });
 
-  // src/trpg/mod/import-run.js
+  // PlotInjector/src/trpg/mod/import-run.js
   function chunkProblems(obj, srcText, key) {
     let problems2 = [], clues = chapterClues(obj).map((c) => {
       let { check, problem } = readCheck(c.检定 ?? c.判定);
@@ -26629,7 +27078,7 @@ ${b}`.trim();
     incoming.length && view.data.updateProject(projectId, (p) => p.trpg ? { ...p, trpg: { ...p.trpg, slices: mergeSlices(p.trpg.slices || [], incoming) } } : p), await store.update(jobId, (j) => ({ ...j, step: "review" })), redraw();
   }
   var normalizeText, text5, arr2, init_import_run = __esm({
-    "src/trpg/mod/import-run.js"() {
+    "PlotInjector/src/trpg/mod/import-run.js"() {
       init_yaml();
       init_outline();
       init_personas();
@@ -26643,7 +27092,7 @@ ${b}`.trim();
     }
   });
 
-  // src/trpg/mod/import-ui.js
+  // PlotInjector/src/trpg/mod/import-ui.js
   function progressCard(view, job, { crumbs: crumbs3, busy, liveText }) {
     let m = job.mod || {}, chunks = m.chunks || [], got2 = Object.values(m.chapters || {}).filter((e) => e && e.obj).length, failed = Object.values(m.chapters || {}).filter((e) => e && e.error).length, lines3 = [
       m.structure ? `结构识别完成，共${m.structure.places.length}个地点、${m.structure.chapters.length}个章节。` : "正在识别模组结构。",
@@ -26665,7 +27114,7 @@ ${b}`.trim();
         <div class="pi-tools is-end"><button type="button" class="pi-btn is-sm is-ghost" data-act="mod-collapse">收起</button><button type="button" class="pi-btn is-primary is-sm" data-act="mod-save">保存修改</button></div>` : '<div class="pi-tools is-end"><button type="button" class="pi-btn is-sm" data-act="mod-expand">我是KP，展开完整内容</button></div>'}</div>`;
   }
   var modState2, STRUCTURE_WORD, modImportActions, init_import_ui = __esm({
-    "src/trpg/mod/import-ui.js"() {
+    "PlotInjector/src/trpg/mod/import-ui.js"() {
       init_dom();
       init_st();
       init_yaml();
@@ -26699,7 +27148,7 @@ ${b}`.trim();
     }
   });
 
-  // src/trpg/trpg-long-import-ui.js
+  // PlotInjector/src/trpg/trpg-long-import-ui.js
   var trpg_long_import_ui_exports = {};
   __export(trpg_long_import_ui_exports, {
     IMPORT_PART_CHARS: () => IMPORT_PART_CHARS2,
@@ -27426,7 +27875,7 @@ ${r2.yaml}`,
     }), touched ? { ok: !1, why: "等待期间这条线被改过，没有替换（你的修改和意见都还在），需要的话再点一次" } : { ok: !0 };
   }
   var IMPORT_PART_CHARS2, liveImport2, liveSeq2, importStops2, sti2, IMPORT_KINDS2, KIND_WORD2, IMPORT_NEEDS_SIDE2, IMPORT_NEEDS_LINES2, rvActions2, importActions2, IMPORT_CONCURRENCY2, init_trpg_long_import_ui = __esm({
-    "src/trpg/trpg-long-import-ui.js"() {
+    "PlotInjector/src/trpg/trpg-long-import-ui.js"() {
       init_trpg_long_import();
       init_trpg_import_review();
       init_review_draft();
@@ -27601,7 +28050,7 @@ ${r2.yaml}`,
     }
   });
 
-  // src/trpg/trpg-slice-ui.js
+  // PlotInjector/src/trpg/trpg-slice-ui.js
   function say(text6) {
     return openDialog({ title: "原文切片", html: `<p class="pi-hint">${esc(text6)}</p>`, actions: [{ label: "好", value: !0, primary: !0 }] });
   }
@@ -27685,7 +28134,7 @@ ${r2.yaml}`,
     };
   }
   var slicesOf, sliceActions, init_trpg_slice_ui = __esm({
-    "src/trpg/trpg-slice-ui.js"() {
+    "PlotInjector/src/trpg/trpg-slice-ui.js"() {
       init_dom();
       init_trpg_clue_model();
       init_trpg_slices();
@@ -27722,7 +28171,7 @@ ${r2.yaml}`,
     }
   });
 
-  // src/trpg/trpg-replace.js
+  // PlotInjector/src/trpg/trpg-replace.js
   function stable2(value) {
     return Array.isArray(value) ? `[${value.map(stable2).join(",")}]` : isPlainObject(value) ? `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${stable2(value[k])}`).join(",")}}` : JSON.stringify(value === void 0 ? null : value);
   }
@@ -27769,13 +28218,13 @@ ${r2.yaml}`,
     return JSON.stringify(project.outline.volumes) !== prepared.stamp ? { ok: !1, why: "确认期间大纲又被改过了" } : { ok: !0, outline: { ...project.outline, volumes: prepared.volumes, history: prepared.history } };
   }
   var init_trpg_replace = __esm({
-    "src/trpg/trpg-replace.js"() {
+    "PlotInjector/src/trpg/trpg-replace.js"() {
       init_outline();
       init_trpg_clue_project();
     }
   });
 
-  // src/ui/wb-import.js
+  // PlotInjector/src/ui/wb-import.js
   async function pickWorldbookEntries(title2 = "从世界书导入") {
     let books = boundBookNames();
     if (!books.length)
@@ -27885,7 +28334,7 @@ ${r2.yaml}`,
     };
   }
   var init_wb_import = __esm({
-    "src/ui/wb-import.js"() {
+    "PlotInjector/src/ui/wb-import.js"() {
       init_clue_model();
       init_outline();
       init_st();
@@ -27894,7 +28343,7 @@ ${r2.yaml}`,
     }
   });
 
-  // src/ui/gen-refs.js
+  // PlotInjector/src/ui/gen-refs.js
   function genRefsBar(view, scope, rerender = () => view.renderBody(), { label = !0, outline = !1 } = {}) {
     let project = view.project(), refs = refsOf(project), chat = view.data.chat(view.projectId);
     chat || view.data.loadChat(view.projectId).then(() => view.renderBody()).catch(() => {
@@ -27912,7 +28361,7 @@ ${r2.yaml}`,
     view.data.updateProject(view.projectId, (project) => ({ ...project, genRefs: { ...refsOf(project), ...patch } }));
   }
   var refsOf, genActions, init_gen_refs = __esm({
-    "src/ui/gen-refs.js"() {
+    "PlotInjector/src/ui/gen-refs.js"() {
       init_store();
       init_st();
       init_ai();
@@ -27943,7 +28392,7 @@ ${r2.yaml}`,
     }
   });
 
-  // src/ui/tab-outline.js
+  // PlotInjector/src/ui/tab-outline.js
   var tab_outline_exports = {};
   __export(tab_outline_exports, {
     CLUE_PLACEHOLDER: () => CLUE_PLACEHOLDER,
@@ -28832,7 +29281,7 @@ ${f.text}`
     p && isClueMode(p) && compileClue3(p, p.outline.volumes).lines.length && prepareLabels3(view);
   }
   var importActions3, renderImport3, importJobOf3, reviewOnInput3, prepareLabels3, projectClueIssues3, openEditReview3, showEditReview3, rulesOf, compileClue3, parseCondition3, NODE_KEYS, LONG_KEYS, NEW_NODE, st, STAGE_DRAFT, fmtTime, ERR_PREFIX, checkCache, PLAY_KEYS, PLAY_HINTS, PLAY_LONG, PLAY_SHORT, parkedDrafts, swapIndex, MAX_VOLUMES, actions, pendingNames, nameKey, refreshOn, CLUE_TEXT_KEYS, CLUE_YAML_KEYS, CLUE_PLACEHOLDER, init_tab_outline = __esm({
-    "src/ui/tab-outline.js"() {
+    "PlotInjector/src/ui/tab-outline.js"() {
       init_choice_card();
       init_choice_card();
       init_clue_project();
@@ -29468,10 +29917,10 @@ ${yaml}
     }
   });
 
-  // src/index.js
+  // PlotInjector/src/index.js
   init_yaml();
 
-  // src/app/data.js
+  // PlotInjector/src/app/data.js
   init_import_store();
   init_store();
   init_files();
@@ -29660,10 +30109,10 @@ ${yaml}
     };
   }
 
-  // src/app/runtime.js
+  // PlotInjector/src/app/runtime.js
   init_clue_progress();
 
-  // src/core/ol-lines.js
+  // PlotInjector/src/core/ol-lines.js
   init_outline();
   init_clue_rules();
   init_clue_project();
@@ -29814,7 +30263,7 @@ ${yaml}
 `) : "";
   }
 
-  // src/app/runtime.js
+  // PlotInjector/src/app/runtime.js
   init_clue_tables();
   init_setting();
   init_clue_model();
@@ -29822,7 +30271,7 @@ ${yaml}
   init_trpg_clue_runtime();
   init_trpg_route();
 
-  // src/trpg/trpg-changes.js
+  // PlotInjector/src/trpg/trpg-changes.js
   init_inject();
   var TRPG_SETTING_NOTE = "以下是公共设定，即主角与这个世界的已知背景。主角本来就知道这些事，正文不要复述、解说，也不要当成新消息宣布；只在对话或情节用到时自然带出。眼下发生什么，以剧情注入为准。";
   function trpgSettingText(setting, c) {
@@ -29840,14 +30289,14 @@ ${body}` : body;
     return changesText(c.compiled.units, states);
   }
 
-  // src/trpg/trpg-kp-run.js
+  // PlotInjector/src/trpg/trpg-kp-run.js
   init_st();
   init_llm();
   init_store();
   init_outline();
   init_trpg_clue_rules();
 
-  // src/trpg/trpg-kp-off.js
+  // PlotInjector/src/trpg/trpg-kp-off.js
   init_dom();
   init_st();
   init_trpg_kp();
@@ -29877,7 +30326,7 @@ ${body}` : body;
     }), actions13.push({ label: "这次不管", run: () => notice.hide("kp-offtrack") }), stage && actions13.push({ label: "本阶段不再提醒", run: () => (saveKp3({ offMuted: stage }), notice.hide("kp-offtrack")) }), notice.show({ id: "kp-offtrack", title: "剧情偏离模组", body: kpOffText(result2.offKind), actions: actions13 });
   }
 
-  // src/trpg/trpg-kp-run.js
+  // PlotInjector/src/trpg/trpg-kp-run.js
   init_trpg_clue_tables();
   init_trpg_clue_runtime();
   init_trpg();
@@ -29889,7 +30338,7 @@ ${body}` : body;
   init_trpg_kp_verify_ui();
   init_module();
 
-  // src/trpg/mod/run-kp.js
+  // PlotInjector/src/trpg/mod/run-kp.js
   init_st();
   init_llm();
   init_store();
@@ -30157,7 +30606,7 @@ ${recent.map((m) => m.text).join(`
     return { run, recheck, applyRecheck, clearDetected, reset: () => (again = !1, lastKey = "") };
   }
 
-  // src/trpg/trpg-kp-run.js
+  // PlotInjector/src/trpg/trpg-kp-run.js
   init_run_push();
   init_run_state();
   init_run_table();
@@ -30447,10 +30896,10 @@ ${recent.map((m) => m.text).join(`
     return api;
   }
 
-  // src/app/runtime.js
+  // PlotInjector/src/app/runtime.js
   init_module();
 
-  // src/trpg/mod/run-inject.js
+  // PlotInjector/src/trpg/mod/run-inject.js
   init_module();
   init_trpg();
   init_trpg_kp();
@@ -30537,7 +30986,7 @@ ${mod.lore}`, kpRulesBlock(settingText)].filter(Boolean);
     return setting && out.push({ slotId: settingSlot, kind: "setting", title: "设定", content: setting, ...pick(defaults.setting, prog.slots[settingSlot]) }), story && out.push({ slotId: MOD_SLOT, kind: "detail", title: "剧情场景", content: story, ...pick(defaults.detail, prog.slots[MOD_SLOT]) }), out;
   }
 
-  // src/app/runtime.js
+  // PlotInjector/src/app/runtime.js
   init_world_sim();
   init_inject();
   init_check();
@@ -30552,7 +31001,7 @@ ${mod.lore}`, kpRulesBlock(settingText)].filter(Boolean);
   init_align();
   init_infinite_flow();
 
-  // src/core/infinite-state.js
+  // PlotInjector/src/core/infinite-state.js
   init_infinite();
   var POLLUTION_LINE = /^[ \t　]*污染[^\n]*$/gm, NEGATION = /(?:未|没|不|尚未|还没|还未)$/;
   function escapeRegExp(text6) {
@@ -30619,10 +31068,10 @@ ${mod.lore}`, kpRulesBlock(settingText)].filter(Boolean);
     return read && read.state ? `上次读到：第${read.floor}楼${resolveHub(config).hubName}：${read.state}` : "最新一楼没有状态块";
   }
 
-  // src/app/runtime.js
+  // PlotInjector/src/app/runtime.js
   init_infinite();
 
-  // src/core/infinite-world.js
+  // PlotInjector/src/core/infinite-world.js
   var DEFAULT_WORLD_SPEC = [
     "你是无限流恐怖故事的世界设计师。主空间把门开向某个世界，你要为这一站写一份世界档案。",
     "整份档案会完整注入正文，之后整个副本期间原样不动，由正文 AI 照着主持。",
@@ -30691,7 +31140,7 @@ ${horrorGuide}` : "",
     return { title: parts.标题.join(" ").trim().slice(0, 30) || "无名之站", body };
   }
 
-  // src/app/runtime.js
+  // PlotInjector/src/app/runtime.js
   init_store();
   init_threads();
   init_trpg();
@@ -30928,16 +31377,28 @@ ${horrorGuide}` : "",
         ])
       ) : {};
     }
+    function worldSimContext() {
+      let recent = recentFloors2(2), chat = chatMessages(), latestUserText = "";
+      for (let i = chat.length - 1; i >= 0; i -= 1) {
+        let msg = chat[i];
+        if (!isNote(msg)) {
+          msg.is_user && (latestUserText = cleanFloorText(msg.mes));
+          break;
+        }
+      }
+      return {
+        recentText: recent.map((f) => f.text).join(`
+`),
+        latestUserText,
+        floor: floorCount()
+      };
+    }
     function entries({ inject = !1 } = {}) {
       let project = activeProject(), prog = currentProgress(), persona = hasPersonas(project) ? {
         fame: fameNow(),
         stageStates: personaStates(),
         ...inject ? { recentText: scanText(), globals: worldInfoMatchSettings() } : {}
-      } : {}, worldSim = !isInfinite(project) && !isClueMode(project) && threadSwitches(project).worldSimOn ? {
-        recentText: recentFloors2(4).map((f) => f.text).join(`
-`),
-        floor: floorCount()
-      } : null;
+      } : {}, worldSim = !isInfinite(project) && !isClueMode(project) && threadSwitches(project).worldSimOn ? worldSimContext() : null;
       return !project || !prog ? [] : isClueMode(project) ? [...buildClueEntries(project, prog), ...buildPersonaEntries(project, prog, persona)] : buildEntries(
         {
           ...project,
@@ -31740,8 +32201,8 @@ ${finds.map((d) => `- ${d.text}`).join(`
           floor: floorCount(),
           sliceMode: settings.worldSimSlice,
           angles
-        }), after = worldSimState(next), sCnt = after.schedules.filter((x) => x.status === "pending").length, iCnt = after.slices.filter((x) => x.status === "ready").length, rCnt = after.ripples.filter((x) => x.stage !== "了结" && x.stage !== "淡出").length;
-        return setProgress(next), log(`平行生活验算完成：日程 ${sCnt}、插曲 ${iCnt}、暗流 ${rCnt}`), manual && toast("success", `验算完成：日程 ${sCnt} 条，插曲 ${iCnt} 条，暗流 ${rCnt} 条。`), after;
+        }), after = worldSimState(next), sChars = new Set(after.schedules.map((x) => x.who)).size, sCnt = after.schedules.filter((x) => x.status === "pending" || x.status === "ongoing").length, iCnt = after.slices.filter((x) => x.status === "ready").length, rCnt = after.ripples.filter((x) => x.stage !== "了结" && x.stage !== "淡出").length;
+        return setProgress(next), log(`平行生活验算完成：${sChars}位角色日程（活动 ${sCnt}）、插曲 ${iCnt}、暗流 ${rCnt}`), manual && toast("success", `验算完成：${sChars} 位角色日程，插曲 ${iCnt} 条，暗流 ${rCnt} 条。`), after;
       } catch (error) {
         return log(`平行生活验算失败：${error.message}`), manual && toast("error", `平行生活验算失败：${error.message}`), null;
       } finally {
@@ -31976,6 +32437,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
       isChecking: () => checking,
       runWorldSim,
       isSimulating: () => simulating,
+      worldSimContext,
       switchProject,
       floorCount,
       recentFloors: recentFloors2,
@@ -32050,10 +32512,10 @@ ${finds.map((d) => `- ${d.text}`).join(`
     return changed ? { ...progress, slots } : progress;
   }
 
-  // src/index.js
+  // PlotInjector/src/index.js
   init_st();
 
-  // src/ui/tour.js
+  // PlotInjector/src/ui/tour.js
   init_st();
   init_dom();
   init_styles();
@@ -32468,14 +32930,14 @@ ${finds.map((d) => `- ${d.text}`).join(`
     return { start, stop, isOpen: () => !!layer, relayout, scope: () => layer ? scope : "" };
   }
 
-  // src/ui/app.js
+  // PlotInjector/src/ui/app.js
   init_infinite();
   init_trpg();
   init_store();
   init_st();
   init_dom();
 
-  // src/core/project-file.js
+  // PlotInjector/src/core/project-file.js
   init_store();
   init_outline();
   init_personas();
@@ -32558,7 +33020,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
     return [...new Set(want)].filter((n) => !names2.has(n));
   }
 
-  // src/core/card-pack.js
+  // PlotInjector/src/core/card-pack.js
   init_outline();
   init_setting();
   var CARD_PACK_KEY = "plot_injector", CARD_PACK_KIND = "plot-injector-card";
@@ -32612,11 +33074,11 @@ ${finds.map((d) => `- ${d.text}`).join(`
     };
   }
 
-  // src/ui/app.js
+  // PlotInjector/src/ui/app.js
   init_choice_card();
   init_styles();
 
-  // src/ui/tab-discuss.js
+  // PlotInjector/src/ui/tab-discuss.js
   var tab_discuss_exports = {};
   __export(tab_discuss_exports, {
     actions: () => actions3,
@@ -32636,7 +33098,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
   init_discuss_refs();
   init_outline_refs();
 
-  // src/ui/markdown.js
+  // PlotInjector/src/ui/markdown.js
   init_dom();
   function inline(text6) {
     let codes = [], out = esc(text6).replace(/`([^`]+)`/g, (_, code) => `\0${codes.push(code) - 1}\0`);
@@ -32710,10 +33172,10 @@ ${finds.map((d) => `- ${d.text}`).join(`
     return out.join("");
   }
 
-  // src/ui/tab-discuss.js
+  // PlotInjector/src/ui/tab-discuss.js
   init_tab_outline();
 
-  // src/ui/tab-setting.js
+  // PlotInjector/src/ui/tab-setting.js
   var tab_setting_exports = {};
   __export(tab_setting_exports, {
     actions: () => actions2,
@@ -33016,7 +33478,7 @@ ${parsed.body}` : parsed.body;
   }
   var refreshOn2 = [];
 
-  // src/ui/tab-discuss.js
+  // PlotInjector/src/ui/tab-discuss.js
   var st3 = (view) => view.tabState("discuss");
   function render3(view) {
     let chat = view.data.chat(view.projectId);
@@ -33244,10 +33706,10 @@ ${parsed.body}` : parsed.body;
   }
   var refreshOn3 = [];
 
-  // src/ui/app.js
+  // PlotInjector/src/ui/app.js
   init_tab_outline();
 
-  // src/ui/tab-persona.js
+  // PlotInjector/src/ui/tab-persona.js
   var tab_persona_exports = {};
   __export(tab_persona_exports, {
     actions: () => actions4,
@@ -33261,7 +33723,7 @@ ${parsed.body}` : parsed.body;
   init_progress();
   init_tokens();
 
-  // src/core/persona-file.js
+  // PlotInjector/src/core/persona-file.js
   init_outline();
   init_personas();
   var PERSONA_FILE_KIND = "plot-injector-personas";
@@ -33309,15 +33771,15 @@ ${parsed.body}` : parsed.body;
     return { lines: out, added, replaced, skipped };
   }
 
-  // src/ui/tab-persona.js
+  // PlotInjector/src/ui/tab-persona.js
   init_st();
   init_dom();
   init_styles();
 
-  // src/ui/persona-import.js
+  // PlotInjector/src/ui/persona-import.js
   init_acu();
 
-  // src/core/persona-import.js
+  // PlotInjector/src/core/persona-import.js
   init_outline();
   init_personas();
   var TAG = /<if\s+(cell|cond)\s*=\s*(?:"([^"]*)"|'([^']*)')\s*>|<\/if\s*>/gi, TERM = /^(?:cell:)?\s*(.+?)\s*(==|!=|<=|>=|<|>)\s*(.+?)\s*$/, hasIf = (content) => /<if\s/i.test(String(content || ""));
@@ -33543,7 +34005,7 @@ ${suffix.trim()}` : body;
     return { ...personas2, imported, lines: lines3 };
   }
 
-  // src/ui/persona-import.js
+  // PlotInjector/src/ui/persona-import.js
   init_personas();
   init_tokens();
   init_st();
@@ -33655,7 +34117,7 @@ ${suffix.trim()}` : body;
     return view.data.updateProject(view.projectId, (project) => ({ ...project, personas: releaseImported(normalizePersonas(project.personas), item, { removeLines: choice === "drop" }) })), view.runtime.refresh(), !0;
   }
 
-  // src/ui/tab-persona.js
+  // PlotInjector/src/ui/tab-persona.js
   init_wbtools();
   var st4 = (view) => view.tabState("persona"), modeLabel = (value) => (PERSONA_MODES.find((item) => item.value === value) || PERSONA_MODES[0]).label;
   function personas(view) {
@@ -33880,7 +34342,7 @@ ${suffix.trim()}` : body;
     }
   };
 
-  // src/trpg/trpg-people-ui.js
+  // PlotInjector/src/trpg/trpg-people-ui.js
   var trpg_people_ui_exports = {};
   __export(trpg_people_ui_exports, {
     actions: () => actions5,
@@ -33948,7 +34410,7 @@ ${suffix.trim()}` : body;
     }
   };
 
-  // src/ui/tab-run.js
+  // PlotInjector/src/ui/tab-run.js
   var tab_run_exports = {};
   __export(tab_run_exports, {
     actions: () => actions6,
@@ -34138,47 +34600,67 @@ ${suffix.trim()}` : body;
     ["schedules", "角色日程"],
     ["slices", "生活插曲"],
     ["ripples", "因果暗流"]
-  ], RIPPLE_BADGE = { 起线: "", 发酵: "is-warn", 挑明: "is-accent", 了结: "is-ok", 淡出: "" };
+  ], RIPPLE_BADGE = { 起线: "", 发酵: "is-warn", 挑明: "is-accent", 了结: "is-ok", 淡出: "" }, SCHED_BADGE = { ongoing: "is-accent", pending: "", done: "", missed: "" };
   function worldSimCard(view, progress, settings, sw, st10) {
     let swBtn = `<button type="button" class="pi-switch${sw.worldSimOn ? " is-on" : ""}" role="switch" aria-checked="${sw.worldSimOn}" data-act="thread-switch" data-key="worldSimOn" title="${sw.worldSimOn ? "已开启" : "已关闭"}"></button>`;
     if (!sw.worldSimOn)
-      return `<div class="pi-card pi-ws-off"><h3>平行生活<span class="pi-meta">角色日程、生活插曲与旁人因果</span><span class="pi-spacer"></span>${swBtn}</h3></div>`;
-    let sim = worldSimState(progress), tab = WS_TABS.some(([k]) => k === st10.wsTab) ? st10.wsTab : "schedules", busy = view.runtime.isSimulating && view.runtime.isSimulating(), floors = view.runtime.floorCount(), gap = Math.max(0, (settings.worldSimEvery || 10) - (floors - sim.lastSimFloor)), clockText4 = [sim.clock.day, sim.clock.time, sim.clock.place].filter(Boolean).join(" · "), counts = {
-      schedules: sim.schedules.filter((x) => x.status === "pending").length,
-      slices: sim.slices.filter((x) => x.status === "ready").length,
-      ripples: sim.ripples.filter((x) => !TERMINAL_RIPPLE_STAGES.has(x.stage)).length
-    }, revealMap = st10.wsReveal || {}, body = tab === "schedules" ? sim.schedules.length ? sim.schedules.map((item) => {
-      let done = item.status !== "pending", when = [item.day, item.when].filter(Boolean).join(" ");
-      return `<div class="pi-ws-row${done ? " is-done" : ""}">
-                    <div class="pi-ws-head">
-                        <span class="pi-ws-title">${esc(item.who)}</span>
-                        ${when ? `<span class="pi-badge">${esc(when)}</span>` : ""}
-                        ${item.place ? `<span class="pi-meta">${esc(item.place)}</span>` : ""}
-                        ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ""}
-                        ${done ? '<span class="pi-meta">已演</span>' : ""}
+      return `<div class="pi-card pi-ws-off"><h3>平行生活<span class="pi-meta">后台活动、角色日程与旁人因果</span><span class="pi-spacer"></span>${swBtn}</h3></div>`;
+    let sim = worldSimState(progress), tab = WS_TABS.some(([k]) => k === st10.wsTab) ? st10.wsTab : "schedules", busy = view.runtime.isSimulating && view.runtime.isSimulating(), floors = view.runtime.floorCount(), gap = Math.max(0, (settings.worldSimEvery || 10) - (floors - sim.lastSimFloor)), clockText4 = [sim.clock.day, sim.clock.time, sim.clock.place].filter(Boolean).join(" · "), wsCtx = view.runtime.worldSimContext ? view.runtime.worldSimContext() : { recentText: "", latestUserText: "", floor: floors }, picked = selectWorldSimForInject(sim, { ...wsCtx, sliceMode: settings.worldSimSlice }), directWho = new Set(picked.scheduleGroups.map((g) => g.who)), encounterByWho = new Map(picked.encounterGroups.map((g) => [g.who, g.hitPlace])), reachWho = new Set(picked.reachGroups.map((g) => g.who)), pickedSliceIds = new Set(picked.slices.map((s) => s.id)), pickedRippleIds = new Set(picked.ripples.map((r) => r.id)), charGroups = groupSchedulesByChar(sim.schedules, sim.profiles), counts = {
+      schedules: charGroups.length ? `${charGroups.length}人` : "0",
+      slices: String(sim.slices.filter((x) => x.status === "ready").length),
+      ripples: String(sim.ripples.filter((x) => !TERMINAL_RIPPLE_STAGES.has(x.stage)).length)
+    }, revealMap = st10.wsReveal || {}, body = tab === "schedules" ? charGroups.length ? charGroups.map((grp) => {
+      let p = grp.profile, stateBadge = directWho.has(grp.who) ? '<span class="pi-badge is-ok">本轮触发</span>' : encounterByWho.has(grp.who) ? `<span class="pi-badge is-warn">同地偶遇·${esc(encounterByWho.get(grp.who))}</span>` : reachWho.has(grp.who) ? '<span class="pi-badge is-accent">主动来讯</span>' : '<span class="pi-meta">后台</span>', profBits = [];
+      p && p.busy && profBits.push(`在忙：${p.busy}`), p && p.want && profBits.push(`想干嘛：${p.want}`);
+      let rowsHtml = grp.items.length ? grp.items.map((item) => {
+        let done = item.status === "done" || item.status === "missed", when = [item.day, item.when].filter(Boolean).join(" "), stLabel = SCHEDULE_STATUS_LABEL[item.status] || item.status;
+        return `<div class="pi-ws-item${done ? " is-done" : ""}">
+                                  <div class="pi-ws-head">
+                                      <span class="pi-badge ${SCHED_BADGE[item.status] || ""}">${esc(stLabel)}</span>
+                                      ${when ? `<span class="pi-meta">${esc(when)}</span>` : ""}
+                                      ${item.place ? `<span class="pi-meta">· ${esc(item.place)}</span>` : ""}
+                                      ${item.forceInject ? '<span class="pi-badge is-ok">直推</span>' : ""}
+                                      ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ""}
+                                      <span class="pi-spacer"></span>
+                                      <button type="button" class="pi-icon-btn" data-act="ws-menu" data-group="schedules" data-id="${esc(item.id)}" title="操作">${ICONS.more}</button>
+                                  </div>
+                                  <p class="pi-ws-desc">${esc(item.what)}</p>
+                              </div>`;
+      }).join("") : '<p class="pi-hint pi-ws-empty">暂无具体日程</p>';
+      return `<div class="pi-ws-char">
+                    <div class="pi-ws-char-hd">
+                        <span class="pi-ws-title">${esc(grp.who)}</span>
+                        ${grp.aliases.length ? `<span class="pi-meta">${esc(grp.aliases.slice(0, 3).join("·"))}</span>` : ""}
+                        <span class="pi-badge">${grp.items.length}/${3}</span>
+                        ${stateBadge}
                         <span class="pi-spacer"></span>
-                        <button type="button" class="pi-icon-btn" data-act="ws-menu" data-group="schedules" data-id="${esc(item.id)}" title="操作">${ICONS.more}</button>
+                        <button type="button" class="pi-icon-btn" data-act="ws-char-menu" data-who="${esc(grp.who)}" title="角色近况与日程操作">${ICONS.more}</button>
                     </div>
-                    <p class="pi-ws-desc">${esc(item.what)}</p>
+                    ${profBits.length ? `<p class="pi-ws-prof">${esc(profBits.join(" ｜ "))}</p>` : ""}
+                    ${p && p.reachOut ? `<p class="pi-ws-reach">主动来意：${esc(p.reachNote || p.want)}</p>` : ""}
+                    <div class="pi-ws-items">${rowsHtml}</div>
                 </div>`;
-    }).join("") : '<p class="pi-hint">暂无角色日程。点右上角「立刻验算」，或等对话自动触发。</p>' : tab === "slices" ? sim.slices.length ? sim.slices.map((item) => {
-      let done = item.status === "done";
+    }).join("") : '<p class="pi-hint">暂无角色日程。点右上角「立刻验算」，或等对话自动触发；角色平时在后台活动，主角找人/撞见时才注入正文。</p>' : tab === "slices" ? sim.slices.length ? sim.slices.map((item) => {
+      let done = item.status === "done", hit = !done && pickedSliceIds.has(item.id);
       return `<div class="pi-ws-row${done ? " is-done" : ""}">
                     <div class="pi-ws-head">
                         <span class="pi-ws-title">${esc(item.title)}</span>
                         ${item.when ? `<span class="pi-badge">${esc(item.when)}</span>` : ""}
+                        ${hit ? '<span class="pi-badge is-ok">本轮触发</span>' : ""}
+                        ${item.forceInject ? '<span class="pi-badge is-ok">直推</span>' : ""}
                         ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ""}
-                        ${done ? '<span class="pi-meta">已演</span>' : '<span class="pi-meta">待触发</span>'}
+                        ${done ? '<span class="pi-meta">已演</span>' : hit ? "" : '<span class="pi-meta">待触发</span>'}
                         <span class="pi-spacer"></span>
                         <button type="button" class="pi-icon-btn" data-act="ws-menu" data-group="slices" data-id="${esc(item.id)}" title="操作">${ICONS.more}</button>
                     </div>
                     <p class="pi-ws-desc">${esc(item.detail)}</p>
                 </div>`;
-    }).join("") : '<p class="pi-hint">暂无待触发生活插曲。验算后会按当前生活环境低频准备日常小插曲。</p>' : sim.ripples.length ? sim.ripples.map((item) => {
-      let done = TERMINAL_RIPPLE_STAGES.has(item.stage);
+    }).join("") : '<p class="pi-hint">暂无待触发生活插曲。验算后会按当前生活环境为主角低频准备日常小插曲。</p>' : sim.ripples.length ? sim.ripples.map((item) => {
+      let done = TERMINAL_RIPPLE_STAGES.has(item.stage), hit = !done && pickedRippleIds.has(item.id);
       return settings.worldSimHideSecret && !item.playerKnows && !done && !revealMap[item.id] ? `<div class="pi-ws-row">
                         <div class="pi-ws-mask">
                             <span>后台暗流（${esc(item.stage)} · 主角尚不知情）</span>
+                            ${hit ? '<span class="pi-badge is-ok">本轮触发</span>' : '<span class="pi-meta">后台</span>'}
                             ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ""}
                             <span class="pi-spacer"></span>
                             <button type="button" class="pi-btn is-sm is-ghost" data-act="ws-reveal" data-id="${esc(item.id)}">查看</button>
@@ -34188,7 +34670,9 @@ ${suffix.trim()}` : body;
                     <div class="pi-ws-head">
                         <span class="pi-ws-title">${esc(item.title)}</span>
                         <span class="pi-badge ${RIPPLE_BADGE[item.stage] || ""}">${esc(item.stage)}</span>
+                        ${done ? "" : hit ? '<span class="pi-badge is-ok">本轮触发</span>' : '<span class="pi-meta">后台</span>'}
                         ${done ? "" : `<span class="pi-meta">${item.playerKnows ? "主角已知" : "主角不知"}</span>`}
+                        ${item.forceInject ? '<span class="pi-badge is-ok">直推</span>' : ""}
                         ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ""}
                         <span class="pi-spacer"></span>
                         ${settings.worldSimHideSecret && !item.playerKnows && !done ? `<button type="button" class="pi-btn is-sm is-ghost" data-act="ws-reveal" data-id="${esc(item.id)}">隐藏</button>` : ""}
@@ -34198,12 +34682,18 @@ ${suffix.trim()}` : body;
                     ${item.next && !done ? `<p class="pi-ws-next">可能走向：${esc(item.next)}</p>` : ""}
                     ${item.outcome && done ? `<p class="pi-ws-next">落地结果：${esc(item.outcome)}</p>` : ""}
                 </div>`;
-    }).join("") : '<p class="pi-hint">暂无因果暗流。随着互动推进，周围人的私下议论和连锁反应会在这里慢慢发酵。</p>', statusMeta = sim.lastSimFloor > 0 ? gap > 0 ? `${gap}楼或跨天后验算` : "下次扫描后验算" : "尚未验算", llmMode = settings.worldSimLlm || "check", llmRole = llmMode === "tavern" ? null : settings.llm && settings.llm[llmMode === "outline" ? "outline" : "check"], llmTag = llmMode === "tavern" ? "酒馆当前连接" : llmRole && llmRole.source === "custom" && llmRole.model ? `${llmMode === "outline" ? "写大纲" : "检测"}·${llmRole.model}` : `${llmMode === "outline" ? "写大纲" : "检测"}（酒馆连接）`;
+    }).join("") : '<p class="pi-hint">暂无因果暗流。暗流平时在后台发酵，主角接触到相关人物或场景时才浮出正文。</p>', statusMeta = sim.lastSimFloor > 0 ? gap > 0 ? `${gap}楼或跨天后验算` : "下次扫描后验算" : "尚未验算", llmMode = settings.worldSimLlm || "check", llmRole = llmMode === "tavern" ? null : settings.llm && settings.llm[llmMode === "outline" ? "outline" : "check"], llmTag = llmMode === "tavern" ? "酒馆当前连接" : llmRole && llmRole.source === "custom" && llmRole.model ? `${llmMode === "outline" ? "写大纲" : "检测"}·${llmRole.model}` : `${llmMode === "outline" ? "写大纲" : "检测"}（酒馆连接）`, injectedLabels = [
+      ...picked.scheduleGroups.map((g) => g.who),
+      ...picked.encounterGroups.map((g) => `${g.who}(偶遇)`),
+      ...picked.reachGroups.map((g) => `${g.who}(来讯)`),
+      ...picked.slices.map((s) => s.title),
+      ...picked.ripples.map((r) => r.title)
+    ], injectStatus = injectedLabels.length ? `本轮注入：${injectedLabels.join("、")}` : "后台运转中 · 本轮未注入正文";
     return `<div class="pi-card">
         <h3>平行生活<span class="pi-meta">${esc(clockText4 || statusMeta)}</span><span class="pi-spacer"></span>
             <button type="button" class="pi-btn is-sm" data-act="ws-run"${busy ? " disabled" : ""}>${busy ? '<span class="pi-spin"></span>验算中' : "立刻验算"}</button>
             ${swBtn}</h3>
-        <p class="pi-hint">${esc(clockText4 ? `${statusMeta} · ` : "")}模型：${esc(llmTag)}${sim.seeds.length ? ` · 新苗头 ${sim.seeds.length} 条` : ""}</p>
+        <p class="pi-hint">${esc(clockText4 ? `${statusMeta} · ` : "")}模型：${esc(llmTag)}${sim.seeds.length ? ` · 新苗头 ${sim.seeds.length} 条` : ""}<br>${esc(injectStatus)}</p>
         <div class="pi-seg">${WS_TABS.map(([k, label]) => `<button type="button" class="pi-seg-btn${k === tab ? " is-sel" : ""}" data-act="ws-tab" data-tab="${k}">${label} ${counts[k]}</button>`).join("")}</div>
         <div>${body}</div>
         <div class="pi-ws-foot">
@@ -34234,18 +34724,68 @@ ${suffix.trim()}` : body;
       let st10 = view.tabState("run"), map = { ...st10.wsReveal || {} };
       map[target.dataset.id] = !map[target.dataset.id], st10.wsReveal = map, view.renderBody();
     },
+    async "ws-char-menu"(view, target) {
+      let who = target.dataset.who;
+      if (!who) return;
+      let progress = view.runtime.progress(), prof = worldSimState(progress).profiles.find((p) => p.who === who) || null, floor = view.runtime.floorCount(), items = [
+        { label: `给「${who}」添加一条日程`, value: "add-sched" },
+        { label: "编辑近况（在忙什么 / 想干嘛）", value: "edit-prof" },
+        { label: prof && prof.reachOut ? "取消主动联系（标为已触达）" : "设为有动机主动联系主角", value: "toggle-reach" },
+        ...prof ? [{ label: prof.forceInject ? "取消直推正文" : "本轮直推该角色进正文", value: "force" }] : []
+      ], pick = await menuDialog({ title: `角色 · ${who}`, items });
+      if (pick) {
+        if (pick === "add-sched") {
+          let what = await promptDialog({ title: `给「${who}」添加日程`, label: "安排内容（可带上时间）", placeholder: "如：下午两点在旧书店查资料" });
+          if (!what || !what.trim()) return;
+          let place = await promptDialog({ title: `给「${who}」添加日程`, label: "地点关键词（可选，具体地点可触发同地偶遇）", placeholder: "如：旧书店、万象城（可留空）" });
+          view.runtime.setProgress(
+            addManualWorldSimItem(progress, "schedules", { who, what: what.trim(), place: place ? place.trim() : "", status: "ongoing" }, floor)
+          );
+          return;
+        }
+        if (pick === "edit-prof") {
+          let busy = await promptDialog({ title: `「${who}」近况`, label: "最近在忙什么（可留空）", value: prof && prof.busy || "", placeholder: "如：赶下周的项目方案" });
+          if (busy === null) return;
+          let want = await promptDialog({ title: `「${who}」近况`, label: "最近想干嘛 / 心里惦记什么（可留空）", value: prof && prof.want || "", placeholder: "如：找机会请主角吃顿饭" });
+          if (want === null) return;
+          view.runtime.setProgress(upsertWorldSimProfile(progress, { who, busy: busy.trim(), want: want.trim() }, floor));
+          return;
+        }
+        if (pick === "toggle-reach") {
+          if (prof && prof.reachOut)
+            view.runtime.setProgress(setWorldSimReachOut(progress, prof.id, !1, "", floor));
+          else {
+            let note = await promptDialog({
+              title: `「${who}」主动联系主角`,
+              label: "来意或联系方式",
+              value: prof && (prof.reachNote || prof.want) || "",
+              placeholder: "如：发微信问主角今晚方不方便还书"
+            });
+            if (!note || !note.trim()) return;
+            view.runtime.setProgress(setWorldSimReachOut(progress, who, !0, note.trim(), floor));
+          }
+          return;
+        }
+        pick === "force" && prof && view.runtime.setProgress(toggleWorldSimForceInject(progress, "profiles", prof.id));
+      }
+    },
     async "ws-menu"(view, target) {
       let { group, id } = target.dataset, progress = view.runtime.progress(), item = (worldSimState(progress)[group] || []).find((x) => x.id === id);
       if (!item) return;
-      let done = group === "schedules" ? item.status !== "pending" : group === "slices" ? item.status === "done" : TERMINAL_RIPPLE_STAGES.has(item.stage), items = [
+      let done = group === "schedules" ? item.status === "done" || item.status === "missed" : group === "slices" ? item.status === "done" : TERMINAL_RIPPLE_STAGES.has(item.stage), items = [
+        ...group === "schedules" ? [
+          ...item.status !== "ongoing" ? [{ label: "标为进行中（此刻正在做）", value: "st-ongoing" }] : [],
+          ...item.status !== "pending" ? [{ label: "标为计划中", value: "st-pending" }] : [],
+          ...item.status !== "done" ? [{ label: "标为已过", value: "st-done" }] : []
+        ] : [{ label: done ? "恢复进行中" : group === "ripples" ? "标记已了结" : "标记已演", value: done ? "undo" : "done" }],
+        ...done ? [] : [{ label: item.forceInject ? "改回后台按需触发" : "本轮直推正文（免触发词）", value: "force" }],
         { label: item.pin ? "取消锁定" : "锁定（防验算删改）", value: "pin" },
-        { label: done ? "恢复未演" : group === "ripples" ? "标记已了结" : "标记已演", value: done ? "undo" : "done" },
         ...group === "ripples" && !done ? [{ label: item.playerKnows ? "标为主角不知情" : "标为主角已知情", value: item.playerKnows ? "unknow" : "know" }] : [],
         { label: "删除", value: "del", danger: !0 }
       ], title2 = group === "schedules" ? `${item.who}·${item.what.slice(0, 14)}` : item.title, pick = await menuDialog({ title: title2, items });
       if (!pick) return;
       let next = progress;
-      pick === "pin" ? next = toggleWorldSimPin(progress, group, id) : pick === "done" || pick === "undo" ? next = setWorldSimDone(progress, group, id, pick === "done") : pick === "know" || pick === "unknow" ? next = setWorldSimKnows(progress, id, pick === "know") : pick === "del" && (next = removeWorldSimItem(progress, group, id)), view.runtime.setProgress(next);
+      pick === "pin" ? next = toggleWorldSimPin(progress, group, id) : pick === "force" ? next = toggleWorldSimForceInject(progress, group, id) : pick === "st-ongoing" ? next = setWorldSimScheduleStatus(progress, id, "ongoing") : pick === "st-pending" ? next = setWorldSimScheduleStatus(progress, id, "pending") : pick === "st-done" ? next = setWorldSimScheduleStatus(progress, id, "done") : pick === "done" || pick === "undo" ? next = setWorldSimDone(progress, group, id, pick === "done") : pick === "know" || pick === "unknow" ? next = setWorldSimKnows(progress, id, pick === "know") : pick === "del" && (next = removeWorldSimItem(progress, group, id)), view.runtime.setProgress(next);
     },
     async "ws-add"(view, target) {
       let group = target.dataset.group || "schedules", progress = view.runtime.progress(), floor = view.runtime.floorCount();
@@ -34254,7 +34794,10 @@ ${suffix.trim()}` : body;
         if (!who || !who.trim()) return;
         let what = await promptDialog({ title: "添加角色日程", label: "安排内容（可带上时间）", placeholder: "如：下午两点回公司加班" });
         if (!what || !what.trim()) return;
-        view.runtime.setProgress(addManualWorldSimItem(progress, "schedules", { who: who.trim(), what: what.trim() }, floor));
+        let place = await promptDialog({ title: "添加角色日程", label: "地点关键词（可选，具体地点可触发同地偶遇）", placeholder: "如：旧书店、万象城（可留空）" });
+        view.runtime.setProgress(
+          addManualWorldSimItem(progress, "schedules", { who: who.trim(), what: what.trim(), place: place ? place.trim() : "", status: "ongoing" }, floor)
+        );
         return;
       }
       if (group === "slices") {
@@ -34446,7 +34989,7 @@ ${suffix.trim()}` : body;
     }
   }
 
-  // src/ui/tab-worlds.js
+  // PlotInjector/src/ui/tab-worlds.js
   var tab_worlds_exports = {};
   __export(tab_worlds_exports, {
     actions: () => actions7,
@@ -34551,7 +35094,7 @@ ${suffix.trim()}` : body;
   }
   var refreshOn4 = ["progress", "project", "chat", "switch", "opened"];
 
-  // src/ui/tab-infinite-run.js
+  // PlotInjector/src/ui/tab-infinite-run.js
   var tab_infinite_run_exports = {};
   __export(tab_infinite_run_exports, {
     actions: () => actions8,
@@ -34590,7 +35133,7 @@ ${suffix.trim()}` : body;
     }
   };
 
-  // src/ui/page-settings.js
+  // PlotInjector/src/ui/page-settings.js
   var page_settings_exports = {};
   __export(page_settings_exports, {
     actions: () => actions9,
@@ -34709,7 +35252,7 @@ ${suffix.trim()}` : body;
         <div class="pi-pair"><label class="pi-field"><span>同时注入的激活可选事件</span><input class="pi-inp" type="number" min="1" max="6" data-set="hookCap" value="${s.hookCap}"></label>
             <label class="pi-field"><span>正文出现大纲外的事件时</span><select class="pi-sel" data-set="newThreadMode">${options(threadModes, s.newThreadMode)}</select></label></div>
         ${paceRow(view, s)}</div>
-        <div class="pi-card"><h3>平行生活</h3><p class="pi-hint">只用于大纲模式；在执行页打开「平行生活」开关后生效。平时搭常规扫描的顺风车，仅跨天或每隔指定楼数单独验算一次。</p>
+        <div class="pi-card"><h3>平行生活</h3><p class="pi-hint">只用于大纲模式；在执行页打开「平行生活」开关后生效。配角近况、日程（每人最新 3 条）与暗流默认在后台静默运转，仅在主角找人/提及、撞上同地点或对方有动机主动联系时按需注入正文。</p>
         <div class="pi-pair"><label class="pi-field"><span>验算间隔（楼）</span><input class="pi-inp" type="number" min="2" max="50" data-set="worldSimEvery" value="${s.worldSimEvery}"></label>
             <label class="pi-field"><span>验算读取楼数</span><input class="pi-inp" type="number" min="4" max="24" data-set="worldSimFloors" value="${s.worldSimFloors}"></label></div>
         <div class="pi-pair"><label class="pi-field"><span>生活插曲频率</span><select class="pi-sel" data-set="worldSimSlice">${options(Object.values(SLICE_PROFILES), s.worldSimSlice)}</select></label>
@@ -34833,7 +35376,7 @@ ${suffix.trim()}` : body;
     }
   }, refreshOn5 = [];
 
-  // src/ui/page-data.js
+  // PlotInjector/src/ui/page-data.js
   var page_data_exports = {};
   __export(page_data_exports, {
     actions: () => actions10,
@@ -34844,7 +35387,7 @@ ${suffix.trim()}` : body;
   init_import_store();
   init_store();
 
-  // src/core/zip.js
+  // PlotInjector/src/core/zip.js
   var CRC_TABLE = (() => {
     let table = new Uint32Array(256);
     for (let n = 0; n < 256; n += 1) {
@@ -34875,12 +35418,12 @@ ${suffix.trim()}` : body;
     return out;
   }
 
-  // src/ui/page-data.js
+  // PlotInjector/src/ui/page-data.js
   init_progress_store();
   init_files();
   init_st();
 
-  // src/host/update.js
+  // PlotInjector/src/host/update.js
   init_st();
   var REPOSITORY = "Anyno001/PlotInjector", VERSION_RE = /^v?\d+\.\d+\.\d+$/;
   function compareVersions(a, b) {
@@ -34916,7 +35459,7 @@ ${suffix.trim()}` : body;
     throw last || new Error("没有找到发布版本");
   }
 
-  // src/ui/page-data.js
+  // PlotInjector/src/ui/page-data.js
   init_dom();
   init_outline();
   init_fact_labels();
@@ -35173,7 +35716,7 @@ ${suffix.trim()}` : body;
     }
   }, refreshOn6 = ["index"];
 
-  // src/ui/page-books.js
+  // PlotInjector/src/ui/page-books.js
   var page_books_exports = {};
   __export(page_books_exports, {
     actions: () => actions11,
@@ -35662,7 +36205,7 @@ ${suffix.trim()}` : body;
   }
   var refreshOn7 = ["chat"];
 
-  // src/ui/page-diag.js
+  // PlotInjector/src/ui/page-diag.js
   var page_diag_exports = {};
   __export(page_diag_exports, {
     actions: () => actions12,
@@ -35855,7 +36398,7 @@ ${suffix.trim()}` : body;
     ].map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</tbody></table>` : "";
   }
 
-  // src/ui/app.js
+  // PlotInjector/src/ui/app.js
   var TABS = [
     { key: "discuss", label: "讨论", mod: tab_discuss_exports },
     { key: "setting", label: "设定", mod: tab_setting_exports },
@@ -36376,10 +36919,10 @@ ${suffix.trim()}` : body;
     return { open, close, refresh, isOpen: () => !!root, view, cardName, destroyExtras: () => choiceCard.destroy() };
   }
 
-  // src/index.js
+  // PlotInjector/src/index.js
   init_dom();
 
-  // src/ui/notice.js
+  // PlotInjector/src/ui/notice.js
   init_st();
   init_dom();
   init_styles();
@@ -36459,8 +37002,8 @@ ${suffix.trim()}` : body;
     return { show, hide, destroy, topBar, hideBar };
   }
 
-  // src/index.js
-  var VERSION = "0.4.30", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  // PlotInjector/src/index.js
+  var VERSION = "0.4.31", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")

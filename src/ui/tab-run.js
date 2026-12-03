@@ -21,12 +21,20 @@ import { STATE_LABELS, checkBase, goTo, offNodes, patchSlot, setNodeChecked, uni
 import { currentStage, groupLines, hasPersonas, mutePersona, personaEnv, personaNote, releasePersona, setPersonaStage } from '../core/personas.js';
 import { clockPhase, isThreadNode, liveThreads, maskUnits, patchLive, threadSwitches } from '../core/threads.js';
 import {
+    MAX_SCHEDULES_PER_CHAR,
+    SCHEDULE_STATUS_LABEL,
     TERMINAL_RIPPLE_STAGES,
     addManualWorldSimItem,
+    groupSchedulesByChar,
     removeWorldSimItem,
+    selectWorldSimForInject,
     setWorldSimDone,
     setWorldSimKnows,
+    setWorldSimReachOut,
+    setWorldSimScheduleStatus,
+    toggleWorldSimForceInject,
     toggleWorldSimPin,
+    upsertWorldSimProfile,
     worldSimState,
 } from '../core/world-sim.js';
 import { estimateTokens } from '../core/tokens.js';
@@ -330,18 +338,19 @@ function liveOf(units, states, progress, settings) {
     return liveThreads(units, states, progress, { carryOver: settings.carryOver, hookCap: settings.hookCap });
 }
 
-// ---------- 大纲模式「动态世界」卡片：角色日程 / 生活插曲 / 因果暗流 ----------
+// ---------- 大纲模式「平行生活」卡片：角色近况与日程（按人分类，每人最新3条）/ 生活插曲 / 因果暗流 ----------
 const WS_TABS = [
     ['schedules', '角色日程'],
     ['slices', '生活插曲'],
     ['ripples', '因果暗流'],
 ];
 const RIPPLE_BADGE = { 起线: '', 发酵: 'is-warn', 挑明: 'is-accent', 了结: 'is-ok', 淡出: '' };
+const SCHED_BADGE = { ongoing: 'is-accent', pending: '', done: '', missed: '' };
 
 function worldSimCard(view, progress, settings, sw, st) {
     const swBtn = `<button type="button" class="pi-switch${sw.worldSimOn ? ' is-on' : ''}" role="switch" aria-checked="${sw.worldSimOn}" data-act="thread-switch" data-key="worldSimOn" title="${sw.worldSimOn ? '已开启' : '已关闭'}"></button>`;
     if (!sw.worldSimOn) {
-        return `<div class="pi-card pi-ws-off"><h3>平行生活<span class="pi-meta">角色日程、生活插曲与旁人因果</span><span class="pi-spacer"></span>${swBtn}</h3></div>`;
+        return `<div class="pi-card pi-ws-off"><h3>平行生活<span class="pi-meta">后台活动、角色日程与旁人因果</span><span class="pi-spacer"></span>${swBtn}</h3></div>`;
     }
     const sim = worldSimState(progress);
     const tab = WS_TABS.some(([k]) => k === st.wsTab) ? st.wsTab : 'schedules';
@@ -349,46 +358,88 @@ function worldSimCard(view, progress, settings, sw, st) {
     const floors = view.runtime.floorCount();
     const gap = Math.max(0, (settings.worldSimEvery || 10) - (floors - sim.lastSimFloor));
     const clockText = [sim.clock.day, sim.clock.time, sim.clock.place].filter(Boolean).join(' · ');
+    const wsCtx = view.runtime.worldSimContext ? view.runtime.worldSimContext() : { recentText: '', latestUserText: '', floor: floors };
+    const picked = selectWorldSimForInject(sim, { ...wsCtx, sliceMode: settings.worldSimSlice });
+    const directWho = new Set(picked.scheduleGroups.map((g) => g.who));
+    const encounterByWho = new Map(picked.encounterGroups.map((g) => [g.who, g.hitPlace]));
+    const reachWho = new Set(picked.reachGroups.map((g) => g.who));
+    const pickedSliceIds = new Set(picked.slices.map((s) => s.id));
+    const pickedRippleIds = new Set(picked.ripples.map((r) => r.id));
+    const charGroups = groupSchedulesByChar(sim.schedules, sim.profiles);
     const counts = {
-        schedules: sim.schedules.filter((x) => x.status === 'pending').length,
-        slices: sim.slices.filter((x) => x.status === 'ready').length,
-        ripples: sim.ripples.filter((x) => !TERMINAL_RIPPLE_STAGES.has(x.stage)).length,
+        schedules: charGroups.length ? `${charGroups.length}人` : '0',
+        slices: String(sim.slices.filter((x) => x.status === 'ready').length),
+        ripples: String(sim.ripples.filter((x) => !TERMINAL_RIPPLE_STAGES.has(x.stage)).length),
     };
     const revealMap = st.wsReveal || {};
 
     const renderSchedules = () => {
-        if (!sim.schedules.length) return '<p class="pi-hint">暂无角色日程。点右上角「立刻验算」，或等对话自动触发。</p>';
-        return sim.schedules
-            .map((item) => {
-                const done = item.status !== 'pending';
-                const when = [item.day, item.when].filter(Boolean).join(' ');
-                return `<div class="pi-ws-row${done ? ' is-done' : ''}">
-                    <div class="pi-ws-head">
-                        <span class="pi-ws-title">${esc(item.who)}</span>
-                        ${when ? `<span class="pi-badge">${esc(when)}</span>` : ''}
-                        ${item.place ? `<span class="pi-meta">${esc(item.place)}</span>` : ''}
-                        ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ''}
-                        ${done ? '<span class="pi-meta">已演</span>' : ''}
+        if (!charGroups.length) return '<p class="pi-hint">暂无角色日程。点右上角「立刻验算」，或等对话自动触发；角色平时在后台活动，主角找人/撞见时才注入正文。</p>';
+        return charGroups
+            .map((grp) => {
+                const p = grp.profile;
+                const stateBadge = directWho.has(grp.who)
+                    ? '<span class="pi-badge is-ok">本轮触发</span>'
+                    : encounterByWho.has(grp.who)
+                      ? `<span class="pi-badge is-warn">同地偶遇·${esc(encounterByWho.get(grp.who))}</span>`
+                      : reachWho.has(grp.who)
+                        ? '<span class="pi-badge is-accent">主动来讯</span>'
+                        : '<span class="pi-meta">后台</span>';
+                const profBits = [];
+                if (p && p.busy) profBits.push(`在忙：${p.busy}`);
+                if (p && p.want) profBits.push(`想干嘛：${p.want}`);
+                const rowsHtml = grp.items.length
+                    ? grp.items
+                          .map((item) => {
+                              const done = item.status === 'done' || item.status === 'missed';
+                              const when = [item.day, item.when].filter(Boolean).join(' ');
+                              const stLabel = SCHEDULE_STATUS_LABEL[item.status] || item.status;
+                              return `<div class="pi-ws-item${done ? ' is-done' : ''}">
+                                  <div class="pi-ws-head">
+                                      <span class="pi-badge ${SCHED_BADGE[item.status] || ''}">${esc(stLabel)}</span>
+                                      ${when ? `<span class="pi-meta">${esc(when)}</span>` : ''}
+                                      ${item.place ? `<span class="pi-meta">· ${esc(item.place)}</span>` : ''}
+                                      ${item.forceInject ? '<span class="pi-badge is-ok">直推</span>' : ''}
+                                      ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ''}
+                                      <span class="pi-spacer"></span>
+                                      <button type="button" class="pi-icon-btn" data-act="ws-menu" data-group="schedules" data-id="${esc(item.id)}" title="操作">${ICONS.more}</button>
+                                  </div>
+                                  <p class="pi-ws-desc">${esc(item.what)}</p>
+                              </div>`;
+                          })
+                          .join('')
+                    : '<p class="pi-hint pi-ws-empty">暂无具体日程</p>';
+                return `<div class="pi-ws-char">
+                    <div class="pi-ws-char-hd">
+                        <span class="pi-ws-title">${esc(grp.who)}</span>
+                        ${grp.aliases.length ? `<span class="pi-meta">${esc(grp.aliases.slice(0, 3).join('·'))}</span>` : ''}
+                        <span class="pi-badge">${grp.items.length}/${MAX_SCHEDULES_PER_CHAR}</span>
+                        ${stateBadge}
                         <span class="pi-spacer"></span>
-                        <button type="button" class="pi-icon-btn" data-act="ws-menu" data-group="schedules" data-id="${esc(item.id)}" title="操作">${ICONS.more}</button>
+                        <button type="button" class="pi-icon-btn" data-act="ws-char-menu" data-who="${esc(grp.who)}" title="角色近况与日程操作">${ICONS.more}</button>
                     </div>
-                    <p class="pi-ws-desc">${esc(item.what)}</p>
+                    ${profBits.length ? `<p class="pi-ws-prof">${esc(profBits.join(' ｜ '))}</p>` : ''}
+                    ${p && p.reachOut ? `<p class="pi-ws-reach">主动来意：${esc(p.reachNote || p.want)}</p>` : ''}
+                    <div class="pi-ws-items">${rowsHtml}</div>
                 </div>`;
             })
             .join('');
     };
 
     const renderSlices = () => {
-        if (!sim.slices.length) return '<p class="pi-hint">暂无待触发生活插曲。验算后会按当前生活环境低频准备日常小插曲。</p>';
+        if (!sim.slices.length) return '<p class="pi-hint">暂无待触发生活插曲。验算后会按当前生活环境为主角低频准备日常小插曲。</p>';
         return sim.slices
             .map((item) => {
                 const done = item.status === 'done';
+                const hit = !done && pickedSliceIds.has(item.id);
                 return `<div class="pi-ws-row${done ? ' is-done' : ''}">
                     <div class="pi-ws-head">
                         <span class="pi-ws-title">${esc(item.title)}</span>
                         ${item.when ? `<span class="pi-badge">${esc(item.when)}</span>` : ''}
+                        ${hit ? '<span class="pi-badge is-ok">本轮触发</span>' : ''}
+                        ${item.forceInject ? '<span class="pi-badge is-ok">直推</span>' : ''}
                         ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ''}
-                        ${done ? '<span class="pi-meta">已演</span>' : '<span class="pi-meta">待触发</span>'}
+                        ${done ? '<span class="pi-meta">已演</span>' : hit ? '' : '<span class="pi-meta">待触发</span>'}
                         <span class="pi-spacer"></span>
                         <button type="button" class="pi-icon-btn" data-act="ws-menu" data-group="slices" data-id="${esc(item.id)}" title="操作">${ICONS.more}</button>
                     </div>
@@ -399,15 +450,17 @@ function worldSimCard(view, progress, settings, sw, st) {
     };
 
     const renderRipples = () => {
-        if (!sim.ripples.length) return '<p class="pi-hint">暂无因果暗流。随着互动推进，周围人的私下议论和连锁反应会在这里慢慢发酵。</p>';
+        if (!sim.ripples.length) return '<p class="pi-hint">暂无因果暗流。暗流平时在后台发酵，主角接触到相关人物或场景时才浮出正文。</p>';
         return sim.ripples
             .map((item) => {
                 const done = TERMINAL_RIPPLE_STAGES.has(item.stage);
+                const hit = !done && pickedRippleIds.has(item.id);
                 const hide = settings.worldSimHideSecret && !item.playerKnows && !done && !revealMap[item.id];
                 if (hide) {
                     return `<div class="pi-ws-row">
                         <div class="pi-ws-mask">
                             <span>后台暗流（${esc(item.stage)} · 主角尚不知情）</span>
+                            ${hit ? '<span class="pi-badge is-ok">本轮触发</span>' : '<span class="pi-meta">后台</span>'}
                             ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ''}
                             <span class="pi-spacer"></span>
                             <button type="button" class="pi-btn is-sm is-ghost" data-act="ws-reveal" data-id="${esc(item.id)}">查看</button>
@@ -419,7 +472,9 @@ function worldSimCard(view, progress, settings, sw, st) {
                     <div class="pi-ws-head">
                         <span class="pi-ws-title">${esc(item.title)}</span>
                         <span class="pi-badge ${RIPPLE_BADGE[item.stage] || ''}">${esc(item.stage)}</span>
+                        ${!done ? (hit ? '<span class="pi-badge is-ok">本轮触发</span>' : '<span class="pi-meta">后台</span>') : ''}
                         ${!done ? `<span class="pi-meta">${item.playerKnows ? '主角已知' : '主角不知'}</span>` : ''}
+                        ${item.forceInject ? '<span class="pi-badge is-ok">直推</span>' : ''}
                         ${item.pin ? '<span class="pi-badge is-accent">锁定</span>' : ''}
                         <span class="pi-spacer"></span>
                         ${settings.worldSimHideSecret && !item.playerKnows && !done ? `<button type="button" class="pi-btn is-sm is-ghost" data-act="ws-reveal" data-id="${esc(item.id)}">隐藏</button>` : ''}
@@ -443,12 +498,20 @@ function worldSimCard(view, progress, settings, sw, st) {
             : llmRole && llmRole.source === 'custom' && llmRole.model
               ? `${llmMode === 'outline' ? '写大纲' : '检测'}·${llmRole.model}`
               : `${llmMode === 'outline' ? '写大纲' : '检测'}（酒馆连接）`;
+    const injectedLabels = [
+        ...picked.scheduleGroups.map((g) => g.who),
+        ...picked.encounterGroups.map((g) => `${g.who}(偶遇)`),
+        ...picked.reachGroups.map((g) => `${g.who}(来讯)`),
+        ...picked.slices.map((s) => s.title),
+        ...picked.ripples.map((r) => r.title),
+    ];
+    const injectStatus = injectedLabels.length ? `本轮注入：${injectedLabels.join('、')}` : '后台运转中 · 本轮未注入正文';
 
     return `<div class="pi-card">
         <h3>平行生活<span class="pi-meta">${esc(clockText || statusMeta)}</span><span class="pi-spacer"></span>
             <button type="button" class="pi-btn is-sm" data-act="ws-run"${busy ? ' disabled' : ''}>${busy ? '<span class="pi-spin"></span>验算中' : '立刻验算'}</button>
             ${swBtn}</h3>
-        <p class="pi-hint">${esc(clockText ? `${statusMeta} · ` : '')}模型：${esc(llmTag)}${sim.seeds.length ? ` · 新苗头 ${sim.seeds.length} 条` : ''}</p>
+        <p class="pi-hint">${esc(clockText ? `${statusMeta} · ` : '')}模型：${esc(llmTag)}${sim.seeds.length ? ` · 新苗头 ${sim.seeds.length} 条` : ''}<br>${esc(injectStatus)}</p>
         <div class="pi-seg">${WS_TABS.map(([k, label]) => `<button type="button" class="pi-seg-btn${k === tab ? ' is-sel' : ''}" data-act="ws-tab" data-tab="${k}">${label} ${counts[k]}</button>`).join('')}</div>
         <div>${body}</div>
         <div class="pi-ws-foot">
@@ -487,6 +550,57 @@ export const actions = {
         st.wsReveal = map;
         view.renderBody();
     },
+    async 'ws-char-menu'(view, target) {
+        const who = target.dataset.who;
+        if (!who) return;
+        const progress = view.runtime.progress();
+        const sim = worldSimState(progress);
+        const prof = sim.profiles.find((p) => p.who === who) || null;
+        const floor = view.runtime.floorCount();
+        const items = [
+            { label: `给「${who}」添加一条日程`, value: 'add-sched' },
+            { label: '编辑近况（在忙什么 / 想干嘛）', value: 'edit-prof' },
+            { label: prof && prof.reachOut ? '取消主动联系（标为已触达）' : '设为有动机主动联系主角', value: 'toggle-reach' },
+            ...(prof ? [{ label: prof.forceInject ? '取消直推正文' : '本轮直推该角色进正文', value: 'force' }] : []),
+        ];
+        const pick = await menuDialog({ title: `角色 · ${who}`, items });
+        if (!pick) return;
+        if (pick === 'add-sched') {
+            const what = await promptDialog({ title: `给「${who}」添加日程`, label: '安排内容（可带上时间）', placeholder: '如：下午两点在旧书店查资料' });
+            if (!what || !what.trim()) return;
+            const place = await promptDialog({ title: `给「${who}」添加日程`, label: '地点关键词（可选，具体地点可触发同地偶遇）', placeholder: '如：旧书店、万象城（可留空）' });
+            view.runtime.setProgress(
+                addManualWorldSimItem(progress, 'schedules', { who, what: what.trim(), place: place ? place.trim() : '', status: 'ongoing' }, floor),
+            );
+            return;
+        }
+        if (pick === 'edit-prof') {
+            const busy = await promptDialog({ title: `「${who}」近况`, label: '最近在忙什么（可留空）', value: (prof && prof.busy) || '', placeholder: '如：赶下周的项目方案' });
+            if (busy === null) return;
+            const want = await promptDialog({ title: `「${who}」近况`, label: '最近想干嘛 / 心里惦记什么（可留空）', value: (prof && prof.want) || '', placeholder: '如：找机会请主角吃顿饭' });
+            if (want === null) return;
+            view.runtime.setProgress(upsertWorldSimProfile(progress, { who, busy: busy.trim(), want: want.trim() }, floor));
+            return;
+        }
+        if (pick === 'toggle-reach') {
+            if (prof && prof.reachOut) {
+                view.runtime.setProgress(setWorldSimReachOut(progress, prof.id, false, '', floor));
+            } else {
+                const note = await promptDialog({
+                    title: `「${who}」主动联系主角`,
+                    label: '来意或联系方式',
+                    value: (prof && (prof.reachNote || prof.want)) || '',
+                    placeholder: '如：发微信问主角今晚方不方便还书',
+                });
+                if (!note || !note.trim()) return;
+                view.runtime.setProgress(setWorldSimReachOut(progress, who, true, note.trim(), floor));
+            }
+            return;
+        }
+        if (pick === 'force' && prof) {
+            view.runtime.setProgress(toggleWorldSimForceInject(progress, 'profiles', prof.id));
+        }
+    },
     async 'ws-menu'(view, target) {
         const { group, id } = target.dataset;
         const progress = view.runtime.progress();
@@ -494,10 +608,23 @@ export const actions = {
         const item = (sim[group] || []).find((x) => x.id === id);
         if (!item) return;
         const done =
-            group === 'schedules' ? item.status !== 'pending' : group === 'slices' ? item.status === 'done' : TERMINAL_RIPPLE_STAGES.has(item.stage);
+            group === 'schedules'
+                ? item.status === 'done' || item.status === 'missed'
+                : group === 'slices'
+                  ? item.status === 'done'
+                  : TERMINAL_RIPPLE_STAGES.has(item.stage);
         const items = [
+            ...(group === 'schedules'
+                ? [
+                      ...(item.status !== 'ongoing' ? [{ label: '标为进行中（此刻正在做）', value: 'st-ongoing' }] : []),
+                      ...(item.status !== 'pending' ? [{ label: '标为计划中', value: 'st-pending' }] : []),
+                      ...(item.status !== 'done' ? [{ label: '标为已过', value: 'st-done' }] : []),
+                  ]
+                : [{ label: done ? '恢复进行中' : group === 'ripples' ? '标记已了结' : '标记已演', value: done ? 'undo' : 'done' }]),
+            ...(!done
+                ? [{ label: item.forceInject ? '改回后台按需触发' : '本轮直推正文（免触发词）', value: 'force' }]
+                : []),
             { label: item.pin ? '取消锁定' : '锁定（防验算删改）', value: 'pin' },
-            { label: done ? '恢复未演' : group === 'ripples' ? '标记已了结' : '标记已演', value: done ? 'undo' : 'done' },
             ...(group === 'ripples' && !done
                 ? [{ label: item.playerKnows ? '标为主角不知情' : '标为主角已知情', value: item.playerKnows ? 'unknow' : 'know' }]
                 : []),
@@ -508,6 +635,10 @@ export const actions = {
         if (!pick) return;
         let next = progress;
         if (pick === 'pin') next = toggleWorldSimPin(progress, group, id);
+        else if (pick === 'force') next = toggleWorldSimForceInject(progress, group, id);
+        else if (pick === 'st-ongoing') next = setWorldSimScheduleStatus(progress, id, 'ongoing');
+        else if (pick === 'st-pending') next = setWorldSimScheduleStatus(progress, id, 'pending');
+        else if (pick === 'st-done') next = setWorldSimScheduleStatus(progress, id, 'done');
         else if (pick === 'done' || pick === 'undo') next = setWorldSimDone(progress, group, id, pick === 'done');
         else if (pick === 'know' || pick === 'unknow') next = setWorldSimKnows(progress, id, pick === 'know');
         else if (pick === 'del') next = removeWorldSimItem(progress, group, id);
@@ -522,7 +653,10 @@ export const actions = {
             if (!who || !who.trim()) return;
             const what = await promptDialog({ title: '添加角色日程', label: '安排内容（可带上时间）', placeholder: '如：下午两点回公司加班' });
             if (!what || !what.trim()) return;
-            view.runtime.setProgress(addManualWorldSimItem(progress, 'schedules', { who: who.trim(), what: what.trim() }, floor));
+            const place = await promptDialog({ title: '添加角色日程', label: '地点关键词（可选，具体地点可触发同地偶遇）', placeholder: '如：旧书店、万象城（可留空）' });
+            view.runtime.setProgress(
+                addManualWorldSimItem(progress, 'schedules', { who: who.trim(), what: what.trim(), place: place ? place.trim() : '', status: 'ongoing' }, floor),
+            );
             return;
         }
         if (group === 'slices') {

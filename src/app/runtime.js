@@ -477,6 +477,22 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
               )
             : {};
     }
+    function worldSimContext() {
+        const recent = recentFloors(2);
+        const chat = chatMessages();
+        let latestUserText = '';
+        for (let i = chat.length - 1; i >= 0; i -= 1) {
+            const msg = chat[i];
+            if (isNote(msg)) continue;
+            if (msg.is_user) latestUserText = cleanFloorText(msg.mes);
+            break;
+        }
+        return {
+            recentText: recent.map((f) => f.text).join('\n'),
+            latestUserText,
+            floor: floorCount(),
+        };
+    }
     function entries({ inject = !1 } = {}) {
         let project = activeProject(),
             prog = currentProgress();
@@ -488,14 +504,7 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
               }
             : {};
         const worldSim =
-            !isInfinite(project) && !isClueMode(project) && threadSwitches(project).worldSimOn
-                ? {
-                      recentText: recentFloors(4)
-                          .map((f) => f.text)
-                          .join('\n'),
-                      floor: floorCount(),
-                  }
-                : null;
+            !isInfinite(project) && !isClueMode(project) && threadSwitches(project).worldSimOn ? worldSimContext() : null;
         return !project || !prog
             ? []
             : isClueMode(project)
@@ -1564,12 +1573,13 @@ ${finds.map((d) => `- ${d.text}`).join(`
                     angles,
                 }),
                 after = worldSimState(next),
-                sCnt = after.schedules.filter((x) => x.status === 'pending').length,
+                sChars = new Set(after.schedules.map((x) => x.who)).size,
+                sCnt = after.schedules.filter((x) => x.status === 'pending' || x.status === 'ongoing').length,
                 iCnt = after.slices.filter((x) => x.status === 'ready').length,
                 rCnt = after.ripples.filter((x) => x.stage !== '了结' && x.stage !== '淡出').length;
             setProgress(next);
-            log(`平行生活验算完成：日程 ${sCnt}、插曲 ${iCnt}、暗流 ${rCnt}`);
-            manual && toast('success', `验算完成：日程 ${sCnt} 条，插曲 ${iCnt} 条，暗流 ${rCnt} 条。`);
+            log(`平行生活验算完成：${sChars}位角色日程（活动 ${sCnt}）、插曲 ${iCnt}、暗流 ${rCnt}`);
+            manual && toast('success', `验算完成：${sChars} 位角色日程，插曲 ${iCnt} 条，暗流 ${rCnt} 条。`);
             return after;
         } catch (error) {
             log(`平行生活验算失败：${error.message}`);
@@ -1903,6 +1913,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
         isChecking: () => checking,
         runWorldSim,
         isSimulating: () => simulating,
+        worldSimContext,
         switchProject,
         floorCount,
         recentFloors,

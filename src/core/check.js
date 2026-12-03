@@ -68,12 +68,12 @@ export function factLines(items) {
 // 大纲模式「动态世界」常规顺风车核对：worldSim 为空时不加，保持旧版提示逐字一致。
 const WORLD_SIM_KEYS = [
     '"worldClock":{"day":"日期或第几天，未提留空","time":"时刻或时段，未提留空","place":"主角当前地点，未提留空"}',
-    '"worldDone":["已演出的日程或插曲编号，如S1、I1"]',
+    '"worldDone":["已演出的日程/主动联系/插曲编号，如S1、C1、I1"]',
     '"worldRipples":[{"id":"R1","stage":"起线/发酵/挑明/了结/淡出","desc":"已落地的新现状","playerKnows":false,"outcome":"若已了结写一句结果"}]',
     '"worldSeeds":["这几楼主角或角色做出的、可能影响他人安排或引发旁人议论的新苗头（一句话，最多2条，没有留空数组）"]',
 ];
 const WORLD_SIM_RULE =
-    'worldClock/worldDone/worldRipples/worldSeeds 对照【动态世界·待核对】：worldDone 只填最近正文里已经明确演出或发生过的日程/插曲编号（如 S1、I1）；worldRipples 只填正文里有明确新进展或已解决的暗流（没有变化就填空数组，不要凭空推进）；worldSeeds 只记录这几楼里真正值得后续发酵的新行为或新约会（日常寒暄不记，最多 2 条）。';
+    'worldClock/worldDone/worldRipples/worldSeeds 对照【平行生活·待核对】：worldDone 只填最近正文里已经明确演出或时间明显已过的日程/主动联系/插曲编号（如 S1、C1、I1；未在正文出现且时间未过的后台日程不要误勾）；worldRipples 只填正文里有明确新进展或已解决的暗流（没有变化就填空数组，不要凭空推进）；worldSeeds 只记录这几楼里真正值得后续发酵的新行为或新约会（日常寒暄不记，最多 2 条）。';
 
 // newThread 的占位值：AI 没有新线时常写成这些。比对前去掉首尾空白与末尾标点。
 const EMPTY_NAMES = /^(?:无|没有|暂无|空|none|null|nil|n\/a|na|undefined|-|—|无新线|没有新线|没有新的线)$/i;
