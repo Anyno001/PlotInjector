@@ -137,7 +137,7 @@ const switchCell = (key, label, on) =>
     `<div class="pi-pace-cell"><span>${esc(label)}</span><button type="button" class="pi-switch${on ? ' is-on' : ''}" role="switch" aria-checked="${on}" data-act="thread-switch" data-key="${key}" title="${on ? '已开启' : '已关闭'}"></button></div>`;
 
 function switchRow(sw) {
-    return `<div class="pi-pace is-sw"><span class="pi-pace-label">启用</span><div class="pi-pace-grid">${switchCell('sideOn', '可选事件', sw.sideOn)}${switchCell('worldOn', '世界动态', sw.worldOn)}${switchCell('worldSimOn', '动态世界', sw.worldSimOn)}</div></div>`;
+    return `<div class="pi-pace"><span class="pi-pace-label">启用</span><div class="pi-pair">${switchCell('sideOn', '可选事件', sw.sideOn)}${switchCell('worldOn', '世界动态', sw.worldOn)}</div></div>`;
 }
 
 // carried：已过阶段中未演的支线与世界动态，标为已演即不再延续。关掉的一类已被遮罩，只留「已关闭」一行。
@@ -264,7 +264,7 @@ export function render(view) {
         }
         </div>
         ${personaCard(view, project, progress, st)}
-        ${sw.worldSimOn ? worldSimCard(view, progress, settings, st) : ''}
+        ${worldSimCard(view, progress, settings, sw, st)}
         ${ov ? olLineCard(ov, st) : ''}
         <div class="pi-card"><h3>阶段<span class="pi-meta">${gap > 0 ? `${gap}楼后检测` : '下一楼检测'}</span><span class="pi-spacer"></span>
             ${units.length ? `<button type="button" class="pi-btn is-sm is-ghost" data-act="index-toggle">${st.indexOpen ? '收起索引' : '剧情索引'}</button>` : ''}</h3>
@@ -338,7 +338,11 @@ const WS_TABS = [
 ];
 const RIPPLE_BADGE = { 起线: '', 发酵: 'is-warn', 挑明: 'is-accent', 了结: 'is-ok', 淡出: '' };
 
-function worldSimCard(view, progress, settings, st) {
+function worldSimCard(view, progress, settings, sw, st) {
+    const swBtn = `<button type="button" class="pi-switch${sw.worldSimOn ? ' is-on' : ''}" role="switch" aria-checked="${sw.worldSimOn}" data-act="thread-switch" data-key="worldSimOn" title="${sw.worldSimOn ? '已开启' : '已关闭'}"></button>`;
+    if (!sw.worldSimOn) {
+        return `<div class="pi-card pi-ws-off"><h3>平行生活<span class="pi-meta">角色日程、生活插曲与旁人因果</span><span class="pi-spacer"></span>${swBtn}</h3></div>`;
+    }
     const sim = worldSimState(progress);
     const tab = WS_TABS.some(([k]) => k === st.wsTab) ? st.wsTab : 'schedules';
     const busy = view.runtime.isSimulating && view.runtime.isSimulating();
@@ -441,15 +445,15 @@ function worldSimCard(view, progress, settings, st) {
               : `${llmMode === 'outline' ? '写大纲' : '检测'}（酒馆连接）`;
 
     return `<div class="pi-card">
-        <h3>动态世界<span class="pi-meta">${esc(clockText || statusMeta)}</span><span class="pi-spacer"></span>
-            <button type="button" class="pi-btn is-sm" data-act="ws-run"${busy ? ' disabled' : ''}>${busy ? '<span class="pi-spin"></span>验算中' : '立刻验算'}</button></h3>
-        <p class="pi-hint">${esc(clockText ? `${statusMeta} · ` : '')}模型：${esc(llmTag)}${sim.seeds.length ? ` · 已捕捉 ${sim.seeds.length} 条新苗头待验算` : ''}</p>
+        <h3>平行生活<span class="pi-meta">${esc(clockText || statusMeta)}</span><span class="pi-spacer"></span>
+            <button type="button" class="pi-btn is-sm" data-act="ws-run"${busy ? ' disabled' : ''}>${busy ? '<span class="pi-spin"></span>验算中' : '立刻验算'}</button>
+            ${swBtn}</h3>
+        <p class="pi-hint">${esc(clockText ? `${statusMeta} · ` : '')}模型：${esc(llmTag)}${sim.seeds.length ? ` · 新苗头 ${sim.seeds.length} 条` : ''}</p>
         <div class="pi-seg">${WS_TABS.map(([k, label]) => `<button type="button" class="pi-seg-btn${k === tab ? ' is-sel' : ''}" data-act="ws-tab" data-tab="${k}">${label} ${counts[k]}</button>`).join('')}</div>
         <div>${body}</div>
         <div class="pi-ws-foot">
-            <span class="pi-hint">锁定可防止被验算删改；仅命中当前场景或时点的条目才注入正文。</span>
             <span class="pi-spacer"></span>
-            <button type="button" class="pi-btn is-sm is-ghost" data-act="ws-add" data-group="${esc(tab)}">手动添加</button>
+            <button type="button" class="pi-btn is-sm is-ghost" data-act="ws-add" data-group="${esc(tab)}">+ 手动添加</button>
         </div>
     </div>`;
 }

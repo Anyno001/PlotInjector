@@ -217,7 +217,7 @@ test('纯代码场景筛选、冷却与防剧透注入 + 了结后果自动进�
     const closed = setWorldSimDone(prog, 'ripples', rid, true);
     const entriesOn = buildEntries(projectOn, closed, settings, { worldSim: { recentText: '在客厅聊天', floor: 20 } });
     const settingEntry = entriesOn.find((e) => e.kind === 'setting');
-    assert.match(settingEntry.content, /动态世界「同事私下议论流言」/);
+    assert.match(settingEntry.content, /平行生活「同事私下议论流言」/);
     assert.ok(entriesOn.some((e) => e.slotId === WORLD_SIM_SLOT));
 });
 

@@ -1414,7 +1414,7 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
                     textClock = aiLast ? extractClockFromText(aiLast.text) : null,
                     wsApplied = applyWorldSimCheck(next, wsPayload, result, { floor: floorCount(), textClock });
                 next = wsApplied.progress;
-                for (const ev of wsApplied.events) log(`动态世界：${ev}`);
+                for (const ev of wsApplied.events) log(`平行生活：${ev}`);
                 const decision = shouldRunWorldSim(worldSimState(next), {
                     floor: floorCount(),
                     day: worldSimState(next).clock.day,
@@ -1524,15 +1524,15 @@ ${finds.map((d) => `- ${d.text}`).join(`
             prog = currentProgress(),
             settings = data.settings();
         if (!project || !prog || isInfinite(project) || clueMode()) {
-            manual && toast('info', '动态世界验算只用于大纲模式。');
+            manual && toast('info', '平行生活只用于大纲模式。');
             return null;
         }
         if (!threadSwitches(project).worldSimOn) {
-            manual && toast('info', '请先在执行页开启「动态世界」。');
+            manual && toast('info', '请先在执行页打开「平行生活」开关。');
             return null;
         }
         if (simulating) {
-            manual && toast('info', '动态世界正在验算中，请稍候。');
+            manual && toast('info', '平行生活正在验算中，请稍候。');
             return null;
         }
         const floors = recentFloors(settings.worldSimFloors || 10);
@@ -1553,10 +1553,10 @@ ${finds.map((d) => `- ${d.text}`).join(`
             setting = stripAuthorBlocks(injectedSetting(project.setting)),
             stageSummary = buildStageSummary(project, prog),
             messages = buildWorldSimMessages({ setting, stageSummary, sim, floors, settings, angles, nowClock });
-        ((simulating = !0), log(`开始动态世界验算${reason ? `（${reason}）` : manual ? '（手动）' : ''}，读最近 ${floors.length} 楼`), emit('sim'));
+        ((simulating = !0), log(`开始平行生活验算${reason ? `（${reason}）` : manual ? '（手动）' : ''}，读最近 ${floors.length} 楼`), emit('sim'));
         try {
             const raw = await requestLlm(messages, worldSimLlmConfig(settings), { timeoutMs: 12e4 });
-            if (!ticketValid(t)) return (log('动态世界验算返回时已切换聊天或项目，结果丢弃'), null);
+            if (!ticketValid(t)) return (log('平行生活验算返回时已切换聊天或项目，结果丢弃'), null);
             const parsed = parseWorldSimReply(raw),
                 next = applyWorldSimResult(currentProgress(), parsed, {
                     floor: floorCount(),
@@ -1568,12 +1568,12 @@ ${finds.map((d) => `- ${d.text}`).join(`
                 iCnt = after.slices.filter((x) => x.status === 'ready').length,
                 rCnt = after.ripples.filter((x) => x.stage !== '了结' && x.stage !== '淡出').length;
             setProgress(next);
-            log(`动态世界验算完成：日程 ${sCnt}、插曲 ${iCnt}、暗流 ${rCnt}`);
-            manual && toast('success', `世界验算完成：日程 ${sCnt} 条，插曲 ${iCnt} 条，暗流 ${rCnt} 条。`);
+            log(`平行生活验算完成：日程 ${sCnt}、插曲 ${iCnt}、暗流 ${rCnt}`);
+            manual && toast('success', `验算完成：日程 ${sCnt} 条，插曲 ${iCnt} 条，暗流 ${rCnt} 条。`);
             return after;
         } catch (error) {
-            log(`动态世界验算失败：${error.message}`);
-            manual && toast('error', `世界验算失败：${error.message}`);
+            log(`平行生活验算失败：${error.message}`);
+            manual && toast('error', `平行生活验算失败：${error.message}`);
             return null;
         } finally {
             ((simulating = !1), emit('sim'));
@@ -1590,7 +1590,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
         (prog.lastCheckFloor > floors && log(`上次检测楼层 ${prog.lastCheckFloor} 大于当前楼数 ${floors}，已改为 ${floors}`),
             failOver && log(`上次检测失败时的楼层 ${prog.lastFailFloor} 大于当前楼数 ${floors}，已改为 ${floors}`),
             threads !== prog && log(`可选事件与进度钟记下的楼数大于当前楼数${floors}，已改为${floors}`),
-            rolled !== threads && log(`动态世界状态已随楼层回退到第 ${floors} 楼`));
+            rolled !== threads && log(`平行生活状态已随楼层回退到第 ${floors} 楼`));
         const next = { ...rolled, lastCheckFloor: Math.min(prog.lastCheckFloor, floors) };
         return (failOver && (next.lastFailFloor = floors), setProgress(next, 'floor'), next);
     }

@@ -797,7 +797,7 @@ export function buildWorldSimInjection(progress, { recentText = '', floor = 0, s
     if (!picked.schedules.length && !picked.slices.length && !picked.ripples.length) return '';
 
     const blocks = [
-        '<动态世界>',
+        '<平行生活>',
         '以下是独立于主线大纲的真实生活运转与旁观者动态，供正文自然穿插，切勿当成强制主线或强行扯进阴谋：',
         '- 未发生的事不要写成既成事实，也不要替主角做决定。',
         '- 标有「主角尚不知情」的暗流，正文只允许通过周围人的神态、言辞细节或侧面迹象隐约体现，不得让主角凭空得知。',
@@ -830,7 +830,7 @@ export function buildWorldSimInjection(progress, { recentText = '', floor = 0, s
         }
     }
 
-    blocks.push('</动态世界>');
+    blocks.push('</平行生活>');
     return blocks.join('\n');
 }
 
@@ -840,7 +840,7 @@ export function worldSimChangeLines(progress) {
     const sim = normalizeWorldSim(progress.worldSim);
     return sim.ripples
         .filter((r) => r.stage === '了结' && r.outcome)
-        .map((r) => `- ${r.outcome}（动态世界「${r.title}」）`);
+        .map((r) => `- ${r.outcome}（平行生活「${r.title}」）`);
 }
 
 // ---------- 4) 执行页手动操作 ----------

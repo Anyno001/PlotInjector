@@ -320,7 +320,7 @@ function buildOutlineEntries(project, progress, settings, stayOf = () => '', olV
             entries.push({
                 slotId: WORLD_SIM_SLOT,
                 kind: 'worldSim',
-                title: '动态世界',
+                title: '平行生活',
                 content: wsText,
                 ...pickParams(defaults.worldSim || DEFAULT_PARAMS.worldSim, progress.slots[WORLD_SIM_SLOT]),
             });

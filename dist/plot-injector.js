@@ -1,4 +1,4 @@
-// PlotInjector v0.4.29
+// PlotInjector v0.4.30
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -1946,7 +1946,7 @@ ${f.text}`).join(`
     let sim = worldSimState(progress), picked = selectWorldSimForInject(sim, { recentText, floor, sliceMode });
     if (!picked.schedules.length && !picked.slices.length && !picked.ripples.length) return "";
     let blocks = [
-      "<动态世界>",
+      "<平行生活>",
       "以下是独立于主线大纲的真实生活运转与旁观者动态，供正文自然穿插，切勿当成强制主线或强行扯进阴谋：",
       "- 未发生的事不要写成既成事实，也不要替主角做决定。",
       "- 标有「主角尚不知情」的暗流，正文只允许通过周围人的神态、言辞细节或侧面迹象隐约体现，不得让主角凭空得知。"
@@ -1973,11 +1973,11 @@ ${f.text}`).join(`
         blocks.push(`- ${r.title}（${r.stage}｜${know}）：${r.desc}${r.next ? `；若无干预可能走向：${r.next}` : ""}`);
       }
     }
-    return blocks.push("</动态世界>"), blocks.join(`
+    return blocks.push("</平行生活>"), blocks.join(`
 `);
   }
   function worldSimChangeLines(progress) {
-    return !progress || !isObj3(progress.worldSim) ? [] : normalizeWorldSim(progress.worldSim).ripples.filter((r) => r.stage === "了结" && r.outcome).map((r) => `- ${r.outcome}（动态世界「${r.title}」）`);
+    return !progress || !isObj3(progress.worldSim) ? [] : normalizeWorldSim(progress.worldSim).ripples.filter((r) => r.stage === "了结" && r.outcome).map((r) => `- ${r.outcome}（平行生活「${r.title}」）`);
   }
   function mutateList(progress, group, fn) {
     let sim = worldSimState(progress);
@@ -3118,7 +3118,7 @@ ${lines3.join(`
       wsText && entries.push({
         slotId: WORLD_SIM_SLOT,
         kind: "worldSim",
-        title: "动态世界",
+        title: "平行生活",
         content: wsText,
         ...pickParams(defaults.worldSim || DEFAULT_PARAMS.worldSim, progress.slots[WORLD_SIM_SLOT])
       });
@@ -13366,12 +13366,7 @@ label.pi-wb-row{cursor:pointer}
 .pi-ws-next{margin:3px 0 0;font-size:12px;color:var(--pi-txt2)}
 .pi-ws-mask{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--pi-r-in);background:var(--pi-surf);font-size:12.5px;color:var(--pi-txt2)}
 .pi-ws-foot{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--pi-line);flex-wrap:wrap}
-.pi-pace.is-sw{align-items:flex-start}
-.pi-pace.is-sw>.pi-pace-label{line-height:32px}
-.pi-pace-grid{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.pi-pace-grid .pi-pace-cell{min-width:0}
-.pi-pace-grid .pi-pace-cell>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:520px){.pi-pace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pi-ws-off h3{margin-bottom:0}
 `, ICONS = {
         noticeCompass: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
         noticeCheck: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
@@ -31654,7 +31649,7 @@ ${horrorGuide}` : "",
         if (wsPayload) {
           let aiLast = latestAiFloor(), textClock = aiLast ? extractClockFromText(aiLast.text) : null, wsApplied = applyWorldSimCheck(next, wsPayload, result2, { floor: floorCount(), textClock });
           next = wsApplied.progress;
-          for (let ev of wsApplied.events) log(`动态世界：${ev}`);
+          for (let ev of wsApplied.events) log(`平行生活：${ev}`);
           let decision = shouldRunWorldSim(worldSimState(next), {
             floor: floorCount(),
             day: worldSimState(next).clock.day,
@@ -31724,11 +31719,11 @@ ${finds.map((d) => `- ${d.text}`).join(`
     async function runWorldSim({ manual = !1, reason = "" } = {}) {
       let project = activeProject(), prog = currentProgress(), settings = data.settings();
       if (!project || !prog || isInfinite(project) || clueMode())
-        return manual && toast("info", "动态世界验算只用于大纲模式。"), null;
+        return manual && toast("info", "平行生活只用于大纲模式。"), null;
       if (!threadSwitches(project).worldSimOn)
-        return manual && toast("info", "请先在执行页开启「动态世界」。"), null;
+        return manual && toast("info", "请先在执行页打开「平行生活」开关。"), null;
       if (simulating)
-        return manual && toast("info", "动态世界正在验算中，请稍候。"), null;
+        return manual && toast("info", "平行生活正在验算中，请稍候。"), null;
       let floors = recentFloors2(settings.worldSimFloors || 10);
       if (!floors.length)
         return manual && toast("info", "暂无可验算的正文。"), null;
@@ -31737,18 +31732,18 @@ ${finds.map((d) => `- ${d.text}`).join(`
         time: textClock.time || sim.clock.time,
         place: textClock.place || sim.clock.place
       }, angles = pickSimAngles(sim.lastAngles), setting = stripAuthorBlocks(injectedSetting(project.setting)), stageSummary = buildStageSummary(project, prog), messages = buildWorldSimMessages({ setting, stageSummary, sim, floors, settings, angles, nowClock });
-      simulating = !0, log(`开始动态世界验算${reason ? `（${reason}）` : manual ? "（手动）" : ""}，读最近 ${floors.length} 楼`), emit("sim");
+      simulating = !0, log(`开始平行生活验算${reason ? `（${reason}）` : manual ? "（手动）" : ""}，读最近 ${floors.length} 楼`), emit("sim");
       try {
         let raw = await requestLlm(messages, worldSimLlmConfig(settings), { timeoutMs: 12e4 });
-        if (!ticketValid(t)) return log("动态世界验算返回时已切换聊天或项目，结果丢弃"), null;
+        if (!ticketValid(t)) return log("平行生活验算返回时已切换聊天或项目，结果丢弃"), null;
         let parsed = parseWorldSimReply(raw), next = applyWorldSimResult(currentProgress(), parsed, {
           floor: floorCount(),
           sliceMode: settings.worldSimSlice,
           angles
         }), after = worldSimState(next), sCnt = after.schedules.filter((x) => x.status === "pending").length, iCnt = after.slices.filter((x) => x.status === "ready").length, rCnt = after.ripples.filter((x) => x.stage !== "了结" && x.stage !== "淡出").length;
-        return setProgress(next), log(`动态世界验算完成：日程 ${sCnt}、插曲 ${iCnt}、暗流 ${rCnt}`), manual && toast("success", `世界验算完成：日程 ${sCnt} 条，插曲 ${iCnt} 条，暗流 ${rCnt} 条。`), after;
+        return setProgress(next), log(`平行生活验算完成：日程 ${sCnt}、插曲 ${iCnt}、暗流 ${rCnt}`), manual && toast("success", `验算完成：日程 ${sCnt} 条，插曲 ${iCnt} 条，暗流 ${rCnt} 条。`), after;
       } catch (error) {
-        return log(`动态世界验算失败：${error.message}`), manual && toast("error", `世界验算失败：${error.message}`), null;
+        return log(`平行生活验算失败：${error.message}`), manual && toast("error", `平行生活验算失败：${error.message}`), null;
       } finally {
         simulating = !1, emit("sim");
       }
@@ -31758,7 +31753,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
       if (!prog) return null;
       let floors = floorCount(), threads = clampThreads(prog, floors), rolled = rollbackWorldSim(threads, floors), failOver = Number(prog.lastFailFloor) > floors;
       if (prog.lastCheckFloor <= floors && !failOver && threads === prog && rolled === threads) return prog;
-      prog.lastCheckFloor > floors && log(`上次检测楼层 ${prog.lastCheckFloor} 大于当前楼数 ${floors}，已改为 ${floors}`), failOver && log(`上次检测失败时的楼层 ${prog.lastFailFloor} 大于当前楼数 ${floors}，已改为 ${floors}`), threads !== prog && log(`可选事件与进度钟记下的楼数大于当前楼数${floors}，已改为${floors}`), rolled !== threads && log(`动态世界状态已随楼层回退到第 ${floors} 楼`);
+      prog.lastCheckFloor > floors && log(`上次检测楼层 ${prog.lastCheckFloor} 大于当前楼数 ${floors}，已改为 ${floors}`), failOver && log(`上次检测失败时的楼层 ${prog.lastFailFloor} 大于当前楼数 ${floors}，已改为 ${floors}`), threads !== prog && log(`可选事件与进度钟记下的楼数大于当前楼数${floors}，已改为${floors}`), rolled !== threads && log(`平行生活状态已随楼层回退到第 ${floors} 楼`);
       let next = { ...rolled, lastCheckFloor: Math.min(prog.lastCheckFloor, floors) };
       return failOver && (next.lastFailFloor = floors), setProgress(next, "floor"), next;
     }
@@ -34034,7 +34029,7 @@ ${suffix.trim()}` : body;
   }
   var switchCell = (key, label, on) => `<div class="pi-pace-cell"><span>${esc(label)}</span><button type="button" class="pi-switch${on ? " is-on" : ""}" role="switch" aria-checked="${on}" data-act="thread-switch" data-key="${key}" title="${on ? "已开启" : "已关闭"}"></button></div>`;
   function switchRow(sw) {
-    return `<div class="pi-pace is-sw"><span class="pi-pace-label">启用</span><div class="pi-pace-grid">${switchCell("sideOn", "可选事件", sw.sideOn)}${switchCell("worldOn", "世界动态", sw.worldOn)}${switchCell("worldSimOn", "动态世界", sw.worldSimOn)}</div></div>`;
+    return `<div class="pi-pace"><span class="pi-pace-label">启用</span><div class="pi-pair">${switchCell("sideOn", "可选事件", sw.sideOn)}${switchCell("worldOn", "世界动态", sw.worldOn)}</div></div>`;
   }
   function nodeList2(unit, progress, carried, live2, sw, expiredOpen) {
     let off = new Set(offNodes(progress, unit)), nodes = stageNodes(unit.stage.data).filter((node) => !isThreadNode(node)), alive = (hook) => hook.status !== "expired", own = live2.hooks.filter((hook) => !hook.carried && alive(hook)), later = live2.hooks.filter((hook) => hook.carried && alive(hook)), expired = live2.hooks.filter((hook) => !alive(hook)), closed = [...sw.sideOn ? [] : ["可选事件"], ...sw.worldOn ? [] : ["世界动态"]];
@@ -34095,7 +34090,7 @@ ${suffix.trim()}` : body;
         ${entries.filter((entry) => entry.kind !== "persona").length ? entries.filter((entry) => entry.kind !== "persona").map((entry) => entryRow(entry, st10.open === entry.slotId)).join("") : '<p class="pi-hint">设定和大纲为空，无可注入内容。</p>'}
         </div>
         ${personaCard(view, project, progress, st10)}
-        ${sw.worldSimOn ? worldSimCard(view, progress, settings, st10) : ""}
+        ${worldSimCard(view, progress, settings, sw, st10)}
         ${ov ? olLineCard(ov, st10) : ""}
         <div class="pi-card"><h3>阶段<span class="pi-meta">${gap > 0 ? `${gap}楼后检测` : "下一楼检测"}</span><span class="pi-spacer"></span>
             ${units.length ? `<button type="button" class="pi-btn is-sm is-ghost" data-act="index-toggle">${st10.indexOpen ? "收起索引" : "剧情索引"}</button>` : ""}</h3>
@@ -34144,7 +34139,10 @@ ${suffix.trim()}` : body;
     ["slices", "生活插曲"],
     ["ripples", "因果暗流"]
   ], RIPPLE_BADGE = { 起线: "", 发酵: "is-warn", 挑明: "is-accent", 了结: "is-ok", 淡出: "" };
-  function worldSimCard(view, progress, settings, st10) {
+  function worldSimCard(view, progress, settings, sw, st10) {
+    let swBtn = `<button type="button" class="pi-switch${sw.worldSimOn ? " is-on" : ""}" role="switch" aria-checked="${sw.worldSimOn}" data-act="thread-switch" data-key="worldSimOn" title="${sw.worldSimOn ? "已开启" : "已关闭"}"></button>`;
+    if (!sw.worldSimOn)
+      return `<div class="pi-card pi-ws-off"><h3>平行生活<span class="pi-meta">角色日程、生活插曲与旁人因果</span><span class="pi-spacer"></span>${swBtn}</h3></div>`;
     let sim = worldSimState(progress), tab = WS_TABS.some(([k]) => k === st10.wsTab) ? st10.wsTab : "schedules", busy = view.runtime.isSimulating && view.runtime.isSimulating(), floors = view.runtime.floorCount(), gap = Math.max(0, (settings.worldSimEvery || 10) - (floors - sim.lastSimFloor)), clockText4 = [sim.clock.day, sim.clock.time, sim.clock.place].filter(Boolean).join(" · "), counts = {
       schedules: sim.schedules.filter((x) => x.status === "pending").length,
       slices: sim.slices.filter((x) => x.status === "ready").length,
@@ -34202,15 +34200,15 @@ ${suffix.trim()}` : body;
                 </div>`;
     }).join("") : '<p class="pi-hint">暂无因果暗流。随着互动推进，周围人的私下议论和连锁反应会在这里慢慢发酵。</p>', statusMeta = sim.lastSimFloor > 0 ? gap > 0 ? `${gap}楼或跨天后验算` : "下次扫描后验算" : "尚未验算", llmMode = settings.worldSimLlm || "check", llmRole = llmMode === "tavern" ? null : settings.llm && settings.llm[llmMode === "outline" ? "outline" : "check"], llmTag = llmMode === "tavern" ? "酒馆当前连接" : llmRole && llmRole.source === "custom" && llmRole.model ? `${llmMode === "outline" ? "写大纲" : "检测"}·${llmRole.model}` : `${llmMode === "outline" ? "写大纲" : "检测"}（酒馆连接）`;
     return `<div class="pi-card">
-        <h3>动态世界<span class="pi-meta">${esc(clockText4 || statusMeta)}</span><span class="pi-spacer"></span>
-            <button type="button" class="pi-btn is-sm" data-act="ws-run"${busy ? " disabled" : ""}>${busy ? '<span class="pi-spin"></span>验算中' : "立刻验算"}</button></h3>
-        <p class="pi-hint">${esc(clockText4 ? `${statusMeta} · ` : "")}模型：${esc(llmTag)}${sim.seeds.length ? ` · 已捕捉 ${sim.seeds.length} 条新苗头待验算` : ""}</p>
+        <h3>平行生活<span class="pi-meta">${esc(clockText4 || statusMeta)}</span><span class="pi-spacer"></span>
+            <button type="button" class="pi-btn is-sm" data-act="ws-run"${busy ? " disabled" : ""}>${busy ? '<span class="pi-spin"></span>验算中' : "立刻验算"}</button>
+            ${swBtn}</h3>
+        <p class="pi-hint">${esc(clockText4 ? `${statusMeta} · ` : "")}模型：${esc(llmTag)}${sim.seeds.length ? ` · 新苗头 ${sim.seeds.length} 条` : ""}</p>
         <div class="pi-seg">${WS_TABS.map(([k, label]) => `<button type="button" class="pi-seg-btn${k === tab ? " is-sel" : ""}" data-act="ws-tab" data-tab="${k}">${label} ${counts[k]}</button>`).join("")}</div>
         <div>${body}</div>
         <div class="pi-ws-foot">
-            <span class="pi-hint">锁定可防止被验算删改；仅命中当前场景或时点的条目才注入正文。</span>
             <span class="pi-spacer"></span>
-            <button type="button" class="pi-btn is-sm is-ghost" data-act="ws-add" data-group="${esc(tab)}">手动添加</button>
+            <button type="button" class="pi-btn is-sm is-ghost" data-act="ws-add" data-group="${esc(tab)}">+ 手动添加</button>
         </div>
     </div>`;
   }
@@ -34711,7 +34709,7 @@ ${suffix.trim()}` : body;
         <div class="pi-pair"><label class="pi-field"><span>同时注入的激活可选事件</span><input class="pi-inp" type="number" min="1" max="6" data-set="hookCap" value="${s.hookCap}"></label>
             <label class="pi-field"><span>正文出现大纲外的事件时</span><select class="pi-sel" data-set="newThreadMode">${options(threadModes, s.newThreadMode)}</select></label></div>
         ${paceRow(view, s)}</div>
-        <div class="pi-card"><h3>动态世界验算</h3><p class="pi-hint">只用于大纲模式；需在执行页开启项目的「动态世界」开关。平时搭常规扫描的顺风车，仅跨天或每隔指定楼数单独验算一次。</p>
+        <div class="pi-card"><h3>平行生活</h3><p class="pi-hint">只用于大纲模式；在执行页打开「平行生活」开关后生效。平时搭常规扫描的顺风车，仅跨天或每隔指定楼数单独验算一次。</p>
         <div class="pi-pair"><label class="pi-field"><span>验算间隔（楼）</span><input class="pi-inp" type="number" min="2" max="50" data-set="worldSimEvery" value="${s.worldSimEvery}"></label>
             <label class="pi-field"><span>验算读取楼数</span><input class="pi-inp" type="number" min="4" max="24" data-set="worldSimFloors" value="${s.worldSimFloors}"></label></div>
         <div class="pi-pair"><label class="pi-field"><span>生活插曲频率</span><select class="pi-sel" data-set="worldSimSlice">${options(Object.values(SLICE_PROFILES), s.worldSimSlice)}</select></label>
@@ -36462,7 +36460,7 @@ ${suffix.trim()}` : body;
   }
 
   // src/index.js
-  var VERSION = "0.4.29", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  var VERSION = "0.4.30", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")
