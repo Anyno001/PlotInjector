@@ -31,11 +31,13 @@ import {
     upsertWorldSimProfile,
     worldSimState,
 } from '../src/core/world-sim.js';
-import { buildCheckMessages, parseCheckReply } from '../src/core/check.js';
+import { buildCheckMessages, buildPersonaCheckMessages, parseCheckReply } from '../src/core/check.js';
 import { buildEntries } from '../src/core/inject.js';
-import { emptyProgress, resetStages } from '../src/core/progress.js';
+import { normalizePersonas, personaEnv, personaSimSummary } from '../src/core/personas.js';
+import { emptyProgress, patchSlot, resetStages } from '../src/core/progress.js';
 import { newProject, normalizeSettings } from '../src/core/store.js';
 import { parseOutlineText } from '../src/core/outline.js';
+import { createRuntime } from '../src/app/runtime.js';
 
 function sampleOutlineProject(worldSimOn = true) {
     const project = newProject('测试日常项目');
@@ -413,5 +415,324 @@ test('反狗血切面抽签：避开上一轮切面且不同时抽两条冲突�
         assert.notEqual(picked[0].id, picked[1].id);
         assert.ok(!picked.some((p) => p.id === 'work-duty' || p.id === 'home-visit'));
         assert.ok(picked.filter((p) => p.tone === 'ripple').length <= 1);
+    }
+});
+
+test('时钟跳过思考块、仅同类日期判跨天、日程自动落具体日期', () => {
+    const longThink = `<think>${'先盘算一下，明天3月15日周四去医院复查。'.repeat(80)}</think>\n时间：3月12日 晚上20:15\n地点：家里书房\n正文内容`;
+    const c = extractClockFromText(longThink);
+    assert.equal(c.day, '3月12日');
+    assert.equal(c.time, '晚上20:15');
+    assert.equal(c.place, '家里书房');
+
+    // 不同日期写法与相对词不误判跨天
+    assert.equal(didDayAdvance('3月12日', '周三'), false);
+    assert.equal(didDayAdvance('3月12日', '当天'), false);
+    assert.equal(didDayAdvance('3月12日', '今天'), false);
+    assert.equal(didDayAdvance('第2天', '第1天'), false);
+    assert.equal(didDayAdvance('周三', '周四'), true);
+
+    // 已知具体日期时，模型填“今天”或手动新增日程直接记为具体日期；后续核对返回“当天/周三”不冲掉具体日期
+    let prog = emptyProgress('p1');
+    prog = applyWorldSimResult(
+        prog,
+        {
+            clock: { day: '3月12日', time: '下午14:00', place: '办公室' },
+            schedules: [{ who: '林砚', day: '今天', when: '下午16:00', what: '审阅设计稿', status: 'ongoing' }],
+        },
+        { floor: 4 },
+    );
+    assert.equal(worldSimState(prog).schedules[0].day, '3月12日');
+
+    prog = addManualWorldSimItem(prog, 'schedules', { who: '陈舟', what: '傍晚送样品', status: 'pending' }, 5);
+    assert.equal(worldSimState(prog).schedules.find((s) => s.who === '陈舟').day, '3月12日');
+
+    const payload = checkWorldSimPayload(prog);
+    const { progress: checked, dayChanged } = applyWorldSimCheck(
+        prog,
+        payload,
+        { worldClock: { day: '当天', time: '傍晚18:00', place: '' }, worldDone: [], worldRipples: [], worldSeeds: [] },
+        { floor: 6, textClock: { day: '周三', time: '', place: '茶水间' } },
+    );
+    assert.equal(dayChanged, false);
+    assert.equal(worldSimState(checked).clock.day, '3月12日');
+    assert.equal(worldSimState(checked).clock.place, '茶水间');
+});
+
+test('后台验算提示读取已启用人设线的当前阶段与状态简述', () => {
+    const project = sampleOutlineProject(true);
+    project.personas = normalizePersonas({
+        lines: [
+            {
+                id: 'pl_lin',
+                group: '林砚',
+                name: '关系阶段',
+                enabled: true,
+                mode: 'manual',
+                stages: [
+                    {
+                        id: 'ps_1',
+                        name: '阶段一：防备疏离',
+                        text: '<林砚_关系>\n[关系]\n状态：对主角保持礼貌距离，公事之外不主动私聊。\n公开：“有事工作群说。”\n</林砚_关系>',
+                    },
+                ],
+            },
+            {
+                id: 'pl_off',
+                group: '路人甲',
+                name: '停用线',
+                enabled: false,
+                mode: 'manual',
+                stages: [{ id: 'ps_off', name: '不该出现', text: '状态：停用内容' }],
+            },
+        ],
+    });
+    const prog = emptyProgress(project.id);
+    const summary = personaSimSummary(project, prog, personaEnv(project, prog));
+    assert.match(summary, /林砚（关系阶段）｜当前阶段：阶段一：防备疏离/);
+    assert.match(summary, /对主角保持礼貌距离/);
+    assert.doesNotMatch(summary, /路人甲/);
+
+    const msgs = buildWorldSimMessages({
+        setting: project.setting.text,
+        personaSummary: summary,
+        stageSummary: '',
+        sim: worldSimState(prog),
+        floors: [{ index: 2, text: '两人在走廊擦肩而过。' }],
+    });
+    assert.match(msgs[1].content, /【当前人物关系与人设阶段/);
+    assert.match(msgs[1].content, /阶段一：防备疏离/);
+});
+
+test('边聊边验算防倒退：等待期间已完成的事项、更新的时钟与新产生的苗头不被旧快照结果覆盖', () => {
+    let prog = emptyProgress('p1');
+    // 第 6 楼已有初始状态与第 8 楼旧苗头
+    prog = applyWorldSimResult(
+        prog,
+        {
+            clock: { day: '3月12日', time: '下午14:00', place: '公司' },
+            profiles: [{ id: 'wp_lin', who: '林砚', busy: '开会', want: '问晚饭', reachOut: true, reachNote: '发消息问晚上吃什么' }],
+            schedules: [{ id: 'ws_lin', who: '林砚', day: '3月12日', when: '下午14:00', what: '项目评审会', status: 'ongoing' }],
+            slices: [{ id: 'wi_pack', title: '快递派送', detail: '顺丰小哥打电话取件', status: 'ready' }],
+            ripples: [{ id: 'wr_rumor', title: '茶水间传言', stage: '发酵', desc: '有人小声议论', playerKnows: false }],
+        },
+        { floor: 6 },
+    );
+    const payloadAt8 = checkWorldSimPayload(prog);
+    prog = applyWorldSimCheck(prog, payloadAt8, { worldSeeds: ['第8楼旧苗头：顺手帮前台修打印机'] }, { floor: 8 }).progress;
+    const snapIds = {
+        prof: worldSimState(prog).profiles[0].id,
+        sched: worldSimState(prog).schedules[0].id,
+        slice: worldSimState(prog).slices[0].id,
+        ripple: worldSimState(prog).ripples[0].id,
+    };
+
+    // 假设第 10 楼发起后台验算（baseFloor = 10），等待期间聊到第 12 楼并通过常规核对完成了上述事项、记下新苗头
+    const payloadAt12 = checkWorldSimPayload(prog);
+    prog = applyWorldSimCheck(
+        prog,
+        payloadAt12,
+        {
+            worldClock: { day: '3月12日', time: '晚上21:30', place: '家中卧室' },
+            worldDone: ['S1', 'C1', 'I1'],
+            worldRipples: [{ id: 'R1', stage: '了结', desc: '当面澄清了误会', playerKnows: true, outcome: '传言平息' }],
+            worldSeeds: ['第12楼新苗头：约好周六一起去邻市看展'],
+        },
+        { floor: 12 },
+    ).progress;
+
+    // 此时基于第 10 楼旧状态推演的慢结果才返回：模型仍把旧条目写成未完成，且带着第 10 楼旧时钟
+    const staleParsed = {
+        clock: { day: '3月12日', time: '下午15:30', place: '公司' },
+        profiles: [{ id: snapIds.prof, who: '林砚', busy: '刚开完会', want: '问晚饭', reachOut: true, reachNote: '发消息问晚上吃什么' }],
+        schedules: [
+            { id: snapIds.sched, who: '林砚', day: '3月12日', when: '下午14:00', what: '项目评审会', status: 'ongoing' },
+            { who: '林砚', day: '3月13日', when: '上午10:00', what: '整理会议纪要', status: 'pending' },
+        ],
+        slices: [{ id: snapIds.slice, title: '快递派送', detail: '顺丰小哥打电话取件', status: 'ready' }],
+        ripples: [{ id: snapIds.ripple, title: '茶水间传言', stage: '发酵', desc: '有人小声议论', playerKnows: false }],
+    };
+
+    const merged = applyWorldSimResult(prog, staleParsed, { floor: 12, baseFloor: 10, sliceMode: 'normal' });
+    const sim = worldSimState(merged);
+
+    // 第 12 楼的时钟、已完成状态、已触达状态与已了结暗流全部保持，绝不倒退
+    assert.equal(sim.clock.time, '晚上21:30');
+    assert.equal(sim.clock.place, '家中卧室');
+    assert.equal(sim.profiles.find((p) => p.who === '林砚').reachOut, false);
+    assert.equal(sim.schedules.find((s) => s.id === snapIds.sched).status, 'done');
+    assert.ok(sim.schedules.some((s) => s.what === '整理会议纪要' && s.status === 'pending'));
+    assert.equal(sim.slices.find((s) => s.id === snapIds.slice).status, 'done');
+    assert.equal(sim.ripples.find((r) => r.id === snapIds.ripple).stage, '了结');
+    assert.equal(sim.ripples.find((r) => r.id === snapIds.ripple).playerKnows, true);
+    // 第 8 楼旧苗头已被消耗，第 12 楼新苗头完整保留
+    assert.deepEqual(
+        sim.seeds.map((s) => s.text),
+        ['第12楼新苗头：约好周六一起去邻市看展'],
+    );
+});
+
+test('空大纲与主线演完后平行生活端到端自动记账与自动验算（含人设阶段透传）', async () => {
+    const checkMsgs = buildPersonaCheckMessages(
+        [],
+        [{ index: 4, text: '下午取完快递，阿砚发消息过来约好了晚饭。' }],
+        [],
+        {
+            clock: { day: '3月12日', time: '下午', place: '家' },
+            schedules: [],
+            reachOuts: [{ code: 'C1', item: { id: 'wp1', who: '林砚', reachNote: '约晚饭' } }],
+            slices: [{ code: 'I1', item: { id: 'wi1', title: '取快递', when: '下午', detail: '门口拿包裹' } }],
+            ripples: [],
+        },
+    );
+    assert.match(checkMsgs[0].content, /worldDone/);
+    assert.match(checkMsgs[1].content, /\[C1\] 林砚/);
+    assert.match(checkMsgs[1].content, /\[I1\] 取快递/);
+
+    let simCalls = 0;
+    let checkCalls = 0;
+    let lastSimPrompt = '';
+    const listeners = new Map();
+    const eventTypes = {
+        WORLDINFO_ENTRIES_LOADED: 'worldinfo_entries_loaded',
+        CHAT_CHANGED: 'chat_id_changed',
+        MESSAGE_RECEIVED: 'message_received',
+        MESSAGE_UPDATED: 'message_updated',
+        MESSAGE_DELETED: 'message_deleted',
+        GENERATION_STARTED: 'generation_started',
+        GENERATION_ENDED: 'generation_ended',
+        GENERATION_STOPPED: 'generation_stopped',
+    };
+    const eventSource = {
+        on(name, fn) {
+            (listeners.get(name) || listeners.set(name, []).get(name)).push(fn);
+        },
+        removeListener(name, fn) {
+            const l = listeners.get(name) || [];
+            const i = l.indexOf(fn);
+            if (i >= 0) l.splice(i, 1);
+        },
+        async emit(name, ...args) {
+            for (const fn of [...(listeners.get(name) || [])]) await fn(...args);
+        },
+    };
+    const chat = [];
+    const chatMetadata = {};
+    const prevWin = globalThis.window;
+    globalThis.window = {
+        setTimeout,
+        clearTimeout,
+        AbortController,
+        toastr: { info() {}, success() {}, warning() {}, error() {} },
+        SillyTavern: {
+            libs: { yaml: YAML },
+            getContext: () => ({
+                chat,
+                chatMetadata,
+                characterId: 0,
+                characters: [{ avatar: 'card.png', name: '测试卡' }],
+                eventSource,
+                eventTypes,
+                getCurrentChatId: () => 'chat-empty-outline',
+                getRequestHeaders: () => ({ 'Content-Type': 'application/json' }),
+                saveMetadataDebounced: () => {},
+                saveMetadata: async () => {},
+                generateRaw: async (args) => {
+                    const sys = String(args.systemPrompt || '');
+                    const usr = String(args.prompt || '');
+                    if (sys.includes('后台平行生活验算员')) {
+                        simCalls += 1;
+                        lastSimPrompt = usr;
+                        return JSON.stringify({
+                            clock: { day: simCalls === 1 ? '3月12日' : '3月13日', time: '上午10:00', place: '家中' },
+                            profiles: [{ who: '林砚', aliases: ['阿砚'], busy: '居家办公', want: '观察主角态度', reachOut: true, reachNote: '敲门递热茶' }],
+                            schedules: [{ who: '林砚', day: '今天', when: '上午10:00', what: '在书房核对账目', place: '书房', status: 'ongoing' }],
+                            slices: [{ title: '快递敲门', when: '白天', detail: '驿站送来生活用品', tags: ['家'] }],
+                            ripples: [],
+                        });
+                    }
+                    checkCalls += 1;
+                    return JSON.stringify({
+                        personas: [],
+                        worldClock: { day: '3月13日', time: '上午09:00', place: '家中' },
+                        worldDone: ['C1', 'I1'],
+                        worldRipples: [],
+                        worldSeeds: ['主角收下热茶并道谢'],
+                    });
+                },
+            }),
+        },
+    };
+
+    try {
+        let project = newProject('空大纲日常卡');
+        project = {
+            ...project,
+            setting: { ...project.setting, text: '日常同居背景。' },
+            outline: { volumes: [] },
+            threads: { sideOn: true, worldOn: true, worldSimOn: true },
+            personas: normalizePersonas({
+                lines: [
+                    {
+                        id: 'pl_1',
+                        group: '林砚',
+                        name: '感情阶段',
+                        enabled: true,
+                        mode: 'manual',
+                        stages: [{ id: 'ps_1', name: '初识试探', text: '状态：表面客气克制，留心主角生活习惯。' }],
+                    },
+                ],
+            }),
+        };
+        let settings = normalizeSettings({ checkEvery: 2, worldSimEvery: 10 });
+        const data = {
+            index: () => ({ projects: [{ id: project.id, name: project.name }] }),
+            project: (id) => (id === project.id ? project : null),
+            loadProject: async (id) => (id === project.id ? project : null),
+            updateProject: (id, fn) => {
+                if (id === project.id) project = fn(project);
+                return project;
+            },
+            activeIdFor: () => project.id,
+            setActive: () => {},
+            settings: () => settings,
+        };
+        const notice = { show() {}, hide() {} };
+        const runtime = createRuntime({ data, notice, emit() {} });
+        runtime.start();
+        await runtime.switchProject(project.id);
+
+        const pushRound = async (userText, aiText) => {
+            chat.push({ is_user: true, mes: userText });
+            chat.push({ is_user: false, mes: aiText });
+            await eventSource.emit(eventTypes.MESSAGE_RECEIVED, chat.length - 1);
+            await new Promise((r) => setTimeout(r, 35));
+        };
+
+        // 第 1 轮对话（共 2 楼）：空大纲下到达 checkEvery=2，自动触发首次平行生活验算，且提示词包含当前人设阶段
+        await pushRound('早安', '时间：3月12日 上午09:00\n地点：家中\n清晨阳光照进客厅。');
+        assert.equal(simCalls, 1, '空大纲首次自动触发平行生活验算');
+        assert.match(lastSimPrompt, /初识试探/, '验算请求携带了人设页当前阶段');
+        const sim = worldSimState(runtime.progress());
+        assert.equal(sim.schedules[0].day, '3月12日');
+        assert.equal(sim.slices[0].status, 'ready');
+        assert.equal(sim.profiles[0].reachOut, true);
+
+        // 第 2 轮对话（共 4 楼）：自动运行无大纲核对，勾掉 C1/I1 并因跨天到 3月13日 自动触发第 2 次验算
+        await pushRound('去开门拿快递，接过阿砚递来的茶', '时间：3月13日 上午09:00\n地点：家中\n第二天一早你收下了热茶和包裹。');
+        assert.equal(checkCalls, 1, '空大纲自动执行平行生活记账核对');
+        assert.equal(simCalls, 2, '跨天后自动触发新一轮平行生活验算');
+
+        // 再验证：有大纲但所有阶段均已标为 done（主线演完进番外）时，同样走轻量平行生活核对而不卡死在旧阶段
+        const stages = parseOutlineText('剧情_卷一:\n  阶段一_终章:\n    主线节点:\n      - 名称: 结局节点\n');
+        data.updateProject(project.id, (p) => ({ ...p, outline: { volumes: stages } }));
+        const unitId = runtime.units()[0].id;
+        runtime.setProgress(patchSlot(runtime.progress(), unitId, { state: 'done' }));
+        await pushRound('番外日常散步', '时间：3月13日 下午15:00\n地点：公园\n两人在树荫下散步。');
+        assert.equal(checkCalls, 2, '主线全部标为已过后继续自动执行平行生活核对');
+
+        runtime.stop();
+    } finally {
+        globalThis.window = prevWin;
     }
 });

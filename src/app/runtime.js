@@ -34,6 +34,7 @@ import {
     currentStage,
     hasPersonas,
     personaEnv,
+    personaSimSummary,
     moveText,
     resolveMoves,
     syncPersonas,
@@ -1292,24 +1293,79 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
             ],
         });
     }
+    function checkNowUnit(sw) {
+        const list = units(),
+            prog = currentProgress();
+        if (!list.length || !prog) return null;
+        if (clueMode()) return activeUnit() && maskUnits([activeUnit()], sw)[0];
+        const ov = olInfo(void 0, prog);
+        if (ov) {
+            if (!ov.cur) return null;
+            const own = list.filter((u) => ov.own.has(u.id));
+            const found = own.find((u) => ov.states[u.id] === 'active') || own.find((u) => u.id === ov.cur.at) || own[0] || null;
+            return found ? maskUnits([found], sw)[0] : null;
+        }
+        const states = unitStates(list, prog);
+        const found = list.find((u) => states[u.id] === 'active') || null;
+        return found ? maskUnits([found], sw)[0] : null;
+    }
     async function checkPersonasOnly({ manual = !1 } = {}) {
         const scope = ticket(),
+            project = activeProject(),
+            prog0 = currentProgress(),
             settings = data.settings(),
             floors = recentFloors(settings.checkFloors),
             items = floors.length ? personaCheckItems(floors) : [],
-            fItems = floors.length ? olFactItems(activeProject(), currentProgress(), olInfo()) : [];
-        if (!items.length && !fItems.length)
+            fItems = floors.length ? olFactItems(project, prog0, olInfo()) : [],
+            wsOn = Boolean(project && prog0 && !isInfinite(project) && !clueMode() && threadSwitches(project).worldSimOn);
+        if (!floors.length) {
             return (
-                floors.length && !manual && setProgress({ ...currentProgress(), lastCheckFloor: floorCount() }),
-                log('跳过检测：大纲为空'),
-                manual && hasPersonas(activeProject()) && toast('info', floors.length ? '无需检测的人设线。' : '暂无可检测的正文。'),
+                log('跳过检测：没有可检测的正文'),
+                manual && (hasPersonas(project) || wsOn) && toast('info', '暂无可检测的正文。'),
                 null
             );
+        }
+        if (!items.length && !fItems.length && !wsOn)
+            return (
+                !manual && setProgress({ ...currentProgress(), lastCheckFloor: floorCount() }),
+                log('跳过检测：大纲为空'),
+                manual && hasPersonas(project) && toast('info', '无需检测的人设线。'),
+                null
+            );
+        const wsPayload = wsOn ? checkWorldSimPayload(prog0) : null,
+            wsHasPending = Boolean(
+                wsPayload &&
+                    (wsPayload.schedules.length ||
+                        (wsPayload.reachOuts && wsPayload.reachOuts.length) ||
+                        wsPayload.slices.length ||
+                        wsPayload.ripples.length),
+            );
+        // 首次开启平行生活且尚无待核对条目、无人设与剧情线待检时：直接记下初始时钟并触发首次世界验算，省去一次空池核对调用
+        if (wsOn && !items.length && !fItems.length && !wsHasPending && worldSimState(prog0).lastSimFloor === 0) {
+            const nowFloor = floorCount(),
+                aiLast = latestAiFloor(),
+                textClock = aiLast ? extractClockFromText(aiLast.text) : null,
+                wsInit = applyWorldSimCheck(prog0, wsPayload, {}, { floor: nowFloor, textClock }),
+                next0 = { ...wsInit.progress, lastCheckFloor: nowFloor };
+            (delete next0.lastFailFloor, setProgress(next0));
+            const decision = shouldRunWorldSim(worldSimState(next0), {
+                floor: nowFloor,
+                day: worldSimState(next0).clock.day,
+                every: settings.worldSimEvery,
+                hasChat: true,
+            });
+            if ((decision.run || manual) && !simulating) {
+                view.setTimeout(() => runWorldSim({ manual, reason: decision.reason || '' }), 0);
+            }
+            return null;
+        }
         ((checking = !0),
-            log(`开始检测人设阶段：${items.length} 条线，读最近 ${floors.length} 楼${manual ? '（手动）' : ''}`),
+            log(
+                `开始轻量检测（无活跃大纲阶段）：${[items.length ? `${items.length} 条人设线` : '', fItems.length ? `${fItems.length} 项待确认` : '', wsOn ? '平行生活' : ''].filter(Boolean).join('、')}，读最近 ${floors.length} 楼${manual ? '（手动）' : ''}`,
+            ),
             emit('checking'));
         try {
-            const messages = buildPersonaCheckMessages(items, floors, fItems);
+            const messages = buildPersonaCheckMessages(items, floors, fItems, wsPayload);
             let result = null;
             for (let attempt = 0; ; attempt += 1)
                 try {
@@ -1323,13 +1379,39 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
                 }
             if (!ticketValid(scope)) return null;
             notice.hide('checkfail');
-            const next = olApplyFacts({ ...currentProgress(), lastCheckFloor: floorCount() }, result.facts, fItems, floors);
+            let next = olApplyFacts({ ...currentProgress(), lastCheckFloor: floorCount() }, result.facts, fItems, floors),
+                wsEvents = [],
+                simTrigger = null;
+            if (wsPayload) {
+                const aiLast = latestAiFloor(),
+                    textClock = aiLast ? extractClockFromText(aiLast.text) : null,
+                    wsApplied = applyWorldSimCheck(next, wsPayload, result, { floor: floorCount(), textClock });
+                next = wsApplied.progress;
+                wsEvents = wsApplied.events;
+                for (const ev of wsEvents) log(`平行生活：${ev}`);
+                const decision = shouldRunWorldSim(worldSimState(next), {
+                    floor: floorCount(),
+                    day: worldSimState(next).clock.day,
+                    every: settings.worldSimEvery,
+                    hasChat: floors.length > 0,
+                });
+                if (decision.run) simTrigger = decision.reason;
+            }
             (delete next.lastFailFloor, setProgress(next), olNotify());
-            const moves = result.personas || [];
+            simTrigger && !simulating && view.setTimeout(() => runWorldSim({ manual: !1, reason: simTrigger }), 0);
+            const moves = result.personas || [],
+                factCnt = (result.facts || []).filter((h) => fItems.some((x) => x.id === h.id)).length;
             return (
-                log(`${items.length ? '人设' : '剧情线条件'}检测完成：${moves.length}条人设建议${fItems.length ? `，确认${(result.facts || []).filter((h) => fItems.some((x) => x.id === h.id)).length}件事` : ''}`),
+                log(
+                    `${items.length ? '人设' : fItems.length ? '剧情线条件' : '平行生活'}检测完成：${moves.length}条人设建议${fItems.length ? `，确认${factCnt}件事` : ''}${wsPayload ? `，平行生活变更${wsEvents.length}项` : ''}`,
+                ),
                 items.length && offerPersonaMoves(items, moves),
-                manual && !moves.length && !(result.facts || []).length && toast('info', items.length ? '人设阶段无变化。' : '没有确认新的事。'),
+                manual &&
+                    !moves.length &&
+                    !factCnt &&
+                    !wsEvents.length &&
+                    !simTrigger &&
+                    toast('info', items.length ? '人设阶段无变化。' : wsOn ? '平行生活与阶段状态无变化。' : '没有确认新的事。'),
                 result
             );
         } catch (error) {
@@ -1360,7 +1442,7 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
             settings = data.settings();
         if (!project || !prog) return (log('跳过检测：当前卡没有启用的项目'), manual && toast('info', '当前卡未启用项目。'), null);
         const sw = threadSwitches(project),
-            unit = activeUnit() && maskUnits([activeUnit()], sw)[0];
+            unit = checkNowUnit(sw);
         if (!unit) return checkPersonasOnly({ manual });
         const floors = recentFloors(settings.checkFloors);
         if (!floors.length) return (log('跳过检测：没有可检测的正文'), manual && toast('info', '暂无可检测的正文。'), null);
@@ -1550,6 +1632,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
             return null;
         }
         const t = ticket(),
+            reqFloor = floorCount(),
             sim = worldSimState(prog),
             aiLast = latestAiFloor(),
             textClock = aiLast ? extractClockFromText(aiLast.text) : { day: '', time: '', place: '' },
@@ -1560,8 +1643,11 @@ ${finds.map((d) => `- ${d.text}`).join(`
             },
             angles = pickSimAngles(sim.lastAngles),
             setting = stripAuthorBlocks(injectedSetting(project.setting)),
+            personaSummary = hasPersonas(project)
+                ? personaSimSummary(project, prog, personaEnv(project, prog, fameNow(), personaStates()))
+                : '',
             stageSummary = buildStageSummary(project, prog),
-            messages = buildWorldSimMessages({ setting, stageSummary, sim, floors, settings, angles, nowClock });
+            messages = buildWorldSimMessages({ setting, personaSummary, stageSummary, sim, floors, settings, angles, nowClock });
         ((simulating = !0), log(`开始平行生活验算${reason ? `（${reason}）` : manual ? '（手动）' : ''}，读最近 ${floors.length} 楼`), emit('sim'));
         try {
             const raw = await requestLlm(messages, worldSimLlmConfig(settings), { timeoutMs: 12e4 });
@@ -1569,6 +1655,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
             const parsed = parseWorldSimReply(raw),
                 next = applyWorldSimResult(currentProgress(), parsed, {
                     floor: floorCount(),
+                    baseFloor: reqFloor,
                     sliceMode: settings.worldSimSlice,
                     angles,
                 }),

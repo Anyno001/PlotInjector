@@ -128,20 +128,40 @@ export function buildCheckMessages(unit, index, floors, threads = null, personas
     ];
 }
 
-// 没有大纲时只检测人设阶段：不带剧情索引，回复里只有 personas。
-export function buildPersonaCheckMessages(items, floors, facts = []) {
+// 没有活跃大纲阶段时只检测人设阶段、剧情线待确认事项与平行生活：不带剧情索引。worldSim 为空时提示与旧版逐字一致。
+export function buildPersonaCheckMessages(items, floors, facts = [], worldSim = null) {
     const fItems = Array.isArray(facts) ? facts : [];
-    const system = [
-        items.length ? '你是人设阶段核对员。根据最近的正文，判断下列人设线是否已经进入下一阶段。' : '你是剧情核对员。根据最近的正文，判断下列事情是否已经在正文中发生。',
+    const wsLines = worldSim ? worldSimCheckIndexLines(worldSim) : [];
+    const lead = items.length
+        ? '你是人设阶段核对员。根据最近的正文，判断下列人设线是否已经进入下一阶段。'
+        : fItems.length
+          ? '你是剧情核对员。根据最近的正文，判断下列事情是否已经在正文中发生。'
+          : '你是平行生活核对员。根据最近的正文，对照【平行生活·待核对】记录当前故事时间地点、已演事项与新苗头。';
+    const also = [
         ...(items.length && fItems.length ? ['同时判断【待确认的事】是否已经发生。'] : []),
+        ...((items.length || fItems.length) && worldSim ? ['同时对照【平行生活·待核对】核对后台日程、主动联系、生活插曲与因果暗流。'] : []),
+    ];
+    const keys = [
+        ...(items.length ? [PERSONA_KEY] : []),
+        ...(fItems.length ? [FACT_KEY] : []),
+        ...(worldSim ? WORLD_SIM_KEYS : []),
+    ];
+    const system = [
+        lead,
+        ...also,
         '只认正文里已经写出的事件，计划、预告、角色设想不算发生。',
-        `只输出一个 JSON 对象，不加说明：{${[...(items.length ? [PERSONA_KEY] : []), ...(fItems.length ? [FACT_KEY] : [])].join(',')}}`,
+        `只输出一个 JSON 对象，不加说明：{${keys.join(',')}}`,
         ...(items.length ? [PERSONA_RULE] : []),
         ...(fItems.length ? [FACT_RULE] : []),
+        ...(worldSim ? [WORLD_SIM_RULE] : []),
     ].join('\n');
-    const user = [
+    const blocks = [
         ...(items.length ? [`【人设阶段】\n${personaLines(items)}`] : []),
-        ...(fItems.length ? [`${items.length ? '\n' : ''}【待确认的事】\n${factLines(fItems)}`] : []),
+        ...(fItems.length ? [`【待确认的事】\n${factLines(fItems)}`] : []),
+        ...(wsLines.length ? [wsLines.join('\n')] : []),
+    ];
+    const user = [
+        blocks.join('\n\n'),
         '',
         '【最近正文】',
         ...floors.map((floor) => `【第 ${floor.index} 楼】\n${floor.text}`),
@@ -153,7 +173,7 @@ export function buildPersonaCheckMessages(items, floors, facts = []) {
 }
 
 export function parseCheckReply(text) {
-    const raw = String(text || '');
+    const raw = String(text || '').replace(/<(think|thinking|reasoning)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
     const start = raw.indexOf('{');
     const end = raw.lastIndexOf('}');
     if (start < 0 || end <= start) throw new Error('检测结果不是 JSON');
