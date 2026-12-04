@@ -58,6 +58,7 @@ const SCHEDULE_DISPLAY_RANK = { done: 0, missed: 0, ongoing: 1, pending: 2 };
 
 export const RIPPLE_STAGES = ['起线', '发酵', '挑明', '了结', '淡出'];
 export const TERMINAL_RIPPLE_STAGES = new Set(['了结', '淡出']);
+const RIPPLE_STAGE_RANK = { 起线: 0, 发酵: 1, 挑明: 2, 了结: 3, 淡出: 3 };
 
 const STAGE_ALIAS = {
     萌芽: '起线', 开始: '起线', 初始: '起线', 新生: '起线',
@@ -202,7 +203,7 @@ function normProfile(raw) {
     };
 }
 
-function normSchedule(raw, seqFallback = 0) {
+function normSchedule(raw, seqFallback = 0, clockDay = '') {
     if (!isObj(raw)) return null;
     const who = str(raw.who || raw.角色, 32);
     const what = str(raw.what || raw.事件 || raw.安排, 160);
@@ -216,7 +217,7 @@ function normSchedule(raw, seqFallback = 0) {
         id: str(raw.id, 40) || uid('ws'),
         who,
         aliases,
-        day: str(raw.day || raw.日期, 24) || '今天',
+        day: resolveScheduleDay(raw.day || raw.日期, clockDay),
         when: str(raw.when || raw.时间 || raw.时段, 40),
         what,
         place,
@@ -543,43 +544,117 @@ export function rollbackWorldSim(progress, floors) {
 
 // ---------- 故事时钟与跨天判断 ----------
 
+const THINK_BLOCK_RE = /<(think|thinking|reasoning)\b[^>]*>[\s\S]*?<\/\1>/gi;
+const UNCLOSED_THINK_RE = /<(think|thinking|reasoning)\b[^>]*>[\s\S]*$/i;
+
+function stripThinkBlocks(text) {
+    return String(text || '').replace(THINK_BLOCK_RE, '').replace(UNCLOSED_THINK_RE, '');
+}
+
 const CN_DIGIT = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 function cnSmallInt(s) {
     const t = String(s || '').trim();
     if (/^\d+$/.test(t)) return Number(t);
     if (t === '十') return 10;
-    const m = /^([一二两三四五六七八九])?十([一二三四五六七八九])?$/.exec(t);
+    let m = /^([一二两三四五六七八九])百(?:零([一二三四五六七八九])|([一二三四五六七八九])十([一二三四五六七八九])?)?$/.exec(t);
+    if (m) {
+        return CN_DIGIT[m[1]] * 100 + (m[2] ? CN_DIGIT[m[2]] : m[3] ? CN_DIGIT[m[3]] * 10 + (m[4] ? CN_DIGIT[m[4]] : 0) : 0);
+    }
+    m = /^([一二两三四五六七八九])?十([一二三四五六七八九])?$/.exec(t);
     if (m) return (m[1] ? CN_DIGIT[m[1]] : 1) * 10 + (m[2] ? CN_DIGIT[m[2]] : 0);
     if (t.length === 1 && CN_DIGIT[t] != null) return CN_DIGIT[t];
     return null;
 }
 
-export function normalizeDayKey(day) {
-    let s = str(day, 40).replace(/\s+/g, '');
-    if (!s) return '';
+function parseDayInfo(day) {
+    const s = str(day, 40).replace(/\s+/g, '');
+    if (!s) return null;
+    if (/^(?:今天|今日|当天|当日|同日|现在|目前|此刻)$/.test(s)) {
+        return { kind: 'rel', key: '今天', relative: true, offset: 0 };
+    }
+    if (/^(?:明天|明日|次日)$/.test(s)) {
+        return { kind: 'rel', key: '明天', relative: true, offset: 1 };
+    }
+    if (s === '后天') {
+        return { kind: 'rel', key: '后天', relative: true, offset: 2 };
+    }
+    if (/^(?:昨天|昨日|前一天)$/.test(s)) {
+        return { kind: 'rel', key: '昨天', relative: true, offset: -1 };
+    }
     let m = /^(?:\d{2,4}[-/年])?0?(\d{1,2})[-/月]0?(\d{1,2})日?/.exec(s);
-    if (m) return `${Number(m[1])}月${Number(m[2])}日`;
-    m = /^第([0-9一二两三四五六七八九十]+)[天日]/.exec(s);
+    if (m && Number(m[1]) >= 1 && Number(m[1]) <= 12 && Number(m[2]) >= 1 && Number(m[2]) <= 31) {
+        return { kind: 'md', key: `${Number(m[1])}月${Number(m[2])}日`, relative: false };
+    }
+    m = /^第([0-9一二两三四五六七八九十百]+)[天日]/.exec(s);
     if (m) {
         const n = cnSmallInt(m[1]);
-        if (n != null) return `第${n}天`;
+        if (n != null) return { kind: 'nth', key: `第${n}天`, num: n, relative: false };
     }
     m = /^(?:周|星期|礼拜)([一二三四五六日天])/.exec(s);
-    if (m) return `周${m[1] === '天' ? '日' : m[1]}`;
-    return s;
+    if (m) return { kind: 'week', key: `周${m[1] === '天' ? '日' : m[1]}`, relative: false };
+    return { kind: 'other', key: s, relative: false };
+}
+
+// 合并时钟日期：忽略“今天/当天”这类相对词对已有具体日期的覆盖；正文仅检出星期几时也不覆盖已有的具体月日或第几天。
+function resolveClockDay(prevDay, modelDay = '', textDay = '') {
+    const prev = str(prevDay, 32);
+    const prevInfo = parseDayInfo(prev);
+    const applyOne = (candRaw, fromText = false) => {
+        const cand = str(candRaw, 32);
+        if (!cand) return '';
+        const info = parseDayInfo(cand);
+        if (!info) return '';
+        if (info.relative) {
+            if (info.offset > 0 && prevInfo && prevInfo.kind === 'nth' && Number.isFinite(prevInfo.num)) {
+                return `第${prevInfo.num + info.offset}天`;
+            }
+            return prevInfo && !prevInfo.relative ? prev : '';
+        }
+        if (prevInfo && (prevInfo.kind === 'md' || prevInfo.kind === 'nth') && info.kind === 'week') {
+            return prev;
+        }
+        if (fromText && prevInfo && !prevInfo.relative && prevInfo.kind !== info.kind && info.kind === 'other') {
+            return prev;
+        }
+        return cand;
+    };
+    return applyOne(modelDay, false) || applyOne(textDay, true) || prev;
+}
+
+// 日程日期：已知当前具体日期时，把缺省或“今天/当天”落为具体日期，避免跨天后仍挂着“今天”。
+function resolveScheduleDay(rawDay, clockDay = '') {
+    const raw = str(rawDay, 24);
+    const cInfo = parseDayInfo(clockDay);
+    const concrete = cInfo && !cInfo.relative ? str(clockDay, 24) : '';
+    const compact = raw.replace(/\s+/g, '');
+    if (!compact || /^(?:今天|今日|当天|当日|同日)$/.test(compact)) {
+        return concrete || '今天';
+    }
+    if (/^(?:明天|明日|次日)$/.test(compact) && cInfo && cInfo.kind === 'nth' && Number.isFinite(cInfo.num)) {
+        return `第${cInfo.num + 1}天`;
+    }
+    return raw;
+}
+
+export function normalizeDayKey(day) {
+    const info = parseDayInfo(day);
+    return info ? info.key : str(day, 40).replace(/\s+/g, '');
 }
 
 export function didDayAdvance(prevDay, nextDay) {
-    const a = normalizeDayKey(prevDay);
-    const b = normalizeDayKey(nextDay);
-    return Boolean(a && b && a !== b);
+    const a = parseDayInfo(prevDay);
+    const b = parseDayInfo(nextDay);
+    if (!a || !b || a.relative || b.relative) return false;
+    if (a.kind !== b.kind) return false;
+    if (a.kind === 'nth' && Number.isFinite(a.num) && Number.isFinite(b.num)) return b.num > a.num;
+    return a.key !== b.key;
 }
 
-// 从正文中提取显式日期/时间/地点标记（兼容常见状态栏、注释时间戳、行首标记；跳过省略号模板）
+// 从正文中提取显式日期/时间/地点标记（先剥除思考过程，兼容常见状态栏、注释时间戳、行首标记；跳过省略号模板）
 export function extractClockFromText(text) {
-    const raw = String(text || '');
+    const raw = stripThinkBlocks(text).trim();
     if (!raw) return { day: '', time: '', place: '' };
-    const head = raw.slice(0, 1200) + '\n' + raw.slice(-1200);
+    const head = raw.length <= 2400 ? raw : `${raw.slice(0, 1200)}\n${raw.slice(-1200)}`;
     let day = '';
     let time = '';
     let place = '';
@@ -589,7 +664,7 @@ export function extractClockFromText(text) {
         day = `${Number(md[1])}月${Number(md[2])}日`;
     }
     if (!day) {
-        const dn = /第\s*([0-9一二两三四五六七八九十]{1,3})\s*[天日]/.exec(head);
+        const dn = /第\s*([0-9一二两三四五六七八九十百]{1,4})\s*[天日]/.exec(head);
         if (dn) day = normalizeDayKey(dn[0]);
     }
     if (!day) {
@@ -683,7 +758,7 @@ export function applyWorldSimCheck(progress, payload, result, { floor = 0, textC
     const rc = isObj(result.worldClock) ? result.worldClock : {};
     const tc = isObj(textClock) ? textClock : {};
     const nextClock = {
-        day: str(rc.day, 32) || str(tc.day, 32) || sim.clock.day,
+        day: resolveClockDay(sim.clock.day, rc.day, tc.day),
         time: str(rc.time, 32) || str(tc.time, 32) || sim.clock.time,
         place: str(rc.place, 48) || str(tc.place, 48) || sim.clock.place,
         floor: f || sim.clock.floor,
@@ -826,7 +901,16 @@ export function pickSimAngles(lastAngles = [], random = Math.random) {
     return picked;
 }
 
-export function buildWorldSimMessages({ setting = '', stageSummary = '', sim, floors = [], settings = {}, angles = [], nowClock = null } = {}) {
+export function buildWorldSimMessages({
+    setting = '',
+    personaSummary = '',
+    stageSummary = '',
+    sim,
+    floors = [],
+    settings = {},
+    angles = [],
+    nowClock = null,
+} = {}) {
     const s = normalizeWorldSim(sim);
     const prof = sliceProfile(settings.worldSimSlice);
     const clock = nowClock || s.clock;
@@ -841,10 +925,11 @@ export function buildWorldSimMessages({ setting = '', stageSummary = '', sim, fl
         '1. 角色近况与动机（profiles）：',
         '   - 为活跃的对象与重要配角各维护一条近况：最近在忙什么（busy）、最近想干嘛/心里惦记什么（want）、专属别名（aliases，如小名/林哥，严禁填地点词或“同事/朋友”等泛称）。',
         '   - 只有当某角色基于近期正文、约定或暗流**确有明确动机**主动联系主角或找上门（如还东西、赴约、有事求助、暗流到挑明想当面说清）时，才把 reachOut 设为 true 并写一句轻量来意（reachNote）；平时绝大多数角色 reachOut 应为 false，且同轮最多 1 位角色 reachOut 为 true。',
+        '   - 若提供了【当前人物关系与人设阶段】，角色的想法（want）、日程（schedules）与是否主动联系（reachOut）必须符合其当前阶段的亲疏态度与边界（例如处于防备、冷淡或刻意保持距离的阶段时，不要安排过于熟稔或主动热情邀约的来讯）。',
         '2. 角色在后台自主活动（schedules）：',
         '   - 配角不会因为正文没写到就静止不动。对照【当前故事时间与地点】，把时间已过的旧日程更新为 done（已过），把此刻正在做的标为 ongoing（进行中，写清人在哪、在干嘛、方不方便联系），并安排接下来的 pending（计划中）。',
         `   - 按角色独立维护轨迹：每个活跃角色最多保留最新 ${MAX_SCHEDULES_PER_CHAR} 条（推荐覆盖「刚做完的 done → 此刻 ongoing → 接下来 pending」）。`,
-        '   - place 尽量写简短具体的地点关键词（2–8字，如“旧书店”“万象城”“茶水间”“图书馆”），方便主角恰好前往同一具体地点时触发轻度偶遇。',
+        '   - 已知具体日期时，day 直接填具体日期（如“3月12日”或“第2天”），仅未知具体日期时填“今天/明天”；place 尽量写简短具体的地点关键词（2–8字，如“旧书店”“万象城”“茶水间”“图书馆”），方便主角恰好前往同一具体地点时触发轻度偶遇。',
         '3. 生活插曲只写主角身边（slices）：',
         '   - slices 只安排直接发生在主角身边的小插曲（物业上门、快递、天气、邻里琐事等），办完即走；配角在别处发生的事放进该角色的 schedules。',
         '4. 去主角中心化的因果暗流（ripples）：',
@@ -856,12 +941,12 @@ export function buildWorldSimMessages({ setting = '', stageSummary = '', sim, fl
         '',
         '【只输出一个 JSON 对象，不加任何解释或多余文字】',
         '{',
-        '  "clock": {"day":"当前日期或第几天","time":"当前时刻或时段","place":"主角当前地点"},',
+        '  "clock": {"day":"当前具体日期或第几天","time":"当前时刻或时段","place":"主角当前地点"},',
         '  "profiles": [',
         '    {"id":"已有id或留空新建","who":"角色名","aliases":["专属别名或小名"],"busy":"最近在忙什么（一句话）","want":"最近想干嘛/心里惦记什么（一句话）","reachOut":false,"reachNote":"仅reachOut为true时写怎么联系/来意（如发消息或顺路来找），否则留空"}',
         '  ],',
         '  "schedules": [',
-        '    {"id":"已有id或留空新建","who":"角色名","aliases":["专属别名（可选）"],"day":"今天/明天/具体日期","when":"时段或钟点","what":"具体在做什么（一句话）","place":"简短具体地点名（可选）","status":"done或ongoing或pending或missed"}',
+        '    {"id":"已有id或留空新建","who":"角色名","aliases":["专属别名（可选）"],"day":"具体日期（如3月12日/第2天；未知时填今天/明天）","when":"时段或钟点","what":"具体在做什么（一句话）","place":"简短具体地点名（可选）","status":"done或ongoing或pending或missed"}',
         '  ],',
         '  "slices": [',
         '    {"id":"已有id或留空新建","title":"简短标题","when":"触发时机（如白天/在家时）","detail":"发生在主角身边的事（1-2句生活化描写，办完即走）","tags":["主角所在地点或场景词"],"status":"ready或done"}',
@@ -875,6 +960,7 @@ export function buildWorldSimMessages({ setting = '', stageSummary = '', sim, fl
 
     const parts = [];
     if (setting) parts.push(`【世界与人物设定（节选）】\n${setting.slice(0, 3200)}`);
+    if (personaSummary) parts.push(`【当前人物关系与人设阶段（安排想法、日程与主动联系时须贴合当前阶段态度）】\n${personaSummary}`);
     if (stageSummary) parts.push(`【当前大纲背景（只作边界参考，勿抢跑主线）】\n${stageSummary}`);
     if (clock && (clock.day || clock.time || clock.place)) {
         parts.push(`【当前故事时间与地点】${[clock.day, clock.time, clock.place].filter(Boolean).join(' · ')}`);
@@ -961,7 +1047,7 @@ export function parseWorldSimReply(text) {
     };
 }
 
-function mergeProfiles(prevList, incomingList, { floor }) {
+function mergeProfiles(prevList, incomingList, { floor, baseFloor = floor }) {
     const prevById = new Map(prevList.map((item) => [item.id, item]));
     const prevByWho = new Map(prevList.map((item) => [item.who, item]));
     const seenWho = new Set();
@@ -972,6 +1058,7 @@ function mergeProfiles(prevList, incomingList, { floor }) {
         if (!isObj(raw)) continue;
         const who = str(raw.who || raw.角色 || raw.name, 32);
         const prev = (raw.id ? prevById.get(str(raw.id, 40)) : null) || (who ? prevByWho.get(who) : null);
+        const newerPrev = Boolean(prev && prev.floor > baseFloor);
         const item = normProfile({
             ...(prev || {}),
             ...raw,
@@ -984,9 +1071,23 @@ function mergeProfiles(prevList, incomingList, { floor }) {
                       : [],
             pin: prev ? prev.pin : false,
             forceInject: prev ? prev.forceInject : false,
-            floor: floor || (prev ? prev.floor : 0),
+            floor: newerPrev ? prev.floor : floor || (prev ? prev.floor : 0),
         });
         if (!item || seenWho.has(item.who)) continue;
+        // 防倒退：验算等待期间若该角色的主动联系已在更新楼层触达或被手动改过，禁止被旧快照结果盖回
+        if (newerPrev) {
+            if (!prev.reachOut && item.reachOut) {
+                item.reachOut = false;
+                item.reachNote = '';
+                item.forceInject = false;
+            }
+            if (prev.pin) {
+                item.busy = prev.busy;
+                item.want = prev.want;
+                item.reachOut = prev.reachOut;
+                item.reachNote = prev.reachNote;
+            }
+        }
         // 同一轮模型新标出的 reachOut 最多保留 1 位（已锁定的除外），防止多名配角同时找上门
         if (item.reachOut && !(prev && prev.pin)) {
             if (reachCount >= 1) {
@@ -1010,7 +1111,7 @@ function mergeProfiles(prevList, incomingList, { floor }) {
     return dedupeProfiles(kept);
 }
 
-function mergeSchedulesPerChar(prevList, incomingList, { floor }) {
+function mergeSchedulesPerChar(prevList, incomingList, { floor, baseFloor = floor, clockDay = '' }) {
     const prevById = new Map(prevList.map((item) => [item.id, item]));
     const seenIds = new Set();
     const touchedChars = new Set();
@@ -1020,6 +1121,7 @@ function mergeSchedulesPerChar(prevList, incomingList, { floor }) {
     for (const raw of incomingList) {
         if (!isObj(raw)) continue;
         const prev = raw.id ? prevById.get(str(raw.id, 40)) : null;
+        const newerPrev = Boolean(prev && prev.floor > baseFloor);
         const item = normSchedule(
             {
                 ...(prev || {}),
@@ -1033,12 +1135,19 @@ function mergeSchedulesPerChar(prevList, incomingList, { floor }) {
                           : [],
                 pin: prev ? prev.pin : false,
                 forceInject: prev ? prev.forceInject : false,
-                floor: floor || (prev ? prev.floor : 0),
+                floor: newerPrev ? prev.floor : floor || (prev ? prev.floor : 0),
                 seq: seq++,
             },
             seq,
+            clockDay,
         );
         if (!item) continue;
+        // 防倒退：等待期间已被标记为已过/已取消的日程，不被慢返回的旧结果倒退回未完成
+        if (newerPrev && (prev.status === 'done' || prev.status === 'missed') && item.status !== 'done' && item.status !== 'missed') {
+            item.status = prev.status;
+            item.forceInject = false;
+            item.floor = prev.floor;
+        }
         if (seenIds.has(item.id)) continue;
         seenIds.add(item.id);
         touchedChars.add(item.who);
@@ -1047,7 +1156,14 @@ function mergeSchedulesPerChar(prevList, incomingList, { floor }) {
 
     for (const prev of prevList) {
         if (seenIds.has(prev.id)) continue;
-        if (prev.pin || prev.forceInject || !touchedChars.has(prev.who) || prev.status === 'done' || prev.status === 'missed') {
+        if (
+            prev.pin ||
+            prev.forceInject ||
+            prev.floor > baseFloor ||
+            !touchedChars.has(prev.who) ||
+            prev.status === 'done' ||
+            prev.status === 'missed'
+        ) {
             seenIds.add(prev.id);
             kept.push(prev);
         }
@@ -1056,24 +1172,46 @@ function mergeSchedulesPerChar(prevList, incomingList, { floor }) {
     return trimSchedulesPerChar(kept, MAX_SCHEDULES_PER_CHAR);
 }
 
-function mergeByPinAndCap(prevList, incomingList, normFn, { isDone, maxActive, maxDone, floor, rejectNewDone = false }) {
+function mergeByPinAndCap(prevList, incomingList, normFn, { isDone, maxActive, maxDone, floor, baseFloor = floor, rejectNewDone = false }) {
     const prevById = new Map(prevList.map((item) => [item.id, item]));
     const kept = [];
     const seenIds = new Set();
 
     for (const raw of incomingList) {
         const prev = isObj(raw) && raw.id ? prevById.get(str(raw.id, 40)) : null;
+        const newerPrev = Boolean(prev && prev.floor > baseFloor);
         const item = normFn({
             ...(prev || {}),
             ...(isObj(raw) ? raw : {}),
             id: prev ? prev.id : uid(normFn === normSlice ? 'wi' : 'wr'),
             pin: prev ? prev.pin : false,
             forceInject: prev ? prev.forceInject : false,
-            floor: floor || (prev ? prev.floor : 0),
+            floor: newerPrev ? prev.floor : floor || (prev ? prev.floor : 0),
         });
         if (!item) continue;
         if (!prev && rejectNewDone && isDone(item)) continue;
         if (prev && prev.pin && item.stage === '淡出') item.stage = prev.stage;
+        // 防倒退：等待期间已完成/已了结或阶段更靠后的条目，不被基于旧快照的结果盖回旧阶段
+        if (newerPrev) {
+            if (isDone(prev) && !isDone(item)) {
+                if (normFn === normSlice) {
+                    item.status = 'done';
+                } else {
+                    item.stage = prev.stage;
+                    item.desc = prev.desc;
+                    item.outcome = prev.outcome;
+                    item.next = '';
+                    item.playerKnows = prev.playerKnows;
+                }
+                item.forceInject = false;
+            } else if (normFn === normRipple) {
+                if ((RIPPLE_STAGE_RANK[prev.stage] ?? 0) > (RIPPLE_STAGE_RANK[item.stage] ?? 0)) {
+                    item.stage = prev.stage;
+                    item.desc = prev.desc;
+                }
+                if (prev.playerKnows && !item.playerKnows) item.playerKnows = true;
+            }
+        }
         if (isDone(item)) item.forceInject = false;
         if (seenIds.has(item.id)) continue;
         seenIds.add(item.id);
@@ -1082,7 +1220,7 @@ function mergeByPinAndCap(prevList, incomingList, normFn, { isDone, maxActive, m
 
     for (const prev of prevList) {
         if (seenIds.has(prev.id)) continue;
-        if (prev.pin || prev.forceInject || isDone(prev)) {
+        if (prev.pin || prev.forceInject || prev.floor > baseFloor || isDone(prev)) {
             seenIds.add(prev.id);
             kept.push(prev);
         }
@@ -1097,26 +1235,46 @@ function mergeByPinAndCap(prevList, incomingList, normFn, { isDone, maxActive, m
     return [...trimmedActive, ...trimmedDone];
 }
 
-export function applyWorldSimResult(progress, parsed, { floor = 0, sliceMode = 'normal', angles = [] } = {}) {
+export function applyWorldSimResult(progress, parsed, { floor = 0, baseFloor, sliceMode = 'normal', angles = [] } = {}) {
     const sim = worldSimState(progress);
     const f = Math.max(0, int(floor));
+    const reqFloor = baseFloor !== undefined && Number.isFinite(Number(baseFloor)) ? Math.max(0, int(baseFloor)) : f;
     const prof = sliceProfile(sliceMode);
 
-    const nextClock = {
-        day: str(parsed.clock && parsed.clock.day, 32) || sim.clock.day,
-        time: str(parsed.clock && parsed.clock.time, 32) || sim.clock.time,
-        place: str(parsed.clock && parsed.clock.place, 48) || sim.clock.place,
-        floor: f || sim.clock.floor,
-    };
+    const parsedDay = str(parsed.clock && parsed.clock.day, 32);
+    const parsedTime = str(parsed.clock && parsed.clock.time, 32);
+    const parsedPlace = str(parsed.clock && parsed.clock.place, 48);
+    const clockNewer = sim.clock.floor > reqFloor;
+    const nextClock = clockNewer
+        ? {
+              day: sim.clock.day || resolveClockDay('', parsedDay),
+              time: sim.clock.time || parsedTime,
+              place: sim.clock.place || parsedPlace,
+              floor: Math.max(f, sim.clock.floor),
+          }
+        : {
+              day: resolveClockDay(sim.clock.day, parsedDay),
+              time: parsedTime || sim.clock.time,
+              place: parsedPlace || sim.clock.place,
+              floor: f || sim.clock.floor,
+          };
 
-    const profiles = mergeProfiles(sim.profiles, Array.isArray(parsed.profiles) ? parsed.profiles : [], { floor: f });
-    const schedules = mergeSchedulesPerChar(sim.schedules, Array.isArray(parsed.schedules) ? parsed.schedules : [], { floor: f });
+    const profiles = mergeProfiles(sim.profiles, Array.isArray(parsed.profiles) ? parsed.profiles : [], {
+        floor: f,
+        baseFloor: reqFloor,
+    });
+    const schedules = mergeSchedulesPerChar(sim.schedules, Array.isArray(parsed.schedules) ? parsed.schedules : [], {
+        floor: f,
+        baseFloor: reqFloor,
+        clockDay: nextClock.day,
+    });
 
     const slices = mergeByPinAndCap(sim.slices, Array.isArray(parsed.slices) ? parsed.slices : [], normSlice, {
         isDone: (x) => x.status === 'done',
         maxActive: Math.min(MAX_READY_SLICES, prof.maxGen),
         maxDone: MAX_DONE_SLICES,
         floor: f,
+        baseFloor: reqFloor,
     });
 
     const ripples = mergeByPinAndCap(sim.ripples, Array.isArray(parsed.ripples) ? parsed.ripples : [], normRipple, {
@@ -1124,13 +1282,19 @@ export function applyWorldSimResult(progress, parsed, { floor = 0, sliceMode = '
         maxActive: MAX_ACTIVE_RIPPLES,
         maxDone: MAX_DONE_RIPPLES,
         floor: f,
+        baseFloor: reqFloor,
         rejectNewDone: true,
     });
 
+    const simMarkFloor = (reqFloor > 0 ? reqFloor : f) || sim.lastSimFloor;
+    const simMarkDay = resolveClockDay(sim.lastSimDay, parsedDay) || nextClock.day || sim.lastSimDay;
+    // 只消耗发起验算时已经存在的苗头，保留等待期间新楼层产生的苗头
+    const keptSeeds = sim.seeds.filter((s) => s.floor > reqFloor).slice(-MAX_SEEDS);
+
     const nextState = {
         clock: nextClock,
-        lastSimFloor: f || sim.lastSimFloor,
-        lastSimDay: nextClock.day || sim.lastSimDay,
+        lastSimFloor: Math.max(sim.lastSimFloor, simMarkFloor),
+        lastSimDay: simMarkDay,
         lastSliceFloor: sim.lastSliceFloor,
         lastReachFloor: sim.lastReachFloor,
         lastAngles: angles.map((a) => (typeof a === 'string' ? a : a.id)).filter(Boolean).slice(0, 4),
@@ -1138,7 +1302,7 @@ export function applyWorldSimResult(progress, parsed, { floor = 0, sliceMode = '
         schedules,
         slices,
         ripples,
-        seeds: [],
+        seeds: keptSeeds,
     };
     return withWorldSim(progress, nextState, { floor: f, recordHistory: true });
 }
@@ -1415,13 +1579,20 @@ export function toggleWorldSimForceInject(progress, group, id) {
     return mutateList(progress, group, (list) => list.map((x) => (x.id === id ? { ...x, forceInject: !x.forceInject } : x)));
 }
 
-export function setWorldSimScheduleStatus(progress, id, status) {
+export function setWorldSimScheduleStatus(progress, id, status, floor = 0) {
     const nextStatus = normalizeScheduleStatus(status);
+    const f = Math.max(0, int(floor));
     return mutateList(progress, 'schedules', (list) => {
         const seq = nextScheduleSeq(list);
         return list.map((x) =>
             x.id === id
-                ? { ...x, status: nextStatus, forceInject: nextStatus === 'done' || nextStatus === 'missed' ? false : x.forceInject, seq }
+                ? {
+                      ...x,
+                      status: nextStatus,
+                      forceInject: nextStatus === 'done' || nextStatus === 'missed' ? false : x.forceInject,
+                      floor: f || x.floor,
+                      seq,
+                  }
                 : x,
         );
     });
@@ -1471,21 +1642,38 @@ export function upsertWorldSimProfile(progress, raw, floor = 0) {
     return withWorldSim(progress, { ...sim, profiles: dedupeProfiles([nextItem, ...rest]) });
 }
 
-export function setWorldSimDone(progress, group, id, done) {
-    return mutateList(progress, group, (list) =>
+export function setWorldSimDone(progress, group, id, done, floor = 0) {
+    const f = Math.max(0, int(floor));
+    const sim = worldSimState(progress);
+    const next = mutateList(progress, group, (list) =>
         list.map((x) => {
             if (x.id !== id) return x;
-            if (group === 'schedules') return { ...x, status: done ? 'done' : 'pending', forceInject: done ? false : x.forceInject };
-            if (group === 'slices') return { ...x, status: done ? 'done' : 'ready', forceInject: done ? false : x.forceInject };
+            const nextFloor = f || x.floor;
+            if (group === 'schedules') return { ...x, status: done ? 'done' : 'pending', forceInject: done ? false : x.forceInject, floor: nextFloor };
+            if (group === 'slices') return { ...x, status: done ? 'done' : 'ready', forceInject: done ? false : x.forceInject, floor: nextFloor };
             if (group === 'ripples')
-                return { ...x, stage: done ? '了结' : '发酵', outcome: done ? x.outcome || x.desc : x.outcome, forceInject: done ? false : x.forceInject };
+                return {
+                    ...x,
+                    stage: done ? '了结' : '发酵',
+                    outcome: done ? x.outcome || x.desc : x.outcome,
+                    forceInject: done ? false : x.forceInject,
+                    floor: nextFloor,
+                };
             return x;
         }),
     );
+    if (group === 'slices' && done && f > 0) {
+        const after = worldSimState(next);
+        return withWorldSim(next, { ...after, lastSliceFloor: Math.max(sim.lastSliceFloor, f) });
+    }
+    return next;
 }
 
-export function setWorldSimKnows(progress, id, knows) {
-    return mutateList(progress, 'ripples', (list) => list.map((x) => (x.id === id ? { ...x, playerKnows: Boolean(knows) } : x)));
+export function setWorldSimKnows(progress, id, knows, floor = 0) {
+    const f = Math.max(0, int(floor));
+    return mutateList(progress, 'ripples', (list) =>
+        list.map((x) => (x.id === id ? { ...x, playerKnows: Boolean(knows), floor: f || x.floor } : x)),
+    );
 }
 
 export function removeWorldSimItem(progress, group, id) {
@@ -1496,7 +1684,7 @@ export function addManualWorldSimItem(progress, group, raw, floor = 0) {
     const sim = worldSimState(progress);
     if (group === 'profiles') return upsertWorldSimProfile(progress, raw, floor);
     const seq = group === 'schedules' ? nextScheduleSeq(sim.schedules) : 0;
-    const norm = group === 'schedules' ? (v) => normSchedule(v, seq) : group === 'slices' ? normSlice : normRipple;
+    const norm = group === 'schedules' ? (v) => normSchedule(v, seq, sim.clock.day) : group === 'slices' ? normSlice : normRipple;
     const item = norm({ ...raw, pin: raw && raw.pin !== undefined ? Boolean(raw.pin) : true, floor, seq });
     if (!item) return progress;
     return mutateList(progress, group, (list) => [...list, item]);

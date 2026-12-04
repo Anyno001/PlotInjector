@@ -304,6 +304,39 @@ export function lineTriggered(line, recentText, globals = {}) {
 
 export const personaSlotId = line => `${PERSONA_SLOT_PREFIX}${line.id}`;
 
+// 提取阶段正文里的状态简述：优先取「状态：……」行，否则去掉标签与标题行后取前 120 字。
+function stageBrief(stageText) {
+    const raw = text(stageText).trim();
+    if (!raw) return '';
+    const stateMatch = /^[ \t]*状态[：:][ \t]*(.+)$/m.exec(raw);
+    if (stateMatch && stateMatch[1].trim()) return stateMatch[1].trim().slice(0, 140);
+    const cleaned = raw
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/<\/?[^>\n]{1,60}>/g, '')
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line && !/^\[[^\]]+\]$/.test(line) && !/^[^\s·]{1,24}[·・]第[一二三四五六七八九十\d]+阶段/.test(line))
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return cleaned.slice(0, 120);
+}
+
+// 供平行生活后台验算参考的当前人设阶段摘要：仅含启用的人设线，每条一行（角色/线名、当前阶段名与状态简述）。
+export function personaSimSummary(project, progress, env = {}) {
+    if (!hasPersonas(project)) return '';
+    const lines = [];
+    for (const line of project.personas.lines) {
+        if (!line.enabled) continue;
+        const { stage } = currentStage(line, progress, env);
+        if (!stage) continue;
+        const label = line.group ? (line.name && line.name !== line.group ? `${line.group}（${line.name}）` : line.group) : line.name;
+        const brief = stageBrief(stage.text);
+        lines.push(`- ${label}｜当前阶段：${stage.name}${brief ? ` — ${brief}` : ''}`);
+    }
+    return lines.join('\n');
+}
+
 // 虚拟条目：与设定、大纲条目同一路径注入。opts.recentText 为 undefined 时不做关键词过滤（执行页、预览用）。
 export function buildPersonaEntries(project, progress, { recentText, globals, fame = [], stageStates = null } = {}) {
     if (!hasPersonas(project)) return [];

@@ -633,14 +633,15 @@ export const actions = {
         const title = group === 'schedules' ? `${item.who}·${item.what.slice(0, 14)}` : item.title;
         const pick = await menuDialog({ title, items });
         if (!pick) return;
+        const floor = view.runtime.floorCount();
         let next = progress;
         if (pick === 'pin') next = toggleWorldSimPin(progress, group, id);
         else if (pick === 'force') next = toggleWorldSimForceInject(progress, group, id);
-        else if (pick === 'st-ongoing') next = setWorldSimScheduleStatus(progress, id, 'ongoing');
-        else if (pick === 'st-pending') next = setWorldSimScheduleStatus(progress, id, 'pending');
-        else if (pick === 'st-done') next = setWorldSimScheduleStatus(progress, id, 'done');
-        else if (pick === 'done' || pick === 'undo') next = setWorldSimDone(progress, group, id, pick === 'done');
-        else if (pick === 'know' || pick === 'unknow') next = setWorldSimKnows(progress, id, pick === 'know');
+        else if (pick === 'st-ongoing') next = setWorldSimScheduleStatus(progress, id, 'ongoing', floor);
+        else if (pick === 'st-pending') next = setWorldSimScheduleStatus(progress, id, 'pending', floor);
+        else if (pick === 'st-done') next = setWorldSimScheduleStatus(progress, id, 'done', floor);
+        else if (pick === 'done' || pick === 'undo') next = setWorldSimDone(progress, group, id, pick === 'done', floor);
+        else if (pick === 'know' || pick === 'unknow') next = setWorldSimKnows(progress, id, pick === 'know', floor);
         else if (pick === 'del') next = removeWorldSimItem(progress, group, id);
         view.runtime.setProgress(next);
     },
