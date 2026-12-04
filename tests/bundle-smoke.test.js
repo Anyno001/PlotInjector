@@ -296,6 +296,78 @@ async function withPersonas(host, { lines = personaLines, withOutline = true } =
 
 const clickText = (doc, selector, label) => [...doc.querySelectorAll(selector)].find(btn => btn.textContent.trim() === label).click();
 
+test('讨论页使用独立接口时实时流式渲染聊天气泡，且不打断输入框草稿', async () => {
+    const host = await boot();
+    const doc = host.win.document;
+    const project = await host.instance.data.createProject('流式讨论项目');
+    await host.instance.runtime.switchProject(project.id);
+    host.instance.data.updateSettings({
+        llm: {
+            ...host.instance.data.settings().llm,
+            discuss: { source: 'custom', endpoint: 'https://api.example.com/v1', apiKey: 'sk-test', model: 'gpt-test', temperature: '', stream: '' },
+        },
+    });
+
+    let pushChunk = null;
+    let closeStream = null;
+    let capturedBody = null;
+    const encoder = new TextEncoder();
+    const origFetch = host.win.fetch;
+    host.win.fetch = async (url, init = {}) => {
+        if (String(url).startsWith('/api/backends/chat-completions/generate')) {
+            capturedBody = JSON.parse(init.body);
+            const stream = new ReadableStream({
+                start(controller) {
+                    pushChunk = (str) => controller.enqueue(encoder.encode(str));
+                    closeStream = () => controller.close();
+                },
+            });
+            return { ok: true, status: 200, body: stream };
+        }
+        return origFetch(url, init);
+    };
+
+    host.click();
+    doc.querySelector('[data-act="tab"][data-tab="discuss"]').click();
+    await tick(15);
+
+    const compose = doc.querySelector('[data-compose]');
+    compose.value = '帮我构思开篇悬念';
+    doc.querySelector('[data-act="send"]').click();
+    await tick(20);
+
+    assert.equal(capturedBody.stream, true, '讨论页向独立接口发送了 stream: true');
+
+    // 用户在等待期间继续在输入框里打下一条草稿
+    const liveCompose = doc.querySelector('[data-compose]');
+    liveCompose.value = '下一句草稿不该被冲掉';
+
+    // 第 1 块：模型先返回思考片段 -> 气泡实时显示思考字数
+    pushChunk('data: {"choices":[{"delta":{"reasoning_content":"先设计雨夜线索"}}]}\n\n');
+    await tick(45);
+    const streamBox = doc.querySelector('[data-dc-stream]');
+    assert.ok(streamBox, '存在流式聊天气泡');
+    assert.match(streamBox.textContent, /思考中/);
+
+    // 第 2 块：模型开始流式吐正文 -> 请求尚未结束，气泡内已实时渲染 Markdown 正文，且输入框草稿完好无损
+    pushChunk('data: {"choices":[{"delta":{"content":"**雨夜旧宅**：门环上挂着半块玉佩。"}}]}\n\n');
+    await tick(45);
+    assert.match(doc.querySelector('[data-dc-stream]').innerHTML, /<strong>雨夜旧宅<\/strong>/);
+    assert.equal(doc.querySelector('[data-compose]').value, '下一句草稿不该被冲掉');
+
+    // 第 3 块：补完结尾并关闭流 -> 正式保存进讨论记录
+    pushChunk('data: {"choices":[{"delta":{"content":"推门后烛火未灭。"}}]}\n\ndata: [DONE]\n\n');
+    closeStream();
+    await tick(40);
+    await host.instance.data.flush();
+
+    const savedChat = JSON.parse(host.files.get(`pi-c-${project.id}.json`));
+    assert.equal(savedChat.messages.length, 2);
+    assert.equal(savedChat.messages[1].content, '**雨夜旧宅**：门环上挂着半块玉佩。推门后烛火未灭。');
+    assert.equal(host.win.__errors.length, 0, host.win.__errors.join('\n'));
+    await host.instance.destroy();
+});
+
 
 
 

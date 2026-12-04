@@ -7,7 +7,8 @@ import { outlineWord, settingWord, viewIsTrpg } from '../trpg/trpg-route.js';
 import { makeId, isPlainObject, volumeName } from '../core/outline.js';
 
 import { chatRequest, discussSystemPrompt, foldCandidates, foldMessages, hasYamlBlock, needsFold } from '../core/prompts.js';
-import { downloadBlob, toast } from '../host/st.js';
+import { splitStreamThinking } from '../host/llm.js';
+import { downloadBlob, hostDocument, hostWindow, toast } from '../host/st.js';
 
 import { choiceDialog, confirmDialog, esc, openDialog, promptDialog, menuDialog } from './dom.js';
 import { ICONS } from './styles.js';
@@ -71,13 +72,45 @@ export function render(view) {
             : `<div class="pi-empty">输入想写的剧情或设定，一句话即可。<br>AI协助梳理世界观、人物和剧情走向；完成后可在AI回复下方点「${clueWord ? '写新剧情线' : '写新卷'}」。</div>`;
     return `${chips}<div class="pi-chat">
         ${folded ? `<button type="button" class="pi-msg-fold" data-act="summary">更早的${folded}条已折叠为摘要，查看</button>` : ''}
-        ${empty}${messages}${busy ? '<div class="pi-msg is-ai"><span class="pi-spin"></span></div>' : ''}</div>
+        ${empty}${messages}${busy ? `<div class="pi-msg is-ai" data-dc-stream="${esc(view.projectId)}">${streamInnerHtml(liveStreams.get(view.projectId))}</div>` : ''}</div>
         <div class="pi-compose">${chat.messages.length ? `<button type="button" class="pi-compose-side" data-act="clear-talk" title="清空讨论">${ICONS.trash}</button>` : ''}<textarea class="pi-ta" data-compose placeholder="Ctrl+Enter发送">${esc(st(view).draft || '')}</textarea>
         ${busy ? `<button type="button" class="pi-send" data-act="stop" title="停止回复">${ICONS.close}</button>` : `<button type="button" class="pi-send" data-act="send" title="发送（Ctrl+Enter）">${ICONS.send}</button>`}</div>`;
 }
 
-// 每个项目一个进行中的请求，停止键中止它。
+// 每个项目一个进行中的请求与流式缓冲，停止键中止它。
 const controllers = new Map();
+const liveStreams = new Map();
+
+function streamInnerHtml(state) {
+    if (!state) return '<span class="pi-spin"></span>';
+    if (state.phase === 'fold') return '<span class="pi-spin"></span> <span class="pi-meta">正在整理早期讨论摘要…</span>';
+    const { visible, thinking, thinkChars } = splitStreamThinking(state.raw, state.reasoning);
+    if (visible) return `<div class="pi-md">${renderMarkdown(visible)}</div>`;
+    if (thinking || thinkChars > 0) return `<span class="pi-spin"></span> <span class="pi-meta">思考中（${thinkChars}字）…</span>`;
+    return '<span class="pi-spin"></span>';
+}
+
+function paintStream(projectId) {
+    const doc = hostDocument();
+    if (!doc) return;
+    for (const box of doc.querySelectorAll('[data-dc-stream]')) {
+        if (box.dataset.dcStream !== projectId) continue;
+        const chatBox = box.closest('.pi-chat');
+        const stick = chatBox ? chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 48 : false;
+        box.innerHTML = streamInnerHtml(liveStreams.get(projectId));
+        if (chatBox && stick) chatBox.scrollTop = chatBox.scrollHeight;
+    }
+}
+
+function schedulePaintStream(projectId) {
+    const state = liveStreams.get(projectId);
+    if (!state || state.timer) return;
+    state.timer = hostWindow().setTimeout(() => {
+        const cur = liveStreams.get(projectId);
+        if (cur) cur.timer = 0;
+        paintStream(projectId);
+    }, 32);
+}
 
 // 讨论回复存回发起时的项目，中途切走项目也不丢。被停止时不存、不报错，用户消息留着可「重新发送」。
 async function reply(view) {
@@ -86,12 +119,15 @@ async function reply(view) {
     if (view.busy[key]) return;
     const controller = new AbortController();
     controllers.set(projectId, controller);
+    liveStreams.set(projectId, { raw: '', reasoning: '', phase: 'reply', timer: 0 });
     const { signal } = controller;
     view.setBusy(key, !0);
     try {
         let chat = await view.data.loadChat(projectId);
         const project = await view.data.loadProject(projectId);
         if (needsFold(chat.messages)) {
+            const curFold = liveStreams.get(projectId);
+            if (curFold) ((curFold.phase = 'fold'), paintStream(projectId));
             const fold = foldCandidates(chat.messages),
                 summary = await ask(view, 'discuss', foldMessages(chat.summary, fold), { signal }),
                 ids = new Set(fold.map((msg) => msg.id));
@@ -101,13 +137,24 @@ async function reply(view) {
                 messages: view.data.chat(projectId).messages.map((msg) => (ids.has(msg.id) ? { ...msg, folded: !0 } : msg)),
             }),
                 view.data.saveChat(projectId, chat));
+            const afterFold = liveStreams.get(projectId);
+            if (afterFold) ((afterFold.phase = 'reply'), (afterFold.raw = ''), (afterFold.reasoning = ''), paintStream(projectId));
         }
         const system = discussSystemPrompt({
                 guide: guideInfo(view),
                 refs: await resolveRefs(view, chat, project),
                 persona: view.data.settings().persona,
             }),
-            text = await ask(view, 'discuss', chatRequest(system, chat.summary, chat.messages), { signal });
+            text = await ask(view, 'discuss', chatRequest(system, chat.summary, chat.messages), {
+                signal,
+                onText: (raw, meta) => {
+                    const cur = liveStreams.get(projectId);
+                    if (!cur) return;
+                    cur.raw = raw;
+                    cur.reasoning = (meta && meta.reasoning) || '';
+                    schedulePaintStream(projectId);
+                },
+            });
         if (signal.aborted) return;
         const latest = view.data.chat(projectId);
         view.data.saveChat(projectId, {
@@ -125,7 +172,13 @@ async function reply(view) {
     } catch (error) {
         signal.aborted || toast('error', `讨论请求失败：${error.message}`);
     } finally {
-        (controllers.get(projectId) === controller && controllers.delete(projectId), view.setBusy(key, !1));
+        const ended = liveStreams.get(projectId);
+        if (ended && ended.timer) hostWindow().clearTimeout(ended.timer);
+        if (controllers.get(projectId) === controller) {
+            controllers.delete(projectId);
+            liveStreams.delete(projectId);
+        }
+        view.setBusy(key, !1);
     }
 }
 

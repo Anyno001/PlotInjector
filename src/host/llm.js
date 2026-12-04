@@ -83,8 +83,32 @@ async function postBackend(route, body, llm, signal) {
 
 export function stripThinking(text) {
     let out = String(text || '');
-    out = out.replace(/^\s*<(think|thinking)>[\s\S]*?<\/\1>\s*/i, '');
+    out = out.replace(/<(think|thinking|reasoning)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
     return out.trim();
+}
+
+// 拆分流式已收文本中的思考块与可见正文：用于讨论页实时显示与进度统计，已闭合和尚未闭合的思考块均不混入可见正文。
+export function splitStreamThinking(rawText, extraReasoning = '') {
+    let source = String(rawText || '');
+    let thinkText = String(extraReasoning || '');
+    source = source.replace(/<(think|thinking|reasoning)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, _tag, inner) => {
+        thinkText += inner;
+        return '';
+    });
+    let thinking = false;
+    const unclosed = /<(think|thinking|reasoning)\b[^>]*>([\s\S]*)$/i.exec(source);
+    if (unclosed) {
+        thinking = true;
+        thinkText += unclosed[2];
+        source = source.slice(0, unclosed.index);
+    }
+    const visible = source.replace(/^\s+/, '');
+    if (!visible && thinkText.length > 0 && !String(rawText || '').trim()) thinking = true;
+    return {
+        visible,
+        thinking: thinking && !visible,
+        thinkChars: thinkText.replace(/\s+/g, '').length,
+    };
 }
 
 async function viaTavern(messages) {
@@ -102,19 +126,19 @@ async function viaTavern(messages) {
     }
 }
 
-async function viaCustom(messages, llm, signal, onText = null) {
+async function viaCustom(messages, llm, signal, { useStream = true, onText = null, onBeat = null } = {}) {
     if (!String(llm.model || '').trim()) throw new Error('请先选择模型');
     const body = { ...connection(llm), model: llm.model, stream: false, messages };
     const temperature = Number(llm.temperature);
     if (llm.temperature !== '' && Number.isFinite(temperature)) body.temperature = temperature;
-    if (onText) return viaCustomStream(body, llm, signal, onText);
+    if (useStream) return viaCustomStream(body, llm, signal, onText, onBeat);
     const data = await postBackend('generate', body, llm, signal);
     return String((data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '');
 }
 
-// 流式（用户 2026-11-22：导入长文时看不出进度）：经酒馆后端转发的 SSE，每收到一块就回调已生成的全文。
-// 后端或接口不支持流式、直接回了 JSON 的，按非流式读。
-async function viaCustomStream(body, llm, signal, onText) {
+// 独立接口流式传输：经酒馆后端转发 SSE，每收到一块就回调当前累计文本与思考内容，并刷新空闲超时。
+// 后端或中转不支持流式、直接回了整段 JSON 时自动按普通 JSON 解析。
+async function viaCustomStream(body, llm, signal, onText = null, onBeat = null) {
     const res = await hostWindow().fetch('/api/backends/chat-completions/generate', {
         method: 'POST',
         cache: 'no-cache',
@@ -122,32 +146,42 @@ async function viaCustomStream(body, llm, signal, onText) {
         headers: { ...requestHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...body, stream: true }),
     });
-    // 不看 content-type：有的中转把 SSE 标成 text/plain 或 application/json（用户 2026-11-22 报错原文就是 keep-alive+data: 块）。
+    // 不看 content-type：有的中转把 SSE 标成 text/plain 或 application/json。
     // 按内容判断：出现 data: 行就当流读，一行都没有再按整段 JSON 读。
-    if (!res.ok || !res.body) {
+    if (!res.ok || !res.body || typeof res.body.getReader !== 'function') {
         const text = await res.text();
         let data = null;
         try {
             data = JSON.parse(text);
         } catch {
-            /* 下面统一报错 */
+            data = res.ok ? sseToJson(text) : null;
         }
         if (!res.ok || !data || data.error) {
             const detail = safeDetail((data && data.error && (data.error.message || data.error)) || (data && data.message) || text, llm.apiKey);
             throw new Error(`接口请求失败${res.ok ? '' : `（HTTP ${res.status}）`}${detail ? `：${detail}` : ''}`);
         }
-        return String((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '');
+        const full = String((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '');
+        if (full && onText) onText(full, { reasoning: '' });
+        return full;
     }
     const reader = res.body.getReader(),
         decoder = new TextDecoder();
     let buf = '',
         raw = '',
         sawData = false,
-        out = '';
+        out = '',
+        reasoning = '';
     const take = (line) => {
-        const m = /^data:\s?(.*)$/.exec(line.trim());
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        if (trimmed.startsWith(':')) {
+            onBeat && onBeat();
+            return;
+        }
+        const m = /^data:\s?(.*)$/.exec(trimmed);
         if (!m) return;
         sawData = true;
+        onBeat && onBeat();
         if (m[1] === '[DONE]') return;
         let data;
         try {
@@ -158,8 +192,15 @@ async function viaCustomStream(body, llm, signal, onText) {
         if (data && data.error) throw new Error(`接口请求失败：${safeDetail(data.error.message || data.error, llm.apiKey)}`);
         const delta = data && data.choices && data.choices[0] && (data.choices[0].delta || data.choices[0].message);
         const piece = delta && typeof delta.content === 'string' ? delta.content : '';
-        // 思考模型先流 reasoning_content、content 为空：也回调一次，让超时从这里重新计时
-        ((out += piece), onText(out));
+        const rPiece =
+            delta && typeof delta.reasoning_content === 'string'
+                ? delta.reasoning_content
+                : delta && typeof delta.reasoning === 'string'
+                  ? delta.reasoning
+                  : '';
+        out += piece;
+        reasoning += rPiece;
+        if (onText && (piece || rPiece)) onText(out, { reasoning });
     };
     for (;;) {
         const { value, done } = await reader.read();
@@ -186,15 +227,19 @@ async function viaCustomStream(body, llm, signal, onText) {
         const detail = safeDetail((data && data.error && (data.error.message || data.error)) || (data && data.message) || raw, llm.apiKey);
         throw new Error(`接口请求失败${detail ? `：${detail}` : ''}`);
     }
-    return String((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '');
+    const full = String((data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '');
+    if (full && onText) onText(full, { reasoning: '' });
+    return full;
 }
 
 // signal 中止时立即以 AbortError 结束。走酒馆当前 API 时底层请求取消不了，迟到的结果直接丢弃。
-// onText：只有独立接口会流式回调已生成的文字；这时超时按「多久没收到新内容」算，长回复不会因为总时长被掐断。
+// 独立接口默认启用真流式传输（stream !== 'off'）：只要持续收到流式分片或心跳就自动重置空闲超时，避免长文或思考模型断连超时。
 export async function requestLlm(messages, llm, { timeoutMs = 180000, signal, onText } = {}) {
     const view = hostWindow();
+    const isCustom = Boolean(llm && llm.source === 'custom');
+    const useStream = isCustom && llm.stream !== 'off';
     // 关了流式就收不到中途进度，超时只能按总时长算：调用方本想流式（长回复）的，放宽到 10 分钟
-    if (onText && llm.source === 'custom' && llm.stream === 'off') ((onText = null), (timeoutMs = Math.max(timeoutMs, 600000)));
+    if (!useStream && onText && isCustom) ((onText = null), (timeoutMs = Math.max(timeoutMs, 600000)));
     const controller = new view.AbortController();
     let timer;
     let onAbort = null;
@@ -210,16 +255,17 @@ export async function requestLlm(messages, llm, { timeoutMs = 180000, signal, on
         fail = reject;
         arm();
     });
-    const live = onText
-        ? (text) => {
-              arm();
-              try {
-                  onText(text);
-              } catch {
-                  /* 进度显示出错不影响请求 */
+    const live =
+        useStream && onText
+            ? (text, meta) => {
+                  arm();
+                  try {
+                      onText(text, meta || { reasoning: '' });
+                  } catch {
+                      /* 进度显示出错不影响请求 */
+                  }
               }
-          }
-        : null;
+            : null;
     const stopped = new Promise((_, reject) => {
         if (!signal) return;
         onAbort = () => {
@@ -232,7 +278,7 @@ export async function requestLlm(messages, llm, { timeoutMs = 180000, signal, on
         else signal.addEventListener('abort', onAbort, { once: true });
     });
     try {
-        const job = llm.source === 'custom' ? viaCustom(messages, llm, controller.signal, live) : viaTavern(messages);
+        const job = isCustom ? viaCustom(messages, llm, controller.signal, { useStream, onText: live, onBeat: arm }) : viaTavern(messages);
         job.catch(() => {});
         const text = stripThinking(await Promise.race([job, timeout, stopped]));
         if (!text) throw new Error('模型没有返回内容');

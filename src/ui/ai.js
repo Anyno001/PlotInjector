@@ -2,10 +2,47 @@ import { resolveGuide } from '../core/guide.js';
 
 import { transcript } from '../core/prompts.js';
 import { resolveLlm } from '../core/store.js';
-import { requestLlm } from '../host/llm.js';
+import { requestLlm, splitStreamThinking } from '../host/llm.js';
+import { hostDocument } from '../host/st.js';
 
-export function ask(view, role, messages, { signal, onText } = {}) {
-    return requestLlm(messages, resolveLlm(view.data.settings(), role), { signal, onText });
+const liveRoleText = new Map();
+
+export function roleLiveLabel(role) {
+    return liveRoleText.get(role) || '';
+}
+
+function paintRoleLive(role) {
+    const doc = hostDocument();
+    if (!doc) return;
+    const label = roleLiveLabel(role);
+    doc.querySelectorAll('[data-ai-live]').forEach((el) => {
+        if (el.dataset.aiLive === role) el.textContent = label;
+    });
+}
+
+export async function ask(view, role, messages, { signal, onText } = {}) {
+    if (onText) return requestLlm(messages, resolveLlm(view.data.settings(), role), { signal, onText });
+    let lastPaint = 0;
+    liveRoleText.delete(role);
+    try {
+        return await requestLlm(messages, resolveLlm(view.data.settings(), role), {
+            signal,
+            onText: (raw, meta) => {
+                const { visible, thinkChars } = splitStreamThinking(raw, meta && meta.reasoning);
+                const label = visible.length > 0 ? ` ${visible.length}字` : thinkChars > 0 ? ` 思考${thinkChars}字` : '';
+                if (!label) return;
+                liveRoleText.set(role, label);
+                const now = Date.now();
+                if (now - lastPaint > 200) {
+                    lastPaint = now;
+                    paintRoleLive(role);
+                }
+            },
+        });
+    } finally {
+        liveRoleText.delete(role);
+        paintRoleLive(role);
+    }
 }
 
 export function guideText(view) {
