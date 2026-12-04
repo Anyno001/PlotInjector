@@ -549,7 +549,13 @@ export function reviewActions({ jobOf, crumbBack, redraftLine, openSaved = null 
                 prog = startProgress(key).step(`AI正在按${n ? `${n}页意见` : '整体意见'}修改`, 92, 40000 + n * 15000),
                 ok = !0;
             await runTask(view, `review:${projectId}`, () =>
-                reviseUnits(view, c2.jobId, c2, indexOf(c2.job), jobOf, { ...opts, onText: (t) => prog.real(0, `已收到${t.length}字`) }),
+                reviseUnits(view, c2.jobId, c2, indexOf(c2.job), jobOf, {
+                    ...opts,
+                    onText: (t, meta) => {
+                        const chars = t.length || (meta && meta.reasoning ? meta.reasoning.length : 0);
+                        prog.real(0, `已收到${chars}字`);
+                    },
+                }),
             ).catch((e) => ((ok = !1), toast('error', `修改中断：${e.message}。意见保留，可重试。`)));
             ok ? prog.done('改好了') : prog.fail();
             clearProgress(key);

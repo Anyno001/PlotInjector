@@ -104,7 +104,7 @@ import {
 import { outlineLinks, withAliases, withRenames } from '../core/align.js';
 import { currentIndex, goTo, goToIn, unitStates } from '../core/progress.js';
 
-import { ask, runTask } from './ai.js';
+import { ask, roleLiveLabel, runTask } from './ai.js';
 import { choiceDialog, confirmDialog, esc, menuDialog, openDialog, options, pickFiles, promptDialog } from './dom.js';
 import { genActions, genRefTexts, genRefsBar } from './gen-refs.js';
 import { outlineRef } from './outline-refs.js';
@@ -527,7 +527,7 @@ export function render(view) {
         dirtyN = hasVols ? editDraftCount(view, project) : 0,
         errN = hasVols ? checkErrorCount(view, project) : 0;
     return `<div class="pi-card"><h3>${outlineWord(project)}<span class="pi-spacer"></span><button type="button" class="pi-icon-btn" data-act="outline-menu" title="更多">${ICONS.more}</button></h3>
-        ${writing ? `<button type="button" class="pi-btn is-primary pi-ol-write" data-act="multi-stop"><span class="pi-spin"></span>写作中${s.multi.k}/${s.multi.n}，点击停止</button>` : `<button type="button" class="pi-btn is-primary pi-ol-write" data-act="ai-volume"${busy ? ' disabled' : ''}>${busy ? '<span class="pi-spin"></span>写作中' : vq(project, `AI写第${project.outline.volumes.length + 1}卷`, 'AI写新剧情线')}</button>`}
+        ${writing ? `<button type="button" class="pi-btn is-primary pi-ol-write" data-act="multi-stop"><span class="pi-spin"></span>写作中${s.multi.k}/${s.multi.n}<span data-ai-live="outline">${esc(roleLiveLabel('outline'))}</span>，点击停止</button>` : `<button type="button" class="pi-btn is-primary pi-ol-write" data-act="ai-volume"${busy ? ' disabled' : ''}>${busy ? `<span class="pi-spin"></span>写作中<span data-ai-live="outline">${esc(roleLiveLabel('outline'))}</span>` : vq(project, `AI写第${project.outline.volumes.length + 1}卷`, 'AI写新剧情线')}</button>`}
         <div class="pi-ol-tools"><button type="button" class="pi-btn is-sm" data-act="review-open"${hasVols ? '' : ' disabled'} title="逐页查看${vq(view, '各卷', '各条线')}，在对应页写意见后一次发给AI，确认后保存到大纲">审阅修改${dirtyN ? `<span class="pi-badge is-warn">${dirtyN}</span>` : ''}</button>
             <button type="button" class="pi-btn is-sm" data-act="import-open-panel">导入长文</button>
             <button type="button" class="pi-btn is-sm${s.check ? ' is-primary' : ''}" data-act="check-toggle">检查${errN ? `<span class="pi-badge is-warn">${errN}</span>` : ''}</button></div>

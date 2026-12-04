@@ -57,7 +57,7 @@ function llmCard(view, s) {
         <label class="pi-field"><span>温度</span><input class="pi-inp" data-llm="${role}" data-k="temperature" value="${esc(llm.temperature)}" placeholder="默认"></label>
         <label class="pi-field"><span>流式输出</span><select class="pi-sel" data-llm="${role}" data-k="stream">${options(
             [
-                { value: '', label: '开启（导入长文时显示字数进度）' },
+                { value: '', label: '开启（讨论实时输出，生成时显示字数进度）' },
                 { value: 'off', label: '关闭（整段返回）' },
             ],
             llm.stream === 'off' ? 'off' : '',

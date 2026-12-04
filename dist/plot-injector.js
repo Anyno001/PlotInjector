@@ -15,7 +15,7 @@
       __defProp(target, name, { get: all[name], enumerable: !0 });
   };
 
-  // PlotInjector/src/core/yaml.js
+  // src/core/yaml.js
   function setYamlLib(value) {
     lib = value || null;
   }
@@ -36,12 +36,12 @@
     return match ? Number(match[1]) : 0;
   }
   var lib, init_yaml = __esm({
-    "PlotInjector/src/core/yaml.js"() {
+    "src/core/yaml.js"() {
       lib = null;
     }
   });
 
-  // PlotInjector/src/host/st.js
+  // src/host/st.js
   function hostWindow() {
     try {
       if (window.parent && window.parent !== window && window.parent.document) return window.parent;
@@ -144,11 +144,11 @@
     }
   }
   var init_st = __esm({
-    "PlotInjector/src/host/st.js"() {
+    "src/host/st.js"() {
     }
   });
 
-  // PlotInjector/src/host/files.js
+  // src/host/files.js
   function utf8Base64(text6) {
     let bytes = new TextEncoder().encode(text6), binary = "";
     for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
@@ -257,14 +257,14 @@
     };
   }
   var fetchFn, filePath, READ_TIMEOUT_MS, init_files = __esm({
-    "PlotInjector/src/host/files.js"() {
+    "src/host/files.js"() {
       init_st();
       fetchFn = () => hostWindow().fetch.bind(hostWindow());
       filePath = (name) => `user/files/${name}`, READ_TIMEOUT_MS = 2e4;
     }
   });
 
-  // PlotInjector/src/core/clue-model.js
+  // src/core/clue-model.js
   function stripAuthorBlocks(text6) {
     let src = String(text6 || ""), out = "", depth = 0, last = 0, m;
     for (AUTHOR_TAG.lastIndex = 0; m = AUTHOR_TAG.exec(src); )
@@ -512,7 +512,7 @@ ${body}
     ) : {};
   }
   var PLOT_MODES, CLUE_NODE_KEYS, CLUE_STAGE_KEYS, AUTHOR_TAG, NODE_COND_KEYS, STAGE_COND_KEYS, DEFAULT_CLUE, FACT_BINDING_KEYS, KNOW_BINDING_KEYS, CELL_BINDING_KEYS, LABEL_SRC, init_clue_model = __esm({
-    "PlotInjector/src/core/clue-model.js"() {
+    "src/core/clue-model.js"() {
       init_outline();
       PLOT_MODES = [
         { value: "outline", label: "大纲推进" },
@@ -531,7 +531,7 @@ ${body}
     }
   });
 
-  // PlotInjector/src/core/setting.js
+  // src/core/setting.js
   function splitBlocks(text6) {
     let lines3 = String(text6 || "").replace(
       /\r\n/g,
@@ -618,7 +618,7 @@ ${body}
     return out;
   }
   var HEADING, SECTION, AUTHOR_BLOCK_TITLE, init_setting = __esm({
-    "PlotInjector/src/core/setting.js"() {
+    "src/core/setting.js"() {
       init_clue_model();
       HEADING = /^(?:#{1,4}\s*)?([^\s\-*#\[][^:：]{0,30})[:：]\s*$|^(?:#{1,4}\s+)(.{1,30})$|^(\[追加\])\s*$/;
       SECTION = /^\s*(?:#{1,4}\s*|\d+\s*[.、．]\s*|\*\*)*\s*(世界观正文|补定|速查)\s*(?:\*\*)?\s*[:：]?\s*(?:\*\*)?\s*/;
@@ -626,7 +626,7 @@ ${body}
     }
   });
 
-  // PlotInjector/src/core/outline.js
+  // src/core/outline.js
   function changeLines(data) {
     let value = data && data[CHANGE_FIELD];
     return (Array.isArray(value) ? value : String(value || "").split(`
@@ -969,7 +969,7 @@ ${body}
     return { line, rest };
   }
   var NODE_FIELDS, CLUE_NODE_WORDS, nodeWord, STAGE_HINT_KEYS, CHANGE_FIELD, isPlainObject, stripPrefix, HISTORY_SOFT_CHARS, HISTORY_KEEP_MIN, STABLE_PREFIX, VOLUME_LINE_KEY, init_outline = __esm({
-    "PlotInjector/src/core/outline.js"() {
+    "src/core/outline.js"() {
       init_setting();
       init_yaml();
       NODE_FIELDS = [
@@ -985,7 +985,7 @@ ${body}
     }
   });
 
-  // PlotInjector/src/app/import-store.js
+  // src/app/import-store.js
   function createImportStore({ read = readJsonFile, write = writeJsonFile, remove = deleteFile } = {}) {
     let jobs = /* @__PURE__ */ new Map(), queues2 = /* @__PURE__ */ new Map(), saved = /* @__PURE__ */ new Map();
     function enqueue(name, fn) {
@@ -1048,14 +1048,14 @@ ${body}
     return `${jobId}:${partNo}:${stageKey}`;
   }
   var importSrcFile, importJobFile, init_import_store = __esm({
-    "PlotInjector/src/app/import-store.js"() {
+    "src/app/import-store.js"() {
       init_files();
       init_outline();
       importSrcFile = (id) => `pi-i-${id}-src.json`, importJobFile = (id) => `pi-i-${id}.json`;
     }
   });
 
-  // PlotInjector/src/core/infinite.js
+  // src/core/infinite.js
   function cleanList(value) {
     let out = [];
     for (let item of Array.isArray(value) ? value : []) {
@@ -1152,7 +1152,7 @@ ${body}
     return String(title2 || "").replace(/[\uFE0E\uFE0F\s]+/g, "").toLowerCase();
   }
   var INFINITE_SLOT, DEFAULT_POOLS, POOL_KEYS, POOL_LABELS, HUB_WORD_KEYS, DEFAULT_HUB, DEFAULT_CONFIG, init_infinite = __esm({
-    "PlotInjector/src/core/infinite.js"() {
+    "src/core/infinite.js"() {
       init_outline();
       INFINITE_SLOT = "@infinite", DEFAULT_POOLS = {
         horror: [
@@ -1194,7 +1194,7 @@ ${body}
     }
   });
 
-  // PlotInjector/src/core/infinite-flow.js
+  // src/core/infinite-flow.js
   function emptyInfinite() {
     return { phase: "train", worldId: "", worlds: [], log: [] };
   }
@@ -1260,13 +1260,13 @@ ${world.body}
 `);
   }
   var LOG_MAX, init_infinite_flow = __esm({
-    "PlotInjector/src/core/infinite-flow.js"() {
+    "src/core/infinite-flow.js"() {
       init_infinite();
       LOG_MAX = 12;
     }
   });
 
-  // PlotInjector/src/core/align.js
+  // src/core/align.js
   function normalizeRenames(value) {
     return (Array.isArray(value) ? value : []).filter((item) => isObj(item) && typeof item.stageId == "string" && item.stageId && FIELDS.has(item.field)).map((item) => ({ stageId: item.stageId, field: item.field, from: String(item.from ?? "").trim(), to: String(item.to ?? "").trim() })).filter((item) => item.from && item.to && item.from !== item.to).slice(-RENAME_MAX);
   }
@@ -1462,7 +1462,7 @@ ${value.name}`);
     return stable(next) === stable(progress) ? progress : next;
   }
   var RENAME_MAX, ALIAS_MAX, isObj, FIELD_OF, FIELDS, prefixOf, keyStage, keyNode, NO_LINKS, KIND_MAP, init_align = __esm({
-    "PlotInjector/src/core/align.js"() {
+    "src/core/align.js"() {
       init_outline();
       RENAME_MAX = 200, ALIAS_MAX = 300, isObj = (value) => !!value && typeof value == "object" && !Array.isArray(value), FIELD_OF = Object.fromEntries(NODE_FIELDS.map((meta2) => [meta2.prefix, meta2.field])), FIELDS = new Set(NODE_FIELDS.map((meta2) => meta2.field)), prefixOf = (id) => String(id).replace(/~?\d+$/, ""), keyStage = (key) => key.slice(0, key.indexOf(":")), keyNode = (key) => key.slice(key.indexOf(":") + 1);
       NO_LINKS = { resolve: (id) => id, family: (stageId, field3, name) => /* @__PURE__ */ new Set([name]), empty: !0 };
@@ -1470,7 +1470,7 @@ ${value.name}`);
     }
   });
 
-  // PlotInjector/src/core/persona-progress.js
+  // src/core/persona-progress.js
   function emptyPersonaProgress() {
     return { muted: [], manual: [], auto: {}, names: {}, unlocked: [] };
   }
@@ -1480,12 +1480,12 @@ ${value.name}`);
     return out.muted = strList(src.muted), out.manual = strList(src.manual), out.auto = strMap(src.auto), out.names = strMap(src.names), out.unlocked = strList(src.unlocked), out;
   }
   var PERSONA_RESERVED, isObj2, strMap, strList, init_persona_progress = __esm({
-    "PlotInjector/src/core/persona-progress.js"() {
+    "src/core/persona-progress.js"() {
       PERSONA_RESERVED = ["muted", "manual", "auto", "names", "unlocked"], isObj2 = (value) => !!value && typeof value == "object" && !Array.isArray(value), strMap = (value) => Object.fromEntries(Object.entries(isObj2(value) ? value : {}).filter(([, item]) => typeof item == "string")), strList = (value) => Array.isArray(value) ? [...new Set(value.filter((item) => typeof item == "string"))] : [];
     }
   });
 
-  // PlotInjector/src/core/world-sim.js
+  // src/core/world-sim.js
   function uid(prefix) {
     return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   }
@@ -2344,7 +2344,7 @@ ${f.text}`).join(`
     return item ? mutateList(progress, group, (list3) => [...list3, item]) : progress;
   }
   var isObj3, str, int, WORLD_SIM_SLOT, SCHEDULE_STATUS_LABEL, SCHEDULE_STATUS_ALIAS, SCHEDULE_KEEP_RANK, SCHEDULE_DISPLAY_RANK, RIPPLE_STAGES, TERMINAL_RIPPLE_STAGES, STAGE_ALIAS, SLICE_PROFILES, WORLD_SIM_LLM_MODES, MAX_SCHEDULE_CHARS, MAX_INJECT_CHARS, MAX_READY_SLICES, MAX_DONE_SLICES, MAX_ACTIVE_RIPPLES, MAX_DONE_RIPPLES, MAX_SEEDS, MAX_HISTORY, GENERIC_TAGS, GENERIC_PLACES, GENERIC_CHAR_ALIASES, SIM_ANGLES, TONE_WEIGHT, CN_DIGIT, init_world_sim = __esm({
-    "PlotInjector/src/core/world-sim.js"() {
+    "src/core/world-sim.js"() {
       isObj3 = (v) => !!v && typeof v == "object" && !Array.isArray(v), str = (v, max = 300) => String(v ?? "").trim().slice(0, max), int = (v, fallback = 0) => Number.isFinite(Number(v)) ? Math.round(Number(v)) : fallback, WORLD_SIM_SLOT = "@worldsim", SCHEDULE_STATUS_LABEL = {
         done: "已过",
         ongoing: "进行中",
@@ -2492,7 +2492,7 @@ ${f.text}`).join(`
     }
   });
 
-  // PlotInjector/src/core/progress.js
+  // src/core/progress.js
   function emptyProgress(projectId) {
     return { projectId, current: null, slots: {}, lastCheckFloor: 0, muted: [], offMuted: [], pace: "normal" };
   }
@@ -2612,7 +2612,7 @@ ${f.text}`).join(`
     return isMuted(progress, unitId) ? progress : { ...progress, muted: [...progress.muted, unitId] };
   }
   var SETTING_SLOT, STATES, STATE_LABELS, CLUE_SLOT, init_progress = __esm({
-    "PlotInjector/src/core/progress.js"() {
+    "src/core/progress.js"() {
       init_align();
       init_infinite_flow();
       init_persona_progress();
@@ -2622,7 +2622,7 @@ ${f.text}`).join(`
     }
   });
 
-  // PlotInjector/src/core/wbtools.js
+  // src/core/wbtools.js
   function fixKeys(keys) {
     let out = [];
     for (let raw of keys) {
@@ -2767,7 +2767,7 @@ ${f.text}`).join(`
     return by ? list3.sort((a, b) => by(a, b) || a.index - b.index).map((item) => item.entry) : entries;
   }
   var isRegexKey, SPLIT, TRIM, sameList, countIn, escapeRegex, matchedKeys, matchesAny, isShortKey, init_wbtools = __esm({
-    "PlotInjector/src/core/wbtools.js"() {
+    "src/core/wbtools.js"() {
       isRegexKey = (key) => /^\/.+\/[a-z]*$/i.test(key), SPLIT = /[,，、;；\n]/, TRIM = /^[\s　。，、；：！？,.;:!?]+|[\s　。，、；：！？,.;:!?]+$/g;
       sameList = (a, b) => a.length === b.length && a.every((item, index) => item === b[index]);
       countIn = (text6, pattern) => (String(text6).match(pattern) || []).length;
@@ -2780,7 +2780,7 @@ ${f.text}`).join(`
     }
   });
 
-  // PlotInjector/src/core/personas.js
+  // src/core/personas.js
   function emptyPersonas() {
     return { lines: [], imported: [] };
   }
@@ -3048,7 +3048,7 @@ ${f.text}`).join(`
     return next;
   }
   var PERSONA_MODES, MODE_KEYS, PERSONA_SLOT_PREFIX, FAVOR_DIMS, isObj4, text, intOr, num, hasPersonas, baseIndex, storedIndex, withPersonas, without, personaSlotId, itemLabel, moveText, init_personas = __esm({
-    "PlotInjector/src/core/personas.js"() {
+    "src/core/personas.js"() {
       init_align();
       init_outline();
       init_progress();
@@ -3069,7 +3069,7 @@ ${f.text}`).join(`
     }
   });
 
-  // PlotInjector/src/core/threads.js
+  // src/core/threads.js
   function clockSize(item) {
     if (!isObj5(item)) return 0;
     let size = int2(item.进度钟);
@@ -3376,7 +3376,7 @@ ${clocks.map(clockLine).join(`
     return (units || []).some((unit) => stageNodes(unit.stage.data).some((node) => node.name === name));
   }
   var isObj5, str2, clamp, int2, CLOCK_MAX_TICK, DEFAULT_HOOK_CAP, threadKey, mapOf, unitOfKey, nodeOfKey, kindNodes, fromText, indexName, init_threads = __esm({
-    "PlotInjector/src/core/threads.js"() {
+    "src/core/threads.js"() {
       init_align();
       init_outline();
       init_progress();
@@ -3387,7 +3387,7 @@ ${clocks.map(clockLine).join(`
     }
   });
 
-  // PlotInjector/src/core/inject.js
+  // src/core/inject.js
   function positionLabel(entry) {
     let pos = POSITIONS.find((item) => item.value === Number(entry.position));
     if (!pos) return "?";
@@ -3613,7 +3613,7 @@ ${lines3.join(`
     return settings && settings.bodyGuide === !1 ? "" : settings && String(settings.bodyGuideText || "").trim() || BODY_GUIDE;
   }
   var POSITIONS, ROLES, DEFAULT_PARAMS, OLD_DEFAULT_PARAMS, LATER_LIMIT, PACES, PLAN, PACE_TEXT, CHANGES_HEAD, OL_CARRY_CAP, VIRTUAL_BASE_UID, BODY_GUIDE, init_inject = __esm({
-    "PlotInjector/src/core/inject.js"() {
+    "src/core/inject.js"() {
       init_outline();
       init_infinite();
       init_infinite_flow();
@@ -3671,7 +3671,7 @@ ${lines3.join(`
     }
   });
 
-  // PlotInjector/src/trpg/trpg-clue-tables.js
+  // src/trpg/trpg-clue-tables.js
   function cloneTables(raw) {
     if (!raw || typeof raw != "object") return {};
     try {
@@ -3943,7 +3943,7 @@ ${lines3.join(`
     return { state: "ok", count: n, unsure };
   }
   var RECALL_TAGS, ENTRY_OPEN, ENTRY_CLOSE, ENTRY_SEP, ENTRY_COMMA, ENTRY_HEAD, SELF_KEYS, TIER_EDGE, TIER_UP_WORDS, TIER_DOWN_WORDS, init_trpg_clue_tables = __esm({
-    "PlotInjector/src/trpg/trpg-clue-tables.js"() {
+    "src/trpg/trpg-clue-tables.js"() {
       init_outline();
       RECALL_TAGS = ["recall", "match", "记忆", "召回"];
       ENTRY_OPEN = "(（[【「『", ENTRY_CLOSE = ")）]】」』", ENTRY_SEP = `;；|｜
@@ -3953,7 +3953,7 @@ ${lines3.join(`
     }
   });
 
-  // PlotInjector/src/trpg/trpg-clue-model.js
+  // src/trpg/trpg-clue-model.js
   function stripAuthorBlocks2(text6) {
     let src = String(text6 || ""), out = "", depth = 0, last = 0, m;
     for (AUTHOR_TAG2.lastIndex = 0; m = AUTHOR_TAG2.exec(src); )
@@ -4122,7 +4122,7 @@ ${lines3.join(`
     ) : {};
   }
   var PLOT_MODES2, CLUE_NODE_KEYS2, CLUE_STAGE_KEYS2, AUTHOR_TAG2, NODE_COND_KEYS2, STAGE_COND_KEYS2, DEFAULT_CLUE2, FACT_BINDING_KEYS2, KNOW_BINDING_KEYS2, CELL_BINDING_KEYS2, init_trpg_clue_model = __esm({
-    "PlotInjector/src/trpg/trpg-clue-model.js"() {
+    "src/trpg/trpg-clue-model.js"() {
       init_outline();
       PLOT_MODES2 = [
         { value: "outline", label: "模组推进" },
@@ -4140,7 +4140,7 @@ ${lines3.join(`
     }
   });
 
-  // PlotInjector/src/trpg/trpg-clue-project.js
+  // src/trpg/trpg-clue-project.js
   function clueText(value) {
     return Array.isArray(value) ? value.map((v) => clueText(v)).filter(Boolean).join("、") : stripAuthorBlocks2(value == null ? "" : String(value)).trim();
   }
@@ -4726,7 +4726,7 @@ ${guide ? `${guide}
     return n;
   }
   var CLOCK_FACT, CLUE_OFF_MATERIAL_RULE, init_trpg_clue_project = __esm({
-    "PlotInjector/src/trpg/trpg-clue-project.js"() {
+    "src/trpg/trpg-clue-project.js"() {
       init_trpg_clue_rules();
       init_trpg_clue_tables();
       init_trpg_clue_model();
@@ -4738,7 +4738,7 @@ ${guide ? `${guide}
     }
   });
 
-  // PlotInjector/src/trpg/trpg-timeline.js
+  // src/trpg/trpg-timeline.js
   function toMinutes(period, h, m) {
     return h = Number(h), m = Number(m) || 0, h > 24 || m > 59 ? null : (/下午|傍晚|晚上|夜里|夜晚/.test(period || "") && h < 12 || period === "深夜" && h >= 6 && h < 12 ? h += 12 : period === "凌晨" && h === 12 && (h = 0), h % 24 * 60 + m);
   }
@@ -4815,7 +4815,7 @@ ${guide ? `${guide}
     };
   }
   var PERIOD, CLOCK_SRC, init_trpg_timeline = __esm({
-    "PlotInjector/src/trpg/trpg-timeline.js"() {
+    "src/trpg/trpg-timeline.js"() {
       init_setting();
       init_trpg();
       init_trpg_clue_tables();
@@ -4823,7 +4823,7 @@ ${guide ? `${guide}
     }
   });
 
-  // PlotInjector/src/trpg/trpg-clue-rules.js
+  // src/trpg/trpg-clue-rules.js
   var trpg_clue_rules_exports = {};
   __export(trpg_clue_rules_exports, {
     ATOM_KEYS: () => ATOM_KEYS,
@@ -5510,7 +5510,7 @@ ${guide ? `${guide}
     return !!v && (v === "无" || v === "离场" || !!binding && binding.离场值 != null && v === cellText(binding.离场值));
   }
   var COND_MAX_DEPTH, ATOM_KEYS, TRI, TAG_RE, sayKey, TIER_CELL, AWAY_PREFIX, NODE_STATUS_LABELS, sayMemo, LINE_STATES, LINE_STATE_ALIAS, CELL_EXTRA_KEYS, LINE_MODES, init_trpg_clue_rules = __esm({
-    "PlotInjector/src/trpg/trpg-clue-rules.js"() {
+    "src/trpg/trpg-clue-rules.js"() {
       init_trpg_clue_tables();
       init_outline();
       init_trpg_clue_project();
@@ -5528,7 +5528,7 @@ ${guide ? `${guide}
     }
   });
 
-  // PlotInjector/src/trpg/trpg-slices.js
+  // src/trpg/trpg-slices.js
   function keyIndex(src) {
     let key = "", at = [], endAt = [], pos = 0;
     for (let ch of String(src || "")) {
@@ -5796,7 +5796,7 @@ ${slices.map((s) => `- ${s.id}（${SLICE_KINDS[s.kind]}${s.who ? `，${s.who}` :
     return out;
   }
   var SLICE_KINDS, SLICE_TEXT_MAX, SLICE_HINT_MAX, SLICE_PER_PART, SLICE_STORE_MAX, MIN_KEY, SEED_ROUNDS, SCENE_ROUNDS, PICK_MAX, PICK_CHARS, LINE_MAX, isCjkEnd, textOf, sameText, hayOf, FOOT, ORDER, ALIGN_BATCH, short, init_trpg_slices = __esm({
-    "PlotInjector/src/trpg/trpg-slices.js"() {
+    "src/trpg/trpg-slices.js"() {
       init_outline();
       init_trpg_clue_rules();
       init_trpg_clue_project();
@@ -5817,7 +5817,7 @@ ${slices.map((s) => `- ${s.id}（${SLICE_KINDS[s.kind]}${s.who ? `，${s.who}` :
     }
   });
 
-  // PlotInjector/src/trpg/trpg.js
+  // src/trpg/trpg.js
   function normalizeTrpg(value) {
     if (!isPlainObject(value)) return null;
     let slices = normalizeSlices(value.slices), peopleSeen = Array.isArray(value.peopleSeen) ? value.peopleSeen.map(String).filter(Boolean) : [];
@@ -6053,7 +6053,7 @@ ${u.yaml}`].filter(Boolean).join(`
     return out.length ? ["刚才的判定结果（用户这一轮掷的骰）：", ...out] : [];
   }
   var TRPG_RULES, KP_BLOCK, LEVELS, CHECK_MODES, CHECK_RESULT, CHECK_RULE, CHECK_RULE_ANKE, igsView, TRPG_IMPORT_RULES, KP_SECTIONS, KP_SECTIONS_MOD, AI_CHECK_TAG, LEVEL_OF, CODE, escapeRe, LOOKS_ROLL, IGS_ROLL, ANKE_PICK_LINE, STRICT_ROLL, GOT_ANYWAY, init_trpg = __esm({
-    "PlotInjector/src/trpg/trpg.js"() {
+    "src/trpg/trpg.js"() {
       init_outline();
       init_trpg_slices();
       TRPG_RULES = [{ value: "coc7", label: "CoC 7 版" }], KP_BLOCK = "KP规则";
@@ -6088,7 +6088,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // PlotInjector/src/core/acu.js
+  // src/core/acu.js
   function acuField(title2) {
     let name = String(title2 || "");
     if (!ACU.test(name)) return "";
@@ -6104,12 +6104,12 @@ ${u.yaml}`].filter(Boolean).join(`
     return [...map].sort(([a], [b]) => +(a === EN_FIELD) - +(b === EN_FIELD));
   }
   var ACU, CUSTOM, TAIL, EN_FIELD, init_acu = __esm({
-    "PlotInjector/src/core/acu.js"() {
+    "src/core/acu.js"() {
       ACU = /^TavernDB-ACU/i, CUSTOM = /^TavernDB-ACU-CustomExport-/i, TAIL = /-(?:\d+|包裹|上|下)$/, EN_FIELD = "英文字段";
     }
   });
 
-  // PlotInjector/src/core/refs.js
+  // src/core/refs.js
   function entryRefId(book, entry) {
     return acuField(entry.title) ? `${book}|t:${entry.title}` : `${book}|k:${entry.key}`;
   }
@@ -6162,7 +6162,7 @@ ${u.yaml}`].filter(Boolean).join(`
     return rule;
   }
   var DEFAULT_WB_RULE, DEFAULT_MEMO, MEMO_FIELD, INDEX_FIELD, isMemoField, rowNo, init_refs = __esm({
-    "PlotInjector/src/core/refs.js"() {
+    "src/core/refs.js"() {
       init_acu();
       DEFAULT_WB_RULE = { fields: {}, picks: {} }, DEFAULT_MEMO = 10, MEMO_FIELD = /^纪要表?$/, INDEX_FIELD = /纪要/;
       isMemoField = (field3) => MEMO_FIELD.test(field3);
@@ -6173,7 +6173,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // PlotInjector/src/core/store.js
+  // src/core/store.js
   function pickConn(src) {
     let out = {};
     for (let key of CONN_KEYS) out[key] = String(src && src[key] != null ? src[key] : "").trim();
@@ -6384,7 +6384,7 @@ ${u.yaml}`].filter(Boolean).join(`
     return n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(2)} MB`;
   }
   var INDEX_FILE, projectFile, chatFile, FILE_PREFIX, LLM_ROLES, DEFAULT_LLM, CONN_KEYS, DEFAULT_SETTINGS, HANDLE_MODES, OFF_MODES, THREAD_MODES, PERSONA_MODES2, WORLD_SIM_SLICES, WORLD_SIM_LLMS, init_store = __esm({
-    "PlotInjector/src/core/store.js"() {
+    "src/core/store.js"() {
       init_clue_model();
       init_inject();
       init_infinite();
@@ -6430,7 +6430,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // PlotInjector/src/core/clue-progress.js
+  // src/core/clue-progress.js
   function anchorOf(chat, index) {
     let list3 = Array.isArray(chat) ? chat : [], i = Number.isInteger(index) && index >= 0 && index < list3.length ? index : list3.length - 1, msg = list3[i];
     return i < 0 || !msg ? { i: -1, swipe: 0, stamp: "" } : { i, swipe: Number(msg.swipe_id) || 0, stamp: String(msg.send_date ?? "") };
@@ -6592,7 +6592,7 @@ ${u.yaml}`].filter(Boolean).join(`
 `) : "";
   }
   var CLUE_OP_KINDS, STAY_KEEP, STAY_WORDS, init_clue_progress = __esm({
-    "PlotInjector/src/core/clue-progress.js"() {
+    "src/core/clue-progress.js"() {
       init_outline();
       CLUE_OP_KINDS = ["open", "done", "skip", "fact", "focus", "pause", "line"];
       STAY_KEEP = 60;
@@ -6604,7 +6604,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // PlotInjector/src/core/clue-tables.js
+  // src/core/clue-tables.js
   function cloneTables2(raw) {
     if (!raw || typeof raw != "object") return {};
     try {
@@ -6912,7 +6912,7 @@ ${u.yaml}`].filter(Boolean).join(`
     return { state: "ok", count: n, unsure };
   }
   var SEED_OFF, SEED_HOLD, RECALL_TAGS2, ENTRY_OPEN2, ENTRY_CLOSE2, ENTRY_SEP2, ENTRY_COMMA2, ENTRY_HEAD2, SELF_KEYS2, TIER_EDGE2, TIER_UP_WORDS2, TIER_DOWN_WORDS2, init_clue_tables = __esm({
-    "PlotInjector/src/core/clue-tables.js"() {
+    "src/core/clue-tables.js"() {
       init_outline();
       SEED_OFF = "__piSeedOff", SEED_HOLD = "__piSeedHold";
       RECALL_TAGS2 = ["recall", "match", "记忆", "召回"];
@@ -6923,7 +6923,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // PlotInjector/src/core/choice.js
+  // src/core/choice.js
   function readChoice(raw, errors = []) {
     if (!isPlainObject(raw)) return raw != null && raw !== "" && errors.push("「抉择」应写成对象（情境、选项）"), null;
     let seen = /* @__PURE__ */ new Set(), options2 = list(raw.选项).filter(isPlainObject).map((o, i) => {
@@ -7054,7 +7054,7 @@ ${u.yaml}`].filter(Boolean).join(`
     };
   }
   var CHOICE_V, TIERS, CUSTOM2, DIFF, MOD_CAP, text2, list, CHOICE_TEXT, ATTR_MIN, ATTR_MAX, CHOICE_FORMAT, CHOICE_DRAFT_RULE, CHOICE_WRITE_RULE, CHOICE_KEEP_RULE, init_choice = __esm({
-    "PlotInjector/src/core/choice.js"() {
+    "src/core/choice.js"() {
       init_outline();
       CHOICE_V = 1, TIERS = ["顺利", "有代价", "失败"], CUSTOM2 = "自定义", DIFF = { 容易: 1, 普通: 0, 困难: -1 }, MOD_CAP = 3, text2 = (v) => String(v ?? "").trim(), list = (v) => Array.isArray(v) ? v : v == null || v === "" ? [] : [v];
       CHOICE_TEXT = {
@@ -7122,7 +7122,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // PlotInjector/src/core/clue-design.js
+  // src/core/clue-design.js
   function cn2n(s) {
     if (s === "十") return 10;
     if (s.includes("十")) {
@@ -7218,7 +7218,7 @@ ${u.yaml}`].filter(Boolean).join(`
     return !compiled || !compiled.nodes ? [] : [...chainHints(compiled), ...timeGapHints(compiled, setting), ...deadlineHints(compiled), ...recordHints(compiled)];
   }
   var walk, timeAtoms, clockOnly, lower, upper, nodeName, gives, CN, INNER, CHOICE, METHOD, init_clue_design = __esm({
-    "PlotInjector/src/core/clue-design.js"() {
+    "src/core/clue-design.js"() {
       init_clue_rules();
       init_clue_project();
       init_outline();
@@ -7231,7 +7231,7 @@ ${u.yaml}`].filter(Boolean).join(`
     }
   });
 
-  // PlotInjector/src/core/clue-project.js
+  // src/core/clue-project.js
   function choicePhase(snapshot, node) {
     let cv = snapshot && snapshot.choices;
     if (!cv || !cv.enabled || !node.choice) return "";
@@ -8191,7 +8191,7 @@ ${guide ? `${guide}
     return n;
   }
   var CLUE_STATUS_TEXT, FRONTIER_CAP, ARRIVE_RULE, CLUE_OFF_MATERIAL_RULE2, init_clue_project = __esm({
-    "PlotInjector/src/core/clue-project.js"() {
+    "src/core/clue-project.js"() {
       init_clue_rules();
       init_clue_tables();
       init_clue_model();
@@ -8205,7 +8205,7 @@ ${guide ? `${guide}
     }
   });
 
-  // PlotInjector/src/core/clue-rules.js
+  // src/core/clue-rules.js
   var clue_rules_exports = {};
   __export(clue_rules_exports, {
     ATOM_KEYS: () => ATOM_KEYS2,
@@ -9015,7 +9015,7 @@ ${guide ? `${guide}
     return !!v && (v === "无" || v === "离场" || !!binding && binding.离场值 != null && v === cellText2(binding.离场值));
   }
   var COND_MAX_DEPTH2, CLOCK_PERIOD, CLOCK_RE, ATOM_KEYS2, TRI2, REACH_CHOICES, TAG_RE2, WEEKDAY_RE, TIER_CELL2, AWAY_PREFIX2, NODE_STATUS_LABELS2, LINE_STATES2, LINE_STATE_ALIAS2, CELL_EXTRA_KEYS2, LINE_MODES2, init_clue_rules = __esm({
-    "PlotInjector/src/core/clue-rules.js"() {
+    "src/core/clue-rules.js"() {
       init_clue_tables();
       init_outline();
       init_clue_project();
@@ -9033,7 +9033,7 @@ ${guide ? `${guide}
     }
   });
 
-  // PlotInjector/src/core/lines.js
+  // src/core/lines.js
   function sideSlots(lineStates, limit = 1) {
     let used = (lineStates || []).filter((s) => s.line.kind === "side" && s.state === "进行中");
     return { used: used.map((s) => s.line.id), limit, full: used.length >= limit };
@@ -9212,7 +9212,7 @@ ${guide ? `${guide}
 `) : "（暂时没有可以去做的剧情，当前场景写「无」）";
   }
   var LINE_SKIP_AFTER, ACU_SETTINGS_NS, ACU_GLOBAL_META, FILL_SOURCES, START_MIN_AI, START_TIMING, START_TRIES, aiFloorCount, LEGACY_FIELDS, LINE_CATALOG_COL, init_lines = __esm({
-    "PlotInjector/src/core/lines.js"() {
+    "src/core/lines.js"() {
       init_outline();
       init_clue_project();
       init_clue_tables();
@@ -9224,7 +9224,7 @@ ${guide ? `${guide}
     }
   });
 
-  // PlotInjector/src/core/fold.js
+  // src/core/fold.js
   function pauseRounds(ops, chat, line, need = FOLD_PAUSE_ROUNDS) {
     let list3 = Array.isArray(chat) ? chat : [], valid = (ops || []).filter((op) => anchorValid(op.at, list3)), mine = valid.filter((op) => op.kind === "line" && op.target === line.id && !["start", "deny", "skip"].includes(op.value)), last = mine[mine.length - 1];
     if (!last || last.value !== "pause") return { rounds: 0, floor: -1 };
@@ -9411,7 +9411,7 @@ ${guide ? `${guide}
     return new Set((status || []).filter((x) => ["folded", "lost", "check", "saved"].includes(x.st)).map((x) => x.row.code));
   }
   var ENDED_STATES, FOLD_AUTO_RELEASED, FOLD_QUIET, FOLD_PAUSE_ROUNDS, init_fold = __esm({
-    "PlotInjector/src/core/fold.js"() {
+    "src/core/fold.js"() {
       init_outline();
       init_clue_project();
       init_clue_tables();
@@ -9421,7 +9421,7 @@ ${guide ? `${guide}
     }
   });
 
-  // PlotInjector/src/app/progress-store.js
+  // src/app/progress-store.js
   function meta() {
     let c = ctx();
     return c && c.chatMetadata ? c.chatMetadata : null;
@@ -9477,14 +9477,14 @@ ${guide ? `${guide}
     );
   }
   var KEY, init_progress_store = __esm({
-    "PlotInjector/src/app/progress-store.js"() {
+    "src/app/progress-store.js"() {
       init_progress();
       init_st();
       KEY = "plotInjector";
     }
   });
 
-  // PlotInjector/src/app/clue-fold.js
+  // src/app/clue-fold.js
   function createFoldOps(d) {
     let fillStartAt = 0, busyFill = () => !!fillStartAt && Date.now() - fillStartAt < FILL_BUSY_MS, rawTables = (api) => entityTables(cloneTables2(api.exportTableAsJson())), binding = (p, kind) => ((kind === "fact" ? p.clue.bindings.facts : p.clue.bindings.knowledge) || [])[0] || null;
     function folds() {
@@ -9628,7 +9628,7 @@ ${guide ? `${guide}
     };
   }
   var SQL_WORD, FILL_BUSY_MS, rowKey, init_clue_fold = __esm({
-    "PlotInjector/src/app/clue-fold.js"() {
+    "src/app/clue-fold.js"() {
       init_fold();
       init_clue_tables();
       init_clue_progress();
@@ -9640,7 +9640,7 @@ ${guide ? `${guide}
     }
   });
 
-  // PlotInjector/src/core/plot-scene.js
+  // src/core/plot-scene.js
   function plotTimeText(table, column) {
     return `【剧情注入器：故事时间】
 表格记录的当前时间：{[sql "SELECT ${column} FROM ${table}"]}
@@ -9690,7 +9690,7 @@ ${guide ? `${guide}
 `) : typeof msg.qrf_plot == "string" ? msg.qrf_plot : "";
   }
   var PLOT_SUFFIX, PLOT_SCENE_TAG, PLOT_SCENE_MARK, PLOT_SCENE_NONE, PLOT_SCENE_TEXT, PLOT_TIME_TAG, plotTaskText, clone, isOurs, isAssistant, init_plot_scene = __esm({
-    "PlotInjector/src/core/plot-scene.js"() {
+    "src/core/plot-scene.js"() {
       init_outline();
       PLOT_SUFFIX = "（线索模式）", PLOT_SCENE_TAG = "pi_scene", PLOT_SCENE_MARK = "【剧情注入器：可去的剧情场景】", PLOT_SCENE_NONE = "无", PLOT_SCENE_TEXT = `${PLOT_SCENE_MARK}
 下面是现在可以展开的剧情场景（编号：要做的事；地点）。只用来判断这一轮该展开哪一个，不要在其他输出里提到。
@@ -9707,7 +9707,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     }
   });
 
-  // PlotInjector/src/app/clue-plot.js
+  // src/app/clue-plot.js
   function createPlotOps(d) {
     let lastSync = 0, builtFor = {}, scene = null, time2 = null, usable = (api) => !!api && API_FNS.every((k) => typeof api[k] == "function") && !(d.off && d.off()), current = (api) => {
       try {
@@ -9769,14 +9769,14 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     return { syncPreset, awaitScene, roundScene, roundTime, clear: () => (scene = null, time2 = null, lastSync = 0) };
   }
   var PLOT_WAIT, SYNC_GAP_MS, API_FNS, init_clue_plot = __esm({
-    "PlotInjector/src/app/clue-plot.js"() {
+    "src/app/clue-plot.js"() {
       init_plot_scene();
       init_st();
       PLOT_WAIT = { ms: 2e3, step: 100 }, SYNC_GAP_MS = 2e4, API_FNS = ["getCurrentPlotPreset", "getPlotPresetDetails", "importPlotPresetFromData", "switchPlotPreset"];
     }
   });
 
-  // PlotInjector/src/app/choice-log.js
+  // src/app/choice-log.js
   function readChoiceLog(chat, projectId, { enabled = !1, generating = !1 } = {}) {
     let choices = /* @__PURE__ */ new Map(), ending = null;
     if (!enabled || !Array.isArray(chat)) return { enabled: !!enabled, choices, ending, stateOf: () => null };
@@ -9801,13 +9801,13 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     return isUser(message) ? (message.extra = message.extra || {}, message.extra[MSG_KEY] = { ...message.extra[MSG_KEY] || {}, [key]: rec }, !0) : !1;
   }
   var MSG_KEY, isUser, isReply, hasText, init_choice_log = __esm({
-    "PlotInjector/src/app/choice-log.js"() {
+    "src/app/choice-log.js"() {
       init_choice();
       MSG_KEY = "plot_injector", isUser = (m) => !!m && m.is_user && !m.is_system, isReply = (m) => !!m && !m.is_user && !m.is_system, hasText = (m) => String(m && m.mes || "").trim().length > 0;
     }
   });
 
-  // PlotInjector/src/app/choice-runtime.js
+  // src/app/choice-runtime.js
   function createChoiceOps({ compute, project, enabled, generating = () => !1, fillBusy = () => !1, chatMessages: chatMessages2, chatId: chatId2, act, invalidate, note, save: save5, getProgress = () => null, setProgress = () => {
   } }) {
     let pending = null, cued = { key: "", set: /* @__PURE__ */ new Set() }, scopeKey = () => `${chatId2()}|${(project() || {}).id || ""}`;
@@ -9893,7 +9893,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     return { view, pick, cancel, off, commit: commit3, handled, armEnding, cue, setAttr };
   }
   var ENDING_SENTENCE, init_choice_runtime = __esm({
-    "PlotInjector/src/app/choice-runtime.js"() {
+    "src/app/choice-runtime.js"() {
       init_choice();
       init_clue_tables();
       init_clue_rules();
@@ -9902,7 +9902,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     }
   });
 
-  // PlotInjector/src/core/clue-audit.js
+  // src/core/clue-audit.js
   function normText(text6) {
     return String(text6 || "").replace(/\s+/g, "");
   }
@@ -10032,7 +10032,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
 `) : isPlainObject(payload) ? requestToText(payload.chat || payload.messages || payload.prompt || payload.finalPrompt || "") : "";
   }
   var AUDIT_MIN, AUDIT_SAMPLE, AUDIT_MAX_PER_SOURCE, IF_BLOCK_RE, init_clue_audit = __esm({
-    "PlotInjector/src/core/clue-audit.js"() {
+    "src/core/clue-audit.js"() {
       init_clue_model();
       init_outline();
       init_clue_project();
@@ -10041,7 +10041,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     }
   });
 
-  // PlotInjector/src/app/clue-runtime.js
+  // src/app/clue-runtime.js
   function acuApi() {
     return hostWindow().AutoCardUpdaterAPI || window.AutoCardUpdaterAPI || null;
   }
@@ -11313,7 +11313,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     };
   }
   var CLUE_LOG_MAX, ROUND_TTL_MS, PENDING_TTL_MS, CANDIDATE_KEEP, init_clue_runtime = __esm({
-    "PlotInjector/src/app/clue-runtime.js"() {
+    "src/app/clue-runtime.js"() {
       init_setting();
       init_clue_rules();
       init_clue_progress();
@@ -11334,7 +11334,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     }
   });
 
-  // PlotInjector/src/trpg/trpg-clue-progress.js
+  // src/trpg/trpg-clue-progress.js
   function anchorOf2(chat, index) {
     let list3 = Array.isArray(chat) ? chat : [], i = Number.isInteger(index) && index >= 0 && index < list3.length ? index : list3.length - 1, msg = list3[i];
     return i < 0 || !msg ? { i: -1, swipe: 0, stamp: "" } : { i, swipe: Number(msg.swipe_id) || 0, stamp: String(msg.send_date ?? "") };
@@ -11490,7 +11490,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
 `) : "";
   }
   var CLUE_OP_KINDS2, STAY_WORDS2, init_trpg_clue_progress = __esm({
-    "PlotInjector/src/trpg/trpg-clue-progress.js"() {
+    "src/trpg/trpg-clue-progress.js"() {
       init_outline();
       CLUE_OP_KINDS2 = ["open", "done", "skip", "fact", "focus", "pause", "line", "stage"];
       STAY_WORDS2 = {
@@ -11501,7 +11501,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     }
   });
 
-  // PlotInjector/src/trpg/trpg-kp.js
+  // src/trpg/trpg-kp.js
   function aiFloorCount2(messages) {
     return (messages || []).filter((m) => m && !m.is_user).length;
   }
@@ -11775,7 +11775,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     return skipped.length && parts.push(`跳过：${skipped.map((x) => `${x.name}（${NPC_SKIP[x.reason] || x.reason}）`).join("、")}`), parts.join("。") + "。";
   }
   var KP_LEVELS, KP_STUCK_ROUNDS, KP_HOST_RULE, KP_UNSET_SOURCES, KP_UNSET_HINT, got, STUCK_VERDICTS, STUCK_ADVICE, STEER_VERDICTS, NPC_FAIL, NPC_SKIP, init_trpg_kp = __esm({
-    "PlotInjector/src/trpg/trpg-kp.js"() {
+    "src/trpg/trpg-kp.js"() {
       init_trpg_clue_project();
       init_trpg_clue_rules();
       init_trpg();
@@ -11802,7 +11802,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     }
   });
 
-  // PlotInjector/src/trpg/trpg-rows.js
+  // src/trpg/trpg-rows.js
   function trpgWantFacts(compiled, state, snap2, prog, config, { depth = TRPG_ROW_DEPTH, cap = TRPG_ROW_CAP } = {}) {
     let want = /* @__PURE__ */ new Set(), have = /* @__PURE__ */ new Set(), add = (ns) => ns.status !== "locked" && gives2(ns.node).forEach((f) => want.add(f));
     for (let ns of state && state.nodeStates || []) add(ns);
@@ -11835,7 +11835,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     return (code) => !produced.has(code) || want.has(code);
   }
   var TRPG_ROW_DEPTH, TRPG_ROW_CAP, gives2, init_trpg_rows = __esm({
-    "PlotInjector/src/trpg/trpg-rows.js"() {
+    "src/trpg/trpg-rows.js"() {
       init_trpg_clue_rules();
       init_trpg_clue_project();
       init_outline();
@@ -11843,7 +11843,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     }
   });
 
-  // PlotInjector/src/trpg/trpg-clue-audit.js
+  // src/trpg/trpg-clue-audit.js
   function normText2(text6) {
     return String(text6 || "").replace(/\s+/g, "");
   }
@@ -11937,7 +11937,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
 `) : isPlainObject(payload) ? requestToText2(payload.chat || payload.messages || payload.prompt || payload.finalPrompt || "") : "";
   }
   var AUDIT_MIN2, AUDIT_SAMPLE2, AUDIT_MAX_PER_SOURCE2, init_trpg_clue_audit = __esm({
-    "PlotInjector/src/trpg/trpg-clue-audit.js"() {
+    "src/trpg/trpg-clue-audit.js"() {
       init_trpg_clue_model();
       init_outline();
       init_trpg_clue_project();
@@ -11945,7 +11945,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     }
   });
 
-  // PlotInjector/src/trpg/trpg-clue-runtime.js
+  // src/trpg/trpg-clue-runtime.js
   function acuApi2() {
     return hostWindow().AutoCardUpdaterAPI || window.AutoCardUpdaterAPI || null;
   }
@@ -12666,7 +12666,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     };
   }
   var CLUE_LOG_MAX2, ROUND_TTL_MS2, CANDIDATE_KEEP2, init_trpg_clue_runtime = __esm({
-    "PlotInjector/src/trpg/trpg-clue-runtime.js"() {
+    "src/trpg/trpg-clue-runtime.js"() {
       init_setting();
       init_trpg_clue_rules();
       init_trpg_clue_progress();
@@ -12686,7 +12686,7 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     }
   });
 
-  // PlotInjector/src/trpg/trpg-route.js
+  // src/trpg/trpg-route.js
   function viewIsTrpg(view) {
     try {
       return isTrpg(view && typeof view.project == "function" ? view.project() : null);
@@ -12710,14 +12710,14 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
     return out;
   }
   var outlineWord, settingWord, BOTH, init_trpg_route = __esm({
-    "PlotInjector/src/trpg/trpg-route.js"() {
+    "src/trpg/trpg-route.js"() {
       init_trpg();
       outlineWord = (project) => isTrpg(project) ? "模组" : "大纲", settingWord = (project) => isTrpg(project) ? "公共设定" : "设定";
       BOTH = /* @__PURE__ */ new Set(["stop", "setLineBar", "hideLineBar", "onChatChanged", "endRound", "discardPendingCandidates"]);
     }
   });
 
-  // PlotInjector/src/host/llm.js
+  // src/host/llm.js
   function apiBase(endpoint) {
     let base = String(endpoint || "").trim().replace(/\/+$/, "");
     if (!base) throw new Error("请先填写接口地址");
@@ -12783,7 +12783,19 @@ ${facts.length ? facts.map((f) => `- ${f}`).join(`
   }
   function stripThinking(text6) {
     let out = String(text6 || "");
-    return out = out.replace(/^\s*<(think|thinking)>[\s\S]*?<\/\1>\s*/i, ""), out.trim();
+    return out = out.replace(/<(think|thinking|reasoning)\b[^>]*>[\s\S]*?<\/\1>/gi, ""), out.trim();
+  }
+  function splitStreamThinking(rawText, extraReasoning = "") {
+    let source = String(rawText || ""), thinkText = String(extraReasoning || "");
+    source = source.replace(/<(think|thinking|reasoning)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, _tag, inner) => (thinkText += inner, ""));
+    let thinking = !1, unclosed = /<(think|thinking|reasoning)\b[^>]*>([\s\S]*)$/i.exec(source);
+    unclosed && (thinking = !0, thinkText += unclosed[2], source = source.slice(0, unclosed.index));
+    let visible = source.replace(/^\s+/, "");
+    return !visible && thinkText.length > 0 && !String(rawText || "").trim() && (thinking = !0), {
+      visible,
+      thinking: thinking && !visible,
+      thinkChars: thinkText.replace(/\s+/g, "").length
+    };
   }
   async function viaTavern(messages) {
     let mark = `[剧情注入器后台任务 ${Math.random().toString(36).slice(2, 10)}，与正文无关]`, i = messages.findIndex((m) => m && m.role === "system"), tagged = i >= 0 ? messages.map((m, k) => k === i ? { ...m, content: `${m.content}
@@ -12796,14 +12808,14 @@ ${mark}` } : m) : [{ role: "system", content: mark }, ...messages];
       backgroundMarks.delete(mark);
     }
   }
-  async function viaCustom(messages, llm, signal, onText = null) {
+  async function viaCustom(messages, llm, signal, { useStream = !0, onText = null, onBeat = null } = {}) {
     if (!String(llm.model || "").trim()) throw new Error("请先选择模型");
     let body = { ...connection(llm), model: llm.model, stream: !1, messages }, temperature = Number(llm.temperature);
-    if (llm.temperature !== "" && Number.isFinite(temperature) && (body.temperature = temperature), onText) return viaCustomStream(body, llm, signal, onText);
+    if (llm.temperature !== "" && Number.isFinite(temperature) && (body.temperature = temperature), useStream) return viaCustomStream(body, llm, signal, onText, onBeat);
     let data = await postBackend("generate", body, llm, signal);
     return String(data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || "");
   }
-  async function viaCustomStream(body, llm, signal, onText) {
+  async function viaCustomStream(body, llm, signal, onText = null, onBeat = null) {
     let res = await hostWindow().fetch("/api/backends/chat-completions/generate", {
       method: "POST",
       cache: "no-cache",
@@ -12811,21 +12823,29 @@ ${mark}` } : m) : [{ role: "system", content: mark }, ...messages];
       headers: { ...requestHeaders(), "Content-Type": "application/json" },
       body: JSON.stringify({ ...body, stream: !0 })
     });
-    if (!res.ok || !res.body) {
+    if (!res.ok || !res.body || typeof res.body.getReader != "function") {
       let text6 = await res.text(), data2 = null;
       try {
         data2 = JSON.parse(text6);
       } catch {
+        data2 = res.ok ? sseToJson(text6) : null;
       }
       if (!res.ok || !data2 || data2.error) {
         let detail = safeDetail(data2 && data2.error && (data2.error.message || data2.error) || data2 && data2.message || text6, llm.apiKey);
         throw new Error(`接口请求失败${res.ok ? "" : `（HTTP ${res.status}）`}${detail ? `：${detail}` : ""}`);
       }
-      return String(data2.choices && data2.choices[0] && data2.choices[0].message && data2.choices[0].message.content || "");
+      let full2 = String(data2.choices && data2.choices[0] && data2.choices[0].message && data2.choices[0].message.content || "");
+      return full2 && onText && onText(full2, { reasoning: "" }), full2;
     }
-    let reader = res.body.getReader(), decoder = new TextDecoder(), buf = "", raw = "", sawData = !1, out = "", take = (line) => {
-      let m = /^data:\s?(.*)$/.exec(line.trim());
-      if (!m || (sawData = !0, m[1] === "[DONE]")) return;
+    let reader = res.body.getReader(), decoder = new TextDecoder(), buf = "", raw = "", sawData = !1, out = "", reasoning = "", take = (line) => {
+      let trimmed = line.trim();
+      if (!trimmed) return;
+      if (trimmed.startsWith(":")) {
+        onBeat && onBeat();
+        return;
+      }
+      let m = /^data:\s?(.*)$/.exec(trimmed);
+      if (!m || (sawData = !0, onBeat && onBeat(), m[1] === "[DONE]")) return;
       let data2;
       try {
         data2 = JSON.parse(m[1]);
@@ -12833,8 +12853,8 @@ ${mark}` } : m) : [{ role: "system", content: mark }, ...messages];
         return;
       }
       if (data2 && data2.error) throw new Error(`接口请求失败：${safeDetail(data2.error.message || data2.error, llm.apiKey)}`);
-      let delta = data2 && data2.choices && data2.choices[0] && (data2.choices[0].delta || data2.choices[0].message), piece = delta && typeof delta.content == "string" ? delta.content : "";
-      out += piece, onText(out);
+      let delta = data2 && data2.choices && data2.choices[0] && (data2.choices[0].delta || data2.choices[0].message), piece = delta && typeof delta.content == "string" ? delta.content : "", rPiece = delta && typeof delta.reasoning_content == "string" ? delta.reasoning_content : delta && typeof delta.reasoning == "string" ? delta.reasoning : "";
+      out += piece, reasoning += rPiece, onText && (piece || rPiece) && onText(out, { reasoning });
     };
     for (; ; ) {
       let { value, done } = await reader.read();
@@ -12856,21 +12876,22 @@ ${mark}` } : m) : [{ role: "system", content: mark }, ...messages];
       let detail = safeDetail(data && data.error && (data.error.message || data.error) || data && data.message || raw, llm.apiKey);
       throw new Error(`接口请求失败${detail ? `：${detail}` : ""}`);
     }
-    return String(data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || "");
+    let full = String(data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || "");
+    return full && onText && onText(full, { reasoning: "" }), full;
   }
   async function requestLlm(messages, llm, { timeoutMs = 18e4, signal, onText } = {}) {
-    let view = hostWindow();
-    onText && llm.source === "custom" && llm.stream === "off" && (onText = null, timeoutMs = Math.max(timeoutMs, 6e5));
+    let view = hostWindow(), isCustom = !!(llm && llm.source === "custom"), useStream = isCustom && llm.stream !== "off";
+    !useStream && onText && isCustom && (onText = null, timeoutMs = Math.max(timeoutMs, 6e5));
     let controller = new view.AbortController(), timer, onAbort = null, fail = null, arm = () => {
       view.clearTimeout(timer), timer = view.setTimeout(() => {
         controller.abort(), fail && fail(new Error("请求超时"));
       }, timeoutMs);
     }, timeout = new Promise((_, reject) => {
       fail = reject, arm();
-    }), live2 = onText ? (text6) => {
+    }), live2 = useStream && onText ? (text6, meta2) => {
       arm();
       try {
-        onText(text6);
+        onText(text6, meta2 || { reasoning: "" });
       } catch {
       }
     } : null, stopped = new Promise((_, reject) => {
@@ -12881,7 +12902,7 @@ ${mark}` } : m) : [{ role: "system", content: mark }, ...messages];
       }, signal.aborted ? onAbort() : signal.addEventListener("abort", onAbort, { once: !0 }));
     });
     try {
-      let job = llm.source === "custom" ? viaCustom(messages, llm, controller.signal, live2) : viaTavern(messages);
+      let job = isCustom ? viaCustom(messages, llm, controller.signal, { useStream, onText: live2, onBeat: arm }) : viaTavern(messages);
       job.catch(() => {
       });
       let text6 = stripThinking(await Promise.race([job, timeout, stopped]));
@@ -12922,18 +12943,18 @@ ${mark}` } : m) : [{ role: "system", content: mark }, ...messages];
     throw new Error("当前酒馆不支持后台生成，请改用独立接口");
   }
   var backgroundMarks, init_llm = __esm({
-    "PlotInjector/src/host/llm.js"() {
+    "src/host/llm.js"() {
       init_st();
       backgroundMarks = /* @__PURE__ */ new Set();
     }
   });
 
-  // PlotInjector/src/ui/styles.js
+  // src/ui/styles.js
   function foldIcon(open) {
     return `<span class="pi-fold-ic${open ? " is-open" : ""}">${ICONS.chev}</span>`;
   }
   var CSS, ICONS, CHOICE_CSS, init_styles = __esm({
-    "PlotInjector/src/ui/styles.js"() {
+    "src/ui/styles.js"() {
       CSS = `
 .pi-root{--pi-accent:#E8507B;--pi-accent-soft:#FEF0F3;--pi-dark:#1E1E2E;--pi-bg:#FFFFFF;--pi-surf:#F3F4F7;--pi-fill:#F5F6F8;--pi-fill2:#ECEDF1;--pi-line:#ECECF1;--pi-rule:#C9CAD3;--pi-txt:#1E1E2E;--pi-txt2:#7C7C8A;--pi-ok:#2E9E6A;--pi-ok-soft:#E9F7F0;--pi-warn:#C98A12;--pi-warn-soft:#FDF5E4;--pi-danger:#D64545;--pi-danger-soft:#FDEDED;--pi-add:#E9F7F0;--pi-del:#FDEDED;--pi-on-dark:#FFFFFF;--pi-knob:#FFFFFF;--pi-user-bg:#1E1E2E;--pi-user-txt:#FFFFFF;--pi-user-txt2:#B4B4C0;--pi-user-hover:#34344A;--pi-r:14px;--pi-r-in:10px;--pi-shadow:0 8px 32px rgba(0,0,0,.15);--pi-font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;--pi-mono:Consolas,"JetBrains Mono",monospace;font-family:var(--pi-font);color:var(--pi-txt);font-size:14px;line-height:1.55}
 .pi-root.is-night{--pi-accent:#F0688F;--pi-accent-soft:#3A2230;--pi-dark:#E6E6EE;--pi-bg:#1F1F2A;--pi-surf:#16161F;--pi-fill:#282835;--pi-fill2:#313140;--pi-line:#2C2C38;--pi-rule:#4A4A5A;--pi-txt:#E6E6EE;--pi-txt2:#9A9AA8;--pi-ok:#4CC08A;--pi-ok-soft:#1C3329;--pi-warn:#E0A63A;--pi-warn-soft:#3A3020;--pi-danger:#EF6B6B;--pi-danger-soft:#3D2224;--pi-add:#1C3329;--pi-del:#3D2224;--pi-on-dark:#16161F;--pi-knob:#F4F4F8;--pi-user-bg:#3A3A4C;--pi-user-txt:#E6E6EE;--pi-user-txt2:#A8A8B6;--pi-user-hover:#4A4A5E;--pi-shadow:0 8px 32px rgba(0,0,0,.5);color-scheme:dark}
@@ -13889,7 +13910,7 @@ label.pi-wb-row{cursor:pointer}
     }
   });
 
-  // PlotInjector/src/ui/dom.js
+  // src/ui/dom.js
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
   }
@@ -13971,7 +13992,7 @@ label.pi-wb-row{cursor:pointer}
     });
   }
   var STYLE_ID, night, isNight, init_dom = __esm({
-    "PlotInjector/src/ui/dom.js"() {
+    "src/ui/dom.js"() {
       init_st();
       init_styles();
       STYLE_ID = "pi-style";
@@ -13980,7 +14001,7 @@ label.pi-wb-row{cursor:pointer}
     }
   });
 
-  // PlotInjector/src/core/check.js
+  // src/core/check.js
   function cleanFloorText(text6, limit = 3e3) {
     let out = String(text6 || "");
     return out = out.replace(/<(think|thinking|reasoning|status|statusbar|状态栏|details)\b[^>]*>[\s\S]*?<\/\1>/gi, ""), out = out.replace(/```[\s\S]*?```/g, ""), out = out.replace(/<\s*剧情推进\s*\/?\s*>/g, ""), out = out.replace(/<[^>\n]{1,80}>/g, ""), out = out.replace(/\n{3,}/g, `
@@ -14169,7 +14190,7 @@ ${floor.text}`)].join(`
     ];
   }
   var PERSONA_KEY, PERSONA_RULE, FACT_KEY, FACT_RULE, WORLD_SIM_KEYS, WORLD_SIM_RULE, EMPTY_NAMES, isEmptyName, CLOCK_TICK_MAX, names, init_check = __esm({
-    "PlotInjector/src/core/check.js"() {
+    "src/core/check.js"() {
       init_world_sim();
       PERSONA_KEY = '"personas":[{"line":"线名","to":"下一阶段名","floor":依据所在楼号,"reason":"一句话依据"}]', PERSONA_RULE = "personas 对照【人设阶段】：只填正文里已经写出、满足该线「进入条件」的线；to 只能填该线的下一阶段名，不能跳段、不能退回；floor 填依据所在的楼号，reason 写一句依据。没有满足的就填空数组。";
       FACT_KEY = '"facts":[{"id":"编号","floor":写出这件事的楼号}]', FACT_RULE = "facts 对照【待确认的事】：只有正文已经明确写出这件事发生了才填，id 原样照抄，floor 填写出它的楼号。只是提到、计划、猜测、角色以为的都不算。没有就填空数组。";
@@ -14185,7 +14206,7 @@ ${floor.text}`)].join(`
     }
   });
 
-  // PlotInjector/src/trpg/trpg-kp-check.js
+  // src/trpg/trpg-kp-check.js
   function recentTwo(messages, limit = 4e3) {
     let out = [];
     for (let i = (messages || []).length - 1; i >= 0 && out.length < 2; i -= 1) {
@@ -14451,7 +14472,7 @@ ${rules}`
     return entry.recheck != null ? `重新核实第${entry.recheck}–${entry.floor}楼 · 拿到${got2}条线索 · ${entry.conds.filter((x) => x.ok).length}个条件成立` : `拿到${got2}条线索 · ${entry.scene ? `场景${entry.scene}` : "场景没变"} · ${entry.off ? "偏离了模组" : "未偏离"}`;
   }
   var KP_LOG_MAX, KP_NOTE, QUOTE_MIN, KP_OFF_KINDS, KP_OFF_GENERIC, kpOffText, kpAutoOn, flag, str3, offKindOf, RECHECK_FLOORS, RECHECK_MAX, AUTO_VERIFY_STEPS, RECHECK_FACT_MAX, init_trpg_kp_check = __esm({
-    "PlotInjector/src/trpg/trpg-kp-check.js"() {
+    "src/trpg/trpg-kp-check.js"() {
       init_check();
       init_trpg();
       init_trpg_clue_rules();
@@ -14470,7 +14491,7 @@ ${rules}`
     }
   });
 
-  // PlotInjector/src/trpg/trpg-check-board.js
+  // src/trpg/trpg-check-board.js
   function checkWhat(skill, level) {
     return `${skill}${level && level !== "普通" ? `（${level}）` : ""}`;
   }
@@ -14563,7 +14584,7 @@ ${rules}`
     };
   }
   var OPEN, NUDGE_FLOORS, init_trpg_check_board = __esm({
-    "PlotInjector/src/trpg/trpg-check-board.js"() {
+    "src/trpg/trpg-check-board.js"() {
       init_trpg_clue_project();
       init_trpg_clue_rules();
       init_trpg();
@@ -14574,13 +14595,13 @@ ${rules}`
     }
   });
 
-  // PlotInjector/src/core/guide.js
+  // src/core/guide.js
   function resolveGuide(settings) {
     let s = settings || {}, key = GUIDE_PRESETS.some((x) => x.value === s.guidePreset) ? s.guidePreset : "generic", p = GUIDE_PRESETS.find((x) => x.value === key), custom = String(s.guide || "").trim();
     return key === "custom" && !custom && (p = GUIDE_PRESETS[0]), { preset: p.value, title: p.title, text: key === "custom" && custom ? custom : p.text, opener: p.opener };
   }
   var FANFIC_GUIDE, GENERIC_GUIDE, GUIDE_PRESETS, BUILTIN_GUIDE, init_guide = __esm({
-    "PlotInjector/src/core/guide.js"() {
+    "src/core/guide.js"() {
       FANFIC_GUIDE = `# 同人世界观速成
 
 ## 用途
@@ -14853,7 +14874,7 @@ NSFW指引（涉及成人内容时）:
     }
   });
 
-  // PlotInjector/src/core/clue-template.js
+  // src/core/clue-template.js
   function clueTplExport(name, extra = {}) {
     return {
       enabled: !1,
@@ -15227,7 +15248,7 @@ ${tail}` };
     }
   }
   var FACT_VERIFIED_OLD, FACT_VERIFIED_RULE, EVIDENCE_TEXT, EVIDENCE_REWRITES, rewriteEvidence, CLUE_TPL_MARK_BEGIN, CLUE_TPL_MARK_END, CLUE_TPL_PLACE, CLUE_TPL_REALTIME, CLUE_TPL_EVIDENCE, CLUE_SCENE_CATALOG_HEAD, GLOBAL_TABLE_NAMES, GLOBAL_TIME_COLS, GLOBAL_PLACE_COLS, CLUE_TPL_DEFAULTS, CLUE_TPL_CHAR_COLS, CLUE_TPL_RULES, CLUE_TPL_REPLACE, init_clue_template = __esm({
-    "PlotInjector/src/core/clue-template.js"() {
+    "src/core/clue-template.js"() {
       init_lines();
       init_outline();
       FACT_VERIFIED_OLD = "已核实：正文里主角实际取得了这项结果，而且有可靠依据（亲眼看到实物、读到原件、得到明确验证）。", FACT_VERIFIED_RULE = "    · 已核实：正文里实际出现了这一行口径所说的结果（口径写了由谁取得，以那个人为准），而且有可靠依据（亲眼看到实物、读到原件、得到明确验证）。", EVIDENCE_TEXT = "- 依据：写故事里的时间和情节，如「周一晚 码头仓库 看守交出账本」。时间照正文或全局表写，拿不准就只写情节。不写楼层号（你看到的对话没有楼层编号）。", EVIDENCE_REWRITES = [
@@ -15301,7 +15322,7 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
     }
   });
 
-  // PlotInjector/src/core/prompts.js
+  // src/core/prompts.js
   function discussSystemPrompt({ guide, refs, persona = "" }) {
     let g = typeof guide == "string" ? { text: guide, title: "写作基准" } : guide || {}, parts = [
       g.opener || "你在帮用户构思一个故事的设定和剧情：一起把世界观、人物处境、信息差和大纲方向想清楚。",
@@ -15758,7 +15779,7 @@ ${list3.join(`
 要数好几个人时：表里有能数的列，就用 {计数: …}，例：「至少三个人关系到 2 以上」、关系表有「阶段」列 → {计数: {表: 关系表, 条件: 阶段 >= 2, 至少: 3}}，这种不要写成人工。表里没有能代表它的列（如「和几个人单独来往过」，表里没有记单独来往的列），不要硬凑，开启条件不写，写「开启方式: 人工」，把原来的要求写进「原开启条件」（一句话）。` : "";
   }
   var SAMPLE_STAGE, FOLD_KEEP, FOLD_CHARS, refBlock, OUTLINE_RULES, ONE_LINE_RULE, STAGE_OPS, SETTING_SECRET_RULE, CLUE_SAMPLE_STAGE, CLUE_OUTLINE_RULES, YAML_BLOCK_HEAD, BRIEF_RULE, ENTRY_HINT_RULE, CLUE_LINE_RULES, CLUE_OUTLINE_RULES_WITH_LINES, CATALOG_NOTE_HINT, CLUE_OWN_SHEETS, init_prompts = __esm({
-    "PlotInjector/src/core/prompts.js"() {
+    "src/core/prompts.js"() {
       init_choice();
       init_outline();
       init_clue_template();
@@ -15963,9 +15984,36 @@ ${CLUE_LINE_RULES.join(`
     }
   });
 
-  // PlotInjector/src/ui/ai.js
-  function ask(view, role, messages, { signal, onText } = {}) {
-    return requestLlm(messages, resolveLlm(view.data.settings(), role), { signal, onText });
+  // src/ui/ai.js
+  function roleLiveLabel(role) {
+    return liveRoleText.get(role) || "";
+  }
+  function paintRoleLive(role) {
+    let doc = hostDocument();
+    if (!doc) return;
+    let label = roleLiveLabel(role);
+    doc.querySelectorAll("[data-ai-live]").forEach((el2) => {
+      el2.dataset.aiLive === role && (el2.textContent = label);
+    });
+  }
+  async function ask(view, role, messages, { signal, onText } = {}) {
+    if (onText) return requestLlm(messages, resolveLlm(view.data.settings(), role), { signal, onText });
+    let lastPaint = 0;
+    liveRoleText.delete(role);
+    try {
+      return await requestLlm(messages, resolveLlm(view.data.settings(), role), {
+        signal,
+        onText: (raw, meta2) => {
+          let { visible, thinkChars } = splitStreamThinking(raw, meta2 && meta2.reasoning), label = visible.length > 0 ? ` ${visible.length}字` : thinkChars > 0 ? ` 思考${thinkChars}字` : "";
+          if (!label) return;
+          liveRoleText.set(role, label);
+          let now = Date.now();
+          now - lastPaint > 200 && (lastPaint = now, paintRoleLive(role));
+        }
+      });
+    } finally {
+      liveRoleText.delete(role), paintRoleLive(role);
+    }
   }
   function guideText(view) {
     return guideInfo(view).text;
@@ -15988,16 +16036,18 @@ ${CLUE_LINE_RULES.join(`
   function guideInfo(view) {
     return resolveGuide(view.data.settings());
   }
-  var init_ai = __esm({
-    "PlotInjector/src/ui/ai.js"() {
+  var liveRoleText, init_ai = __esm({
+    "src/ui/ai.js"() {
       init_guide();
       init_prompts();
       init_store();
       init_llm();
+      init_st();
+      liveRoleText = /* @__PURE__ */ new Map();
     }
   });
 
-  // PlotInjector/src/trpg/mod/module.js
+  // src/trpg/mod/module.js
   function readLevel(v) {
     let s = text3(v).replace(/\s/g, "");
     return s ? /极难|extreme|1\/5|五分之一/i.test(s) ? "极难" : /困难|hard|1\/2|二分之一|一半/i.test(s) ? "困难" : /普通|常规|regular|normal|一般/i.test(s) ? "普通" : "" : "普通";
@@ -16135,7 +16185,7 @@ ${CLUE_LINE_RULES.join(`
     return [];
   }
   var STRUCTURES, NATURES, LEVELS2, isModuleProject, text3, list2, ids, readHidden, moduleScene, init_module = __esm({
-    "PlotInjector/src/trpg/mod/module.js"() {
+    "src/trpg/mod/module.js"() {
       init_outline();
       init_trpg();
       STRUCTURES = ["线性", "沙盒", "混合"], NATURES = ["关键", "辅助", "氛围"], LEVELS2 = ["普通", "困难", "极难"], isModuleProject = (project) => !!(isTrpg(project) && isPlainObject(project.trpg.module)), text3 = (v) => v == null ? "" : typeof v == "string" ? v.trim() : typeof v == "number" ? String(v) : "", list2 = (v) => Array.isArray(v) ? v : v == null || v === "" ? [] : [v], ids = (v) => list2(v).flatMap((x) => typeof x == "string" ? x.split(/[、,，\s]+/) : [x]).map(text3).filter(Boolean);
@@ -16144,7 +16194,7 @@ ${CLUE_LINE_RULES.join(`
     }
   });
 
-  // PlotInjector/src/trpg/mod/run-state.js
+  // src/trpg/mod/run-state.js
   function enter(mod, b) {
     return b ? { beat: b.id, scene: b.kind === "fixed" ? b.scene : "", roundsLeft: b.kind === "free" ? b.rounds : 0 } : { beat: "", scene: "", roundsLeft: 0 };
   }
@@ -16220,7 +16270,7 @@ ${CLUE_LINE_RULES.join(`
     return at.swipe !== void 0 && JSON.stringify(pickSched(st10)) !== JSON.stringify(pickSched(next)) && (hist = [...hist, { at: { floor: opts.floor ?? 0, ...at }, prev: pickSched(st10) }].slice(-HIST_MAX)), { ...next, hist };
   }
   var anchored, gotValid, beatIndex, SCHED, HIST_MAX, pickSched, histValid, currentBeat, go, allGot, clockText3, usedEvents, whenEvents, init_run_state = __esm({
-    "PlotInjector/src/trpg/mod/run-state.js"() {
+    "src/trpg/mod/run-state.js"() {
       init_module();
       init_trpg();
       init_trpg_clue_progress();
@@ -16236,7 +16286,7 @@ ${CLUE_LINE_RULES.join(`
     }
   });
 
-  // PlotInjector/src/trpg/mod/run-table.js
+  // src/trpg/mod/run-table.js
   function modTableGot(project, mod) {
     try {
       let api = acuApi2(), fb = (project.clue && project.clue.bindings && project.clue.bindings.facts || [])[0];
@@ -16249,14 +16299,14 @@ ${CLUE_LINE_RULES.join(`
     }
   }
   var init_run_table = __esm({
-    "PlotInjector/src/trpg/mod/run-table.js"() {
+    "src/trpg/mod/run-table.js"() {
       init_trpg_clue_runtime();
       init_trpg_clue_tables();
       init_module();
     }
   });
 
-  // PlotInjector/src/trpg/mod/run-push.js
+  // src/trpg/mod/run-push.js
   function kpRulesBlock(settingText) {
     let block = splitBlocks(settingText).find((b) => b.title === KP_BLOCK && !b.cont);
     return block ? block.text.trim() : "";
@@ -16310,7 +16360,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     return { lines: lines3, revealed };
   }
   var init_run_push = __esm({
-    "PlotInjector/src/trpg/mod/run-push.js"() {
+    "src/trpg/mod/run-push.js"() {
       init_setting();
       init_trpg();
       init_module();
@@ -16320,7 +16370,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     }
   });
 
-  // PlotInjector/src/trpg/trpg-steer.js
+  // src/trpg/trpg-steer.js
   function nodeName2(ns) {
     return ns.node.name || ns.node.uid;
   }
@@ -16351,7 +16401,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     return { recent, stage, rules: block ? block.text : "", facts };
   }
   var result, VERDICT_BADGE, steerActions, init_trpg_steer = __esm({
-    "PlotInjector/src/trpg/trpg-steer.js"() {
+    "src/trpg/trpg-steer.js"() {
       init_dom();
       init_st();
       init_trpg_clue_rules();
@@ -16406,7 +16456,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     }
   });
 
-  // PlotInjector/src/trpg/trpg-kp-verify-ui.js
+  // src/trpg/trpg-kp-verify-ui.js
   function stageDoneSet(compute) {
     let c = compute();
     return new Set(c ? [...c.state.stageStates].filter(([, s]) => s.done).map(([id]) => id) : []);
@@ -16446,7 +16496,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     return done ? (toast("success", `已写入${done.facts}条线索、${done.conds}个条件。${stageNote(compute, before)}`), !0) : (toast("info", "聊天或项目已切换，没有写入。"), !1);
   }
   var recheckHits, init_trpg_kp_verify_ui = __esm({
-    "PlotInjector/src/trpg/trpg-kp-verify-ui.js"() {
+    "src/trpg/trpg-kp-verify-ui.js"() {
       init_dom();
       init_st();
       init_outline();
@@ -16454,7 +16504,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     }
   });
 
-  // PlotInjector/src/host/worldbook.js
+  // src/host/worldbook.js
   function boundBookNames() {
     let c = ctx(), names2 = [], add = (name, source) => {
       let value = typeof name == "string" ? name.trim() : "";
@@ -16708,7 +16758,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     return "";
   }
   var queues, clone2, ENTRY_FIELDS, BLANK_ENTRY, nextUid, init_worldbook = __esm({
-    "PlotInjector/src/host/worldbook.js"() {
+    "src/host/worldbook.js"() {
       init_st();
       queues = /* @__PURE__ */ new Map();
       clone2 = (value) => hostWindow().structuredClone ? hostWindow().structuredClone(value) : JSON.parse(JSON.stringify(value));
@@ -16743,7 +16793,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     }
   });
 
-  // PlotInjector/src/ui/choice-card.js
+  // src/ui/choice-card.js
   function dicePopHtml(rec) {
     let mods = (rec.mods || []).map((m) => `${m.name} ${m.value > 0 ? "+" : ""}${m.value}`).join("，");
     return `<div class="pi-dice-faces">${face(rec.dice[0])}${face(rec.dice[1])}</div><div>${mods ? `<span class="pi-dice-g">${esc(mods)}</span><br>` : ""}合计 ${rec.total}，<span class="pi-dice-tier">${esc(rec.tier)}</span></div>`;
@@ -16894,7 +16944,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     return !!view.data.settings().choiceLab && isClueMode(project) && !(project && project.trpg && project.trpg.on);
   }
   var DIE, PIPS, face, choiceRunActions, init_choice_card = __esm({
-    "PlotInjector/src/ui/choice-card.js"() {
+    "src/ui/choice-card.js"() {
       init_st();
       init_dom();
       init_choice();
@@ -16954,17 +17004,17 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     }
   });
 
-  // PlotInjector/src/core/tokens.js
+  // src/core/tokens.js
   function estimateTokens(text6) {
     let value = String(text6 || ""), cjk = (value.match(/[　-鿿가-힯＀-￯]/g) || []).length;
     return Math.ceil(cjk + (value.length - cjk) / 4);
   }
   var init_tokens = __esm({
-    "PlotInjector/src/core/tokens.js"() {
+    "src/core/tokens.js"() {
     }
   });
 
-  // PlotInjector/src/ui/outline-refs.js
+  // src/ui/outline-refs.js
   function outlineMulti(project) {
     let vols = project && project.outline.volumes || [];
     return vols.length > 1 && compileClue2(vols).lines.length > 0;
@@ -17041,7 +17091,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     };
   }
   var STATE_BADGE, init_outline_refs = __esm({
-    "PlotInjector/src/ui/outline-refs.js"() {
+    "src/ui/outline-refs.js"() {
       init_clue_rules();
       init_clue_project();
       init_outline();
@@ -17051,7 +17101,7 @@ ${scene.reveals.map((r) => `- ${r}`).join(`
     }
   });
 
-  // PlotInjector/src/ui/discuss-refs.js
+  // src/ui/discuss-refs.js
   async function loadBoundBooks() {
     let out = [];
     for (let book of boundBookNames())
@@ -17215,7 +17265,7 @@ ${floor.text}`).join(`
     return { refs: used, report };
   }
   var row, init_discuss_refs = __esm({
-    "PlotInjector/src/ui/discuss-refs.js"() {
+    "src/ui/discuss-refs.js"() {
       init_clue_model();
       init_clue_project();
       init_acu();
@@ -17234,7 +17284,7 @@ ${floor.text}`).join(`
     }
   });
 
-  // PlotInjector/src/core/fact-labels.js
+  // src/core/fact-labels.js
   function beforeOf(compiled) {
     let by = /* @__PURE__ */ new Map();
     for (let n of compiled.nodes)
@@ -17572,7 +17622,7 @@ ${block}`
     return !v || v.leak === null || v.leak === void 0 ? { ok: !1 } : v.leak ? v.label || v.criterion ? { ok: !0, label: v.label || sent.label, criterion: v.criterion || sent.criterion } : { ok: !1 } : { ok: !0, label: sent.label, criterion: sent.criterion };
   }
   var STATUS_WORD, LABEL_BATCH_ITEMS, LABEL_BATCH_CHARS, init_fact_labels = __esm({
-    "PlotInjector/src/core/fact-labels.js"() {
+    "src/core/fact-labels.js"() {
       init_clue_rules();
       init_clue_design();
       init_clue_project();
@@ -17584,7 +17634,7 @@ ${block}`
     }
   });
 
-  // PlotInjector/src/core/long-import.js
+  // src/core/long-import.js
   var long_import_exports = {};
   __export(long_import_exports, {
     CHAPTER_HEAD: () => CHAPTER_HEAD,
@@ -18597,7 +18647,7 @@ ${mainLines}`,
 `);
   }
   var CHAPTER_HEAD, IMPORT_INDEX_FORMAT, INDEX_LIST_KEYS, IMPORT_AUTHOR_KEYS, SOURCE_KEYS, IMPORT_STAGE_KEYS, IMPORT_NODE_KEYS, SECRET_SHORT_STOP, IMPORT_LAYER_TEXT, shortText, FIELD_WORDS, IMPORT_NEEDS_EXAMPLE, IMPORT_LINE_INDEX, IMPORT_LINES_PER_CALL, LINE_FREE_WORDS, init_long_import = __esm({
-    "PlotInjector/src/core/long-import.js"() {
+    "src/core/long-import.js"() {
       init_prompts();
       init_choice();
       init_clue_project();
@@ -18649,7 +18699,7 @@ ${mainLines}`,
     }
   });
 
-  // PlotInjector/src/ui/progress.js
+  // src/ui/progress.js
   function progressHtml(key) {
     let s = live.get(key), pct = s ? Math.round(s.pct) : 0, text6 = s ? s.text : "";
     return `<div class="pi-prog" data-prog="${esc(key)}"${s ? "" : " hidden"}><div class="pi-prog-bar"><i style="width:${pct}%"></i></div><p class="pi-prog-text">${esc(text6)}</p></div>`;
@@ -18700,14 +18750,14 @@ ${mainLines}`,
     s && s.timer && hostWindow().clearInterval(s.timer), live.delete(key);
   }
   var live, init_progress2 = __esm({
-    "PlotInjector/src/ui/progress.js"() {
+    "src/ui/progress.js"() {
       init_st();
       init_dom();
       live = /* @__PURE__ */ new Map();
     }
   });
 
-  // PlotInjector/src/ui/clue-run.js
+  // src/ui/clue-run.js
   var clue_run_exports = {};
   __export(clue_run_exports, {
     BINDING_EXAMPLE: () => BINDING_EXAMPLE,
@@ -19564,7 +19614,7 @@ ${mainLines}`,
     }).join("");
   }
   var CLUE_STATUS_BADGE, FOCUS_SOURCE, BINDING_EXAMPLE, FACT_NAMES, startFace, clueActions, LINE_BADGE, LINE_TABS, FOLD_WHY, labelDrafts, draftKey, labelJob, voidAsked, LABEL_CONCURRENCY, labelProgress, init_clue_run = __esm({
-    "PlotInjector/src/ui/clue-run.js"() {
+    "src/ui/clue-run.js"() {
       init_lines();
       init_choice_card();
       init_fold();
@@ -20177,7 +20227,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // PlotInjector/src/trpg/trpg-kp-log-ui.js
+  // src/trpg/trpg-kp-log-ui.js
   function lastCheckHtml(kp) {
     let log = Array.isArray(kp.log) ? kp.log : [], last = log[log.length - 1];
     if (!last) return "";
@@ -20185,14 +20235,14 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     return `<details class="pi-fold"><summary><b>上轮检测</b><span>${esc(kpSummary(last))}</span></summary>${items.join("") || '<p class="pi-hint">这一轮没有要判断的线索和条件。</p>'}${last.off ? `<p class="pi-hint is-warn">${esc(kpOffText(last.offKind))}</p>${last.offReason ? `<details class="pi-fold"><summary>查看原因（可能剧透）</summary><p class="pi-hint">${esc(last.offReason)}</p></details>` : ""}` : ""}</details>`;
   }
   var CHECK_WHY, init_trpg_kp_log_ui = __esm({
-    "PlotInjector/src/trpg/trpg-kp-log-ui.js"() {
+    "src/trpg/trpg-kp-log-ui.js"() {
       init_dom();
       init_trpg_kp_check();
       CHECK_WHY = { roll: "判定未成功", text: "正文未写出" };
     }
   });
 
-  // PlotInjector/src/trpg/mod/run-check.js
+  // src/trpg/mod/run-check.js
   function modCheckBoard({ mod, st: st10, checks, labels = {}, messages = null }) {
     let b = currentBeat(mod, st10), open = new Set([st10.scene, b && b.kind === "fixed" ? b.scene : ""].filter(Boolean)), here = new Set([...open].flatMap((id) => (sceneAt(mod, id, st10.beat) || { clues: [] }).clues.map((c) => c.id))), requests = checks && checks.requests || [], rows2 = [], known = new Set(moduleClues(mod).map((c) => c.id));
     for (let c of moduleClues(mod)) {
@@ -20225,7 +20275,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     return { rows: rows2, problems: checkProblems(checks, known) };
   }
   var rollText2, init_run_check = __esm({
-    "PlotInjector/src/trpg/mod/run-check.js"() {
+    "src/trpg/mod/run-check.js"() {
       init_trpg();
       init_trpg_check_board();
       init_trpg_kp_check();
@@ -20235,7 +20285,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // PlotInjector/src/trpg/trpg-check-card.js
+  // src/trpg/trpg-check-card.js
   function nudgeHtml(r) {
     return r.nudge === "norequest" ? `<span class="pi-ck-nudge"><span class="pi-hint is-warn">正文已有两轮未提出这项检定</span><button type="button" class="pi-btn is-sm" data-act="kp-remind" data-skill="${esc(r.skill)}" data-fact="${esc(r.fact)}">下轮提醒检定</button></span>` : r.nudge === "unconfirmed" ? `<span class="pi-ck-nudge"><span class="pi-hint is-warn">${r.status === "fail" && r.anyway ? "失败仍可获得线索，但尚未确认" : "判定已成功，线索尚未确认"}</span><button type="button" class="pi-btn is-sm" data-act="kp-verify">重新核实阶段</button><button type="button" class="pi-icon-btn" data-act="kp-fact-menu" data-fact="${esc(r.fact)}" title="更多" aria-label="更多">${ICONS.more}</button></span>` : "";
   }
@@ -20256,7 +20306,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
         ${done.length ? `<details class="pi-fold"><summary><b>已完成（${done.length}）</b></summary>${done.map(rowHtml).join("")}</details>` : ""}</div>`;
   }
   var STATUS, CLUE, init_trpg_check_card = __esm({
-    "PlotInjector/src/trpg/trpg-check-card.js"() {
+    "src/trpg/trpg-check-card.js"() {
       init_dom();
       init_styles();
       init_st();
@@ -20273,7 +20323,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // PlotInjector/src/trpg/mod/run-card.js
+  // src/trpg/mod/run-card.js
   function renderModRun(view, project) {
     let mod = project.trpg.module, prog = view.runtime.progress(), chat = chatMessages(), st10 = { ...modState(mod, prog, chat), table: modTableGot(project, mod) }, b = currentBeat(mod, st10), scene = moduleScene(mod, st10.scene) || (b && b.kind === "fixed" ? moduleScene(mod, b.scene) : null), checks = trpgCheckResults(chat), n = clueCounts(mod, allGot(mod, st10, checks)), clock = clockText3(b), floors = aiFloorCount2(chat), kp = kpState(view), pulseOk = kp.pulse && kp.pulse.facts === n.got;
     pulseOk || Promise.resolve().then(() => {
@@ -20300,7 +20350,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
         ${stuck >= KP_STUCK_ROUNDS && !push ? `<p class="pi-hint is-warn">已经${stuck}轮没拿到新线索。</p>` : ""}</div>`;
   }
   var shown, BADGE, AI_LEVEL, kpState, saveKp, save2, modActions, init_run_card = __esm({
-    "PlotInjector/src/trpg/mod/run-card.js"() {
+    "src/trpg/mod/run-card.js"() {
       init_dom();
       init_styles();
       init_ai();
@@ -20358,7 +20408,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // PlotInjector/src/trpg/trpg-kp-card.js
+  // src/trpg/trpg-kp-card.js
   function npcImportHtml(project) {
     if (typeof window > "u" || typeof (window.IGS && window.IGS.stats && window.IGS.stats.importNpcCocText) != "function" || !kpSectionText(project.setting && project.setting.text, "NPC与敌人数据")) return "";
     let mine = npcImport && npcImport.projectId === project.id ? npcImport : null;
@@ -20416,7 +20466,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
         ${stuck >= KP_STUCK_ROUNDS && !push ? `<p class="pi-hint is-warn">已经${stuck}轮没拿到新线索。</p>` : ""}${npcImportHtml(project)}</div>`;
   }
   var shown2, npcImport, verifyFloors, BADGE2, AI_LEVEL2, kpActions, init_trpg_kp_card = __esm({
-    "PlotInjector/src/trpg/trpg-kp-card.js"() {
+    "src/trpg/trpg-kp-card.js"() {
       init_dom();
       init_styles();
       init_st();
@@ -20587,7 +20637,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // PlotInjector/src/trpg/trpg-import-check.js
+  // src/trpg/trpg-import-check.js
   function atomsOf2(cond, out = []) {
     return cond && (cond.kind === "group" ? cond.items.forEach((i) => atomsOf2(i, out)) : out.push(cond)), out;
   }
@@ -20935,7 +20985,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     return out;
   }
   var itemOf2, sat, isClock, quote, atomText, normAtom, isAny, isAll, empty, factAtom, STAGE_CONDS, NODE_CONDS, fixOf, shortText2, labelOf, CN2, atomsOfUnit, init_trpg_import_check = __esm({
-    "PlotInjector/src/trpg/trpg-import-check.js"() {
+    "src/trpg/trpg-import-check.js"() {
       init_trpg_clue_rules();
       init_trpg_clue_project();
       init_trpg_clue_model();
@@ -20957,7 +21007,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // PlotInjector/src/trpg/trpg-people.js
+  // src/trpg/trpg-people.js
   function mergeProfileField(key, old, add) {
     let a = profText(old), b = profText(add);
     if (!b || a === b) return a;
@@ -20994,14 +21044,14 @@ ${parts.join(`
     return { lines: lines3, names: names2 };
   }
   var PEOPLE_GROUP, PROFILE_KEYS, profText, isSecret, init_trpg_people = __esm({
-    "PlotInjector/src/trpg/trpg-people.js"() {
+    "src/trpg/trpg-people.js"() {
       init_outline();
       init_personas();
       PEOPLE_GROUP = "人物档案", PROFILE_KEYS = ["外貌", "性格", "口吻", "对玩家的态度", "底线", "台词"], profText = (v) => (Array.isArray(v) ? v.map((x) => String(x ?? "").trim()).filter(Boolean).join("；") : String(v ?? "").trim()).replace(/\s*\n\s*/g, "；"), isSecret = (p) => p.名字保密 === !0 || p.名字保密 === "true" || p.名字保密 === "是";
     }
   });
 
-  // PlotInjector/src/trpg/trpg-long-import.js
+  // src/trpg/trpg-long-import.js
   var trpg_long_import_exports = {};
   __export(trpg_long_import_exports, {
     CHAPTER_HEAD: () => CHAPTER_HEAD2,
@@ -22010,7 +22060,7 @@ ${mainLines}`,
 `);
   }
   var CHAPTER_HEAD2, IMPORT_INDEX_FORMAT2, INDEX_LIST_KEYS2, IMPORT_AUTHOR_KEYS2, SOURCE_KEYS2, IMPORT_STAGE_KEYS2, IMPORT_NODE_KEYS2, SECRET_SHORT_STOP2, IMPORT_LAYER_TEXT2, shortText3, FIELD_WORDS2, IMPORT_NEEDS_EXAMPLE2, IMPORT_LINE_INDEX2, IMPORT_LINES_PER_CALL2, LINE_FREE_WORDS2, init_trpg_long_import = __esm({
-    "PlotInjector/src/trpg/trpg-long-import.js"() {
+    "src/trpg/trpg-long-import.js"() {
       init_prompts();
       init_trpg_clue_project();
       init_outline();
@@ -22065,7 +22115,7 @@ ${mainLines}`,
     }
   });
 
-  // PlotInjector/src/trpg/trpg-clue-template.js
+  // src/trpg/trpg-clue-template.js
   function clueTplExport2(name, extra = {}) {
     return {
       enabled: !1,
@@ -22432,7 +22482,7 @@ ${tail}` };
     }
   }
   var CLUE_TPL_MARK_BEGIN2, CLUE_TPL_MARK_END2, CLUE_TPL_PLACE2, CLUE_TPL_REALTIME2, CLUE_TPL_MANUAL, CLUE_TPL_EVIDENCE2, CLUE_SCENE_CATALOG_HEAD2, GLOBAL_TABLE_NAMES2, GLOBAL_TIME_COLS2, GLOBAL_PLACE_COLS2, CLUE_TPL_DEFAULTS2, CLUE_TPL_CHAR_COLS2, CLUE_TPL_RULES2, CLUE_TPL_REPLACE2, init_trpg_clue_template = __esm({
-    "PlotInjector/src/trpg/trpg-clue-template.js"() {
+    "src/trpg/trpg-clue-template.js"() {
       init_lines();
       init_outline();
       CLUE_TPL_MARK_BEGIN2 = "【线索主线附加规则·剧情注入器】", CLUE_TPL_MARK_END2 = "【附加规则结束】", CLUE_TPL_PLACE2 = (depth, order, position = "at_depth_as_system") => ({ position, depth, order });
@@ -22498,7 +22548,7 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
     }
   });
 
-  // PlotInjector/src/trpg/trpg-clue-run.js
+  // src/trpg/trpg-clue-run.js
   var trpg_clue_run_exports = {};
   __export(trpg_clue_run_exports, {
     BINDING_EXAMPLE: () => BINDING_EXAMPLE2,
@@ -23046,7 +23096,7 @@ SQL示例: INSERT INTO important_non_romance (name, gender, age, brief_intro, ap
     }).join("");
   }
   var CLUE_STATUS_BADGE2, FOCUS_SOURCE2, BINDING_EXAMPLE2, FACT_NAMES2, startFace2, clueActions2, LINE_BADGE2, labelDrafts2, draftKey2, labelJob2, voidAsked2, init_trpg_clue_run = __esm({
-    "PlotInjector/src/trpg/trpg-clue-run.js"() {
+    "src/trpg/trpg-clue-run.js"() {
       init_lines();
       init_trpg_clue_project();
       init_fact_labels();
@@ -23594,7 +23644,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // PlotInjector/src/core/review-draft.js
+  // src/core/review-draft.js
   function createReviewSession({ source, projectId, jobId = "", volumes }) {
     return {
       version: 1,
@@ -23859,7 +23909,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     return review.draft.filter((v) => !drop.has(v.id) && !adoptedIds.has((review.lineIds || {})[v.id] || String((v.line || {}).编号 || "")));
   }
   var clone3, stableText, same, unitKey, REVIEW_ONLY_LINE_KEYS, nodeList, condText, LINE_WORDS, init_review_draft = __esm({
-    "PlotInjector/src/core/review-draft.js"() {
+    "src/core/review-draft.js"() {
       init_outline();
       init_clue_model();
       init_clue_rules();
@@ -23870,7 +23920,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // PlotInjector/src/ui/review-lines.js
+  // src/ui/review-lines.js
   function reviewCheck(view, items, opts = {}) {
     let project = view.project(), rs = opts || {}, tables = currentTables(), kept = items.filter((x) => !x.dropped), base = rs.src === "import" ? project.outline.volumes : project.outline.volumes.filter((v) => !isPlainObject(v.line) || !kept.some((x) => x.vol.id === v.id)), all = [...base, ...kept.map((x) => x.vol)], comp = compileClue2(all), dropped = items.filter((x) => x.dropped).map((x) => x.id), depends = droppedLineRefs(
       kept.map((x) => x.vol),
@@ -23961,7 +24011,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     return vol && isPlainObject(vol.line) ? { id: String(vol.line.编号 || "").trim(), name: volumeName(vol.key), volId } : null;
   }
   var OP_WORD, init_review_lines = __esm({
-    "PlotInjector/src/ui/review-lines.js"() {
+    "src/ui/review-lines.js"() {
       init_long_import2();
       init_outline();
       init_tab_outline();
@@ -23972,7 +24022,7 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
     }
   });
 
-  // PlotInjector/src/ui/import-review.js
+  // src/ui/import-review.js
   var import_review_exports = {};
   __export(import_review_exports, {
     adoptPlan: () => adoptPlan,
@@ -24201,7 +24251,13 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
       await runTask(
         view,
         `review:${projectId}`,
-        () => reviseUnits(view, c2.jobId, c2, indexOf(c2.job), jobOf, { ...opts, onText: (t) => prog.real(0, `已收到${t.length}字`) })
+        () => reviseUnits(view, c2.jobId, c2, indexOf(c2.job), jobOf, {
+          ...opts,
+          onText: (t, meta2) => {
+            let chars = t.length || (meta2 && meta2.reasoning ? meta2.reasoning.length : 0);
+            prog.real(0, `已收到${chars}字`);
+          }
+        })
       ).catch((e) => (ok = !1, toast("error", `修改中断：${e.message}。意见保留，可重试。`))), ok ? prog.done("改好了") : prog.fail(), clearProgress(key), view.renderBody();
     }, actions13 = {
       async "rv-go"(view, target) {
@@ -24584,7 +24640,7 @@ ${yamlOf(k)}`).join(`
     return !1;
   }
   var cut, FULL_CLUE, FULL_OUTLINE, WHEN, TABLE_OPS, complexCond, tableCondOf, sendLabel, LINE_EDITABLE, WHEN_KEYS, init_import_review = __esm({
-    "PlotInjector/src/ui/import-review.js"() {
+    "src/ui/import-review.js"() {
       init_choice_card();
       init_long_import();
       init_review_draft();
@@ -24630,7 +24686,7 @@ ${yamlOf(k)}`).join(`
     }
   });
 
-  // PlotInjector/src/ui/long-import.js
+  // src/ui/long-import.js
   var long_import_exports2 = {};
   __export(long_import_exports2, {
     IMPORT_PART_CHARS: () => IMPORT_PART_CHARS,
@@ -24676,8 +24732,9 @@ ${yamlOf(k)}`).join(`
     try {
       return await ask(view, "outline", messages, {
         signal: ctl ? ctl.signal : void 0,
-        onText: (t) => {
-          m.set(key, { label, chars: t.length });
+        onText: (t, meta2) => {
+          let chars = t.length || (meta2 && meta2.reasoning ? meta2.reasoning.length : 0);
+          m.set(key, { label, chars });
           let now = Date.now();
           now - last > 400 && (last = now, paintLive(jobId));
         }
@@ -25281,7 +25338,7 @@ ${r2.yaml}`,
     }), touched ? { ok: !1, why: "等待期间这条线被修改，未替换（修改和意见都保留），需要时请重试" } : { ok: !0 };
   }
   var IMPORT_PART_CHARS, liveImport, liveSeq, importStops, sti, IMPORT_KINDS, KIND_WORD, IMPORT_NEEDS_SIDE, IMPORT_NEEDS_LINES, rvActions, importActions, IMPORT_CONCURRENCY, init_long_import2 = __esm({
-    "PlotInjector/src/ui/long-import.js"() {
+    "src/ui/long-import.js"() {
       init_long_import();
       init_import_review();
       init_review_draft();
@@ -25433,7 +25490,7 @@ ${r2.yaml}`,
     }
   });
 
-  // PlotInjector/src/trpg/trpg-review.js
+  // src/trpg/trpg-review.js
   function trpgReviewButton(view, job) {
     if (!job || !job.trpg) return "";
     let busy = view.busy[`trpg-check:${job.id}`];
@@ -25470,7 +25527,7 @@ ${r2.yaml}`,
     };
   }
   var WHOLE_MAX, init_trpg_review = __esm({
-    "PlotInjector/src/trpg/trpg-review.js"() {
+    "src/trpg/trpg-review.js"() {
       init_trpg();
       init_trpg_long_import();
       init_review_draft();
@@ -25483,7 +25540,7 @@ ${r2.yaml}`,
     }
   });
 
-  // PlotInjector/src/trpg/trpg-review-lines.js
+  // src/trpg/trpg-review-lines.js
   function reviewCheck2(view, items, opts = {}) {
     let project = view.project(), rs = opts || {}, tables = currentTables(), kept = items.filter((x) => !x.dropped), base = rs.src === "import" ? project.outline.volumes : project.outline.volumes.filter((v) => !isPlainObject(v.line) || !kept.some((x) => x.vol.id === v.id)), all = [...base, ...kept.map((x) => x.vol)], comp = compileClue(all), dropped = items.filter((x) => x.dropped).map((x) => x.id), depends = droppedLineRefs2(
       kept.map((x) => x.vol),
@@ -25571,7 +25628,7 @@ ${r2.yaml}`,
     return vol && isPlainObject(vol.line) ? { id: String(vol.line.编号 || "").trim(), name: volumeName(vol.key), volId } : null;
   }
   var OP_WORD2, init_trpg_review_lines = __esm({
-    "PlotInjector/src/trpg/trpg-review-lines.js"() {
+    "src/trpg/trpg-review-lines.js"() {
       init_trpg_long_import_ui();
       init_outline();
       init_tab_outline();
@@ -25582,7 +25639,7 @@ ${r2.yaml}`,
     }
   });
 
-  // PlotInjector/src/trpg/trpg-import-review.js
+  // src/trpg/trpg-import-review.js
   var trpg_import_review_exports = {};
   __export(trpg_import_review_exports, {
     adoptPlan: () => adoptPlan2,
@@ -26237,7 +26294,7 @@ ${yamlOf(k)}`).join(`
     return !1;
   }
   var cut2, FULL_CLUE2, FULL_OUTLINE2, WHEN2, TABLE_OPS2, complexCond2, tableCondOf2, sendLabel2, LINE_EDITABLE2, WHEN_KEYS2, init_trpg_import_review = __esm({
-    "PlotInjector/src/trpg/trpg-import-review.js"() {
+    "src/trpg/trpg-import-review.js"() {
       init_trpg_long_import();
       init_review_draft();
       init_outline();
@@ -26285,18 +26342,18 @@ ${yamlOf(k)}`).join(`
     }
   });
 
-  // PlotInjector/src/trpg/trpg-import-store.js
+  // src/trpg/trpg-import-store.js
   function adoptKey2(jobId, partNo, stageKey) {
     return `${jobId}:${partNo}:${stageKey}`;
   }
   var init_trpg_import_store = __esm({
-    "PlotInjector/src/trpg/trpg-import-store.js"() {
+    "src/trpg/trpg-import-store.js"() {
       init_files();
       init_outline();
     }
   });
 
-  // PlotInjector/src/core/doc-pdf.js
+  // src/core/doc-pdf.js
   function isCjk(ch) {
     return !!ch && new RegExp(`[${CJK}]`).test(ch);
   }
@@ -26425,12 +26482,12 @@ ${yamlOf(k)}`).join(`
     return toc.length && !keepToc && warnings.push(`第${toc.map((p) => p.no).join("、")}页像是目录，已略过。`), { text: text6, warnings, pages: pages.length, chars: text6.replace(/\s/g, "").length };
   }
   var CJK, CJK_SPACE, BULLET, SENT_END, DOT_LEADER, HEAD_END, LIST_HEAD, init_doc_pdf = __esm({
-    "PlotInjector/src/core/doc-pdf.js"() {
+    "src/core/doc-pdf.js"() {
       CJK = "\\u3000-\\u303f\\u3400-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef\\u2018-\\u201f\\u2026\\u2014", CJK_SPACE = new RegExp(`([${CJK}])[ \\u00a0]+(?=[${CJK}])`, "g"), BULLET = /^(?:[\uE000-\uF8FF•●▪◆■□◇○·]|-\s)\s*/, SENT_END = /[。！？!?…」』”）)：:]$/, DOT_LEADER = /[.·…．]{6,}/, HEAD_END = /[。！？!?…，,；;]$/, LIST_HEAD = /^(?:\d{1,2}[:：]\d{2}|\d{1,3}[.、．)）]|[（(]\d{1,3}[)）]|第[0-9一二三四五六七八九十百]+[章节条幕])/;
     }
   });
 
-  // PlotInjector/src/host/pdf-load.js
+  // src/host/pdf-load.js
   function loadPdfJs() {
     return loading || (loading = (async () => {
       let errors = [];
@@ -26466,7 +26523,7 @@ ${yamlOf(k)}`).join(`
     return pdfPagesToText(pages);
   }
   var PDFJS_VERSION, BASES, loading, importUrl, init_pdf_load = __esm({
-    "PlotInjector/src/host/pdf-load.js"() {
+    "src/host/pdf-load.js"() {
       init_doc_pdf();
       PDFJS_VERSION = "4.10.38", BASES = [
         `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/legacy/build/`,
@@ -26478,7 +26535,7 @@ ${yamlOf(k)}`).join(`
     }
   });
 
-  // PlotInjector/src/trpg/trpg-kp-rules.js
+  // src/trpg/trpg-kp-rules.js
   async function runKpRules(view, projectId, text6, sections = KP_SECTIONS) {
     if (running.has(projectId)) return toast("info", "KP规则还在整理中。");
     running.add(projectId);
@@ -26504,7 +26561,7 @@ ${yamlOf(k)}`).join(`
     }
   }
   var running, init_trpg_kp_rules = __esm({
-    "PlotInjector/src/trpg/trpg-kp-rules.js"() {
+    "src/trpg/trpg-kp-rules.js"() {
       init_trpg_long_import();
       init_setting();
       init_trpg();
@@ -26514,7 +26571,7 @@ ${yamlOf(k)}`).join(`
     }
   });
 
-  // PlotInjector/src/trpg/mod/import-prompts.js
+  // src/trpg/mod/import-prompts.js
   function structureInput(text6, { head = 300, maxHeads = 160 } = {}) {
     let src = String(text6 || "").replace(/\r\n?/g, `
 `), lines3 = src.split(`
@@ -26872,7 +26929,7 @@ ${tail}`)
     }), ...by.values()];
   }
   var SCENE_MAX, sys, user, STRUCTURE_FORMAT, text4, arr, SKIP, splitByChapters, CHAPTER_FORMAT, CHAPTER_RULES, placeListText, beatListText, isTruncated, chapterClues, addText, addList, isKeep, STRONG, WEAK, COC_SKILLS, CUE, norm2, same2, ORGANIZE_SHARED, init_import_prompts = __esm({
-    "PlotInjector/src/trpg/mod/import-prompts.js"() {
+    "src/trpg/mod/import-prompts.js"() {
       init_trpg_long_import();
       init_yaml();
       init_prompts();
@@ -26954,7 +27011,7 @@ ${b}`.trim();
     }
   });
 
-  // PlotInjector/src/trpg/mod/import-run.js
+  // src/trpg/mod/import-run.js
   function chunkProblems(obj, srcText, key) {
     let problems2 = [], clues = chapterClues(obj).map((c) => {
       let { check, problem } = readCheck(c.检定 ?? c.判定);
@@ -27078,7 +27135,7 @@ ${b}`.trim();
     incoming.length && view.data.updateProject(projectId, (p) => p.trpg ? { ...p, trpg: { ...p.trpg, slices: mergeSlices(p.trpg.slices || [], incoming) } } : p), await store.update(jobId, (j) => ({ ...j, step: "review" })), redraw();
   }
   var normalizeText, text5, arr2, init_import_run = __esm({
-    "PlotInjector/src/trpg/mod/import-run.js"() {
+    "src/trpg/mod/import-run.js"() {
       init_yaml();
       init_outline();
       init_personas();
@@ -27092,7 +27149,7 @@ ${b}`.trim();
     }
   });
 
-  // PlotInjector/src/trpg/mod/import-ui.js
+  // src/trpg/mod/import-ui.js
   function progressCard(view, job, { crumbs: crumbs3, busy, liveText }) {
     let m = job.mod || {}, chunks = m.chunks || [], got2 = Object.values(m.chapters || {}).filter((e) => e && e.obj).length, failed = Object.values(m.chapters || {}).filter((e) => e && e.error).length, lines3 = [
       m.structure ? `结构识别完成，共${m.structure.places.length}个地点、${m.structure.chapters.length}个章节。` : "正在识别模组结构。",
@@ -27114,7 +27171,7 @@ ${b}`.trim();
         <div class="pi-tools is-end"><button type="button" class="pi-btn is-sm is-ghost" data-act="mod-collapse">收起</button><button type="button" class="pi-btn is-primary is-sm" data-act="mod-save">保存修改</button></div>` : '<div class="pi-tools is-end"><button type="button" class="pi-btn is-sm" data-act="mod-expand">我是KP，展开完整内容</button></div>'}</div>`;
   }
   var modState2, STRUCTURE_WORD, modImportActions, init_import_ui = __esm({
-    "PlotInjector/src/trpg/mod/import-ui.js"() {
+    "src/trpg/mod/import-ui.js"() {
       init_dom();
       init_st();
       init_yaml();
@@ -27148,7 +27205,7 @@ ${b}`.trim();
     }
   });
 
-  // PlotInjector/src/trpg/trpg-long-import-ui.js
+  // src/trpg/trpg-long-import-ui.js
   var trpg_long_import_ui_exports = {};
   __export(trpg_long_import_ui_exports, {
     IMPORT_PART_CHARS: () => IMPORT_PART_CHARS2,
@@ -27875,7 +27932,7 @@ ${r2.yaml}`,
     }), touched ? { ok: !1, why: "等待期间这条线被改过，没有替换（你的修改和意见都还在），需要的话再点一次" } : { ok: !0 };
   }
   var IMPORT_PART_CHARS2, liveImport2, liveSeq2, importStops2, sti2, IMPORT_KINDS2, KIND_WORD2, IMPORT_NEEDS_SIDE2, IMPORT_NEEDS_LINES2, rvActions2, importActions2, IMPORT_CONCURRENCY2, init_trpg_long_import_ui = __esm({
-    "PlotInjector/src/trpg/trpg-long-import-ui.js"() {
+    "src/trpg/trpg-long-import-ui.js"() {
       init_trpg_long_import();
       init_trpg_import_review();
       init_review_draft();
@@ -28050,7 +28107,7 @@ ${r2.yaml}`,
     }
   });
 
-  // PlotInjector/src/trpg/trpg-slice-ui.js
+  // src/trpg/trpg-slice-ui.js
   function say(text6) {
     return openDialog({ title: "原文切片", html: `<p class="pi-hint">${esc(text6)}</p>`, actions: [{ label: "好", value: !0, primary: !0 }] });
   }
@@ -28134,7 +28191,7 @@ ${r2.yaml}`,
     };
   }
   var slicesOf, sliceActions, init_trpg_slice_ui = __esm({
-    "PlotInjector/src/trpg/trpg-slice-ui.js"() {
+    "src/trpg/trpg-slice-ui.js"() {
       init_dom();
       init_trpg_clue_model();
       init_trpg_slices();
@@ -28171,7 +28228,7 @@ ${r2.yaml}`,
     }
   });
 
-  // PlotInjector/src/trpg/trpg-replace.js
+  // src/trpg/trpg-replace.js
   function stable2(value) {
     return Array.isArray(value) ? `[${value.map(stable2).join(",")}]` : isPlainObject(value) ? `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${stable2(value[k])}`).join(",")}}` : JSON.stringify(value === void 0 ? null : value);
   }
@@ -28218,13 +28275,13 @@ ${r2.yaml}`,
     return JSON.stringify(project.outline.volumes) !== prepared.stamp ? { ok: !1, why: "确认期间大纲又被改过了" } : { ok: !0, outline: { ...project.outline, volumes: prepared.volumes, history: prepared.history } };
   }
   var init_trpg_replace = __esm({
-    "PlotInjector/src/trpg/trpg-replace.js"() {
+    "src/trpg/trpg-replace.js"() {
       init_outline();
       init_trpg_clue_project();
     }
   });
 
-  // PlotInjector/src/ui/wb-import.js
+  // src/ui/wb-import.js
   async function pickWorldbookEntries(title2 = "从世界书导入") {
     let books = boundBookNames();
     if (!books.length)
@@ -28334,7 +28391,7 @@ ${r2.yaml}`,
     };
   }
   var init_wb_import = __esm({
-    "PlotInjector/src/ui/wb-import.js"() {
+    "src/ui/wb-import.js"() {
       init_clue_model();
       init_outline();
       init_st();
@@ -28343,7 +28400,7 @@ ${r2.yaml}`,
     }
   });
 
-  // PlotInjector/src/ui/gen-refs.js
+  // src/ui/gen-refs.js
   function genRefsBar(view, scope, rerender = () => view.renderBody(), { label = !0, outline = !1 } = {}) {
     let project = view.project(), refs = refsOf(project), chat = view.data.chat(view.projectId);
     chat || view.data.loadChat(view.projectId).then(() => view.renderBody()).catch(() => {
@@ -28361,7 +28418,7 @@ ${r2.yaml}`,
     view.data.updateProject(view.projectId, (project) => ({ ...project, genRefs: { ...refsOf(project), ...patch } }));
   }
   var refsOf, genActions, init_gen_refs = __esm({
-    "PlotInjector/src/ui/gen-refs.js"() {
+    "src/ui/gen-refs.js"() {
       init_store();
       init_st();
       init_ai();
@@ -28392,7 +28449,7 @@ ${r2.yaml}`,
     }
   });
 
-  // PlotInjector/src/ui/tab-outline.js
+  // src/ui/tab-outline.js
   var tab_outline_exports = {};
   __export(tab_outline_exports, {
     CLUE_PLACEHOLDER: () => CLUE_PLACEHOLDER,
@@ -28645,7 +28702,7 @@ ${extra.length ? `<p class="pi-hint">另有字段：${esc(extra.join("、"))}（
     syncDraft(view, s);
     let { volume, stage } = findSel(project, s.sel), busy = view.busy.outline, kind = NODE_FIELDS.some((meta2) => meta2.kind === s.nodeKind) ? s.nodeKind : NODE_FIELDS[0].kind, editor2 = stage ? stageEditor(volume, stage, s.raw, kind, isClueMode(project), project) : volume ? volumeEditor(volume, project) : `<div class="pi-card"><p class="pi-hint">从左边选${vq(project, "一卷", "一条剧情线")}或一个阶段编辑。</p></div>`, writing = s.multi && s.multi.projectId === view.projectId, hasVols = project.outline.volumes.length > 0, dirtyN = hasVols ? editDraftCount(view, project) : 0, errN = hasVols ? checkErrorCount(view, project) : 0;
     return `<div class="pi-card"><h3>${outlineWord(project)}<span class="pi-spacer"></span><button type="button" class="pi-icon-btn" data-act="outline-menu" title="更多">${ICONS.more}</button></h3>
-        ${writing ? `<button type="button" class="pi-btn is-primary pi-ol-write" data-act="multi-stop"><span class="pi-spin"></span>写作中${s.multi.k}/${s.multi.n}，点击停止</button>` : `<button type="button" class="pi-btn is-primary pi-ol-write" data-act="ai-volume"${busy ? " disabled" : ""}>${busy ? '<span class="pi-spin"></span>写作中' : vq(project, `AI写第${project.outline.volumes.length + 1}卷`, "AI写新剧情线")}</button>`}
+        ${writing ? `<button type="button" class="pi-btn is-primary pi-ol-write" data-act="multi-stop"><span class="pi-spin"></span>写作中${s.multi.k}/${s.multi.n}<span data-ai-live="outline">${esc(roleLiveLabel("outline"))}</span>，点击停止</button>` : `<button type="button" class="pi-btn is-primary pi-ol-write" data-act="ai-volume"${busy ? " disabled" : ""}>${busy ? `<span class="pi-spin"></span>写作中<span data-ai-live="outline">${esc(roleLiveLabel("outline"))}</span>` : vq(project, `AI写第${project.outline.volumes.length + 1}卷`, "AI写新剧情线")}</button>`}
         <div class="pi-ol-tools"><button type="button" class="pi-btn is-sm" data-act="review-open"${hasVols ? "" : " disabled"} title="逐页查看${vq(view, "各卷", "各条线")}，在对应页写意见后一次发给AI，确认后保存到大纲">审阅修改${dirtyN ? `<span class="pi-badge is-warn">${dirtyN}</span>` : ""}</button>
             <button type="button" class="pi-btn is-sm" data-act="import-open-panel">导入长文</button>
             <button type="button" class="pi-btn is-sm${s.check ? " is-primary" : ""}" data-act="check-toggle">检查${errN ? `<span class="pi-badge is-warn">${errN}</span>` : ""}</button></div>
@@ -29281,7 +29338,7 @@ ${f.text}`
     p && isClueMode(p) && compileClue3(p, p.outline.volumes).lines.length && prepareLabels3(view);
   }
   var importActions3, renderImport3, importJobOf3, reviewOnInput3, prepareLabels3, projectClueIssues3, openEditReview3, showEditReview3, rulesOf, compileClue3, parseCondition3, NODE_KEYS, LONG_KEYS, NEW_NODE, st, STAGE_DRAFT, fmtTime, ERR_PREFIX, checkCache, PLAY_KEYS, PLAY_HINTS, PLAY_LONG, PLAY_SHORT, parkedDrafts, swapIndex, MAX_VOLUMES, actions, pendingNames, nameKey, refreshOn, CLUE_TEXT_KEYS, CLUE_YAML_KEYS, CLUE_PLACEHOLDER, init_tab_outline = __esm({
-    "PlotInjector/src/ui/tab-outline.js"() {
+    "src/ui/tab-outline.js"() {
       init_choice_card();
       init_choice_card();
       init_clue_project();
@@ -29917,10 +29974,10 @@ ${yaml}
     }
   });
 
-  // PlotInjector/src/index.js
+  // src/index.js
   init_yaml();
 
-  // PlotInjector/src/app/data.js
+  // src/app/data.js
   init_import_store();
   init_store();
   init_files();
@@ -30109,10 +30166,10 @@ ${yaml}
     };
   }
 
-  // PlotInjector/src/app/runtime.js
+  // src/app/runtime.js
   init_clue_progress();
 
-  // PlotInjector/src/core/ol-lines.js
+  // src/core/ol-lines.js
   init_outline();
   init_clue_rules();
   init_clue_project();
@@ -30263,7 +30320,7 @@ ${yaml}
 `) : "";
   }
 
-  // PlotInjector/src/app/runtime.js
+  // src/app/runtime.js
   init_clue_tables();
   init_setting();
   init_clue_model();
@@ -30271,7 +30328,7 @@ ${yaml}
   init_trpg_clue_runtime();
   init_trpg_route();
 
-  // PlotInjector/src/trpg/trpg-changes.js
+  // src/trpg/trpg-changes.js
   init_inject();
   var TRPG_SETTING_NOTE = "以下是公共设定，即主角与这个世界的已知背景。主角本来就知道这些事，正文不要复述、解说，也不要当成新消息宣布；只在对话或情节用到时自然带出。眼下发生什么，以剧情注入为准。";
   function trpgSettingText(setting, c) {
@@ -30289,14 +30346,14 @@ ${body}` : body;
     return changesText(c.compiled.units, states);
   }
 
-  // PlotInjector/src/trpg/trpg-kp-run.js
+  // src/trpg/trpg-kp-run.js
   init_st();
   init_llm();
   init_store();
   init_outline();
   init_trpg_clue_rules();
 
-  // PlotInjector/src/trpg/trpg-kp-off.js
+  // src/trpg/trpg-kp-off.js
   init_dom();
   init_st();
   init_trpg_kp();
@@ -30326,7 +30383,7 @@ ${body}` : body;
     }), actions13.push({ label: "这次不管", run: () => notice.hide("kp-offtrack") }), stage && actions13.push({ label: "本阶段不再提醒", run: () => (saveKp3({ offMuted: stage }), notice.hide("kp-offtrack")) }), notice.show({ id: "kp-offtrack", title: "剧情偏离模组", body: kpOffText(result2.offKind), actions: actions13 });
   }
 
-  // PlotInjector/src/trpg/trpg-kp-run.js
+  // src/trpg/trpg-kp-run.js
   init_trpg_clue_tables();
   init_trpg_clue_runtime();
   init_trpg();
@@ -30338,7 +30395,7 @@ ${body}` : body;
   init_trpg_kp_verify_ui();
   init_module();
 
-  // PlotInjector/src/trpg/mod/run-kp.js
+  // src/trpg/mod/run-kp.js
   init_st();
   init_llm();
   init_store();
@@ -30606,7 +30663,7 @@ ${recent.map((m) => m.text).join(`
     return { run, recheck, applyRecheck, clearDetected, reset: () => (again = !1, lastKey = "") };
   }
 
-  // PlotInjector/src/trpg/trpg-kp-run.js
+  // src/trpg/trpg-kp-run.js
   init_run_push();
   init_run_state();
   init_run_table();
@@ -30896,10 +30953,10 @@ ${recent.map((m) => m.text).join(`
     return api;
   }
 
-  // PlotInjector/src/app/runtime.js
+  // src/app/runtime.js
   init_module();
 
-  // PlotInjector/src/trpg/mod/run-inject.js
+  // src/trpg/mod/run-inject.js
   init_module();
   init_trpg();
   init_trpg_kp();
@@ -30986,7 +31043,7 @@ ${mod.lore}`, kpRulesBlock(settingText)].filter(Boolean);
     return setting && out.push({ slotId: settingSlot, kind: "setting", title: "设定", content: setting, ...pick(defaults.setting, prog.slots[settingSlot]) }), story && out.push({ slotId: MOD_SLOT, kind: "detail", title: "剧情场景", content: story, ...pick(defaults.detail, prog.slots[MOD_SLOT]) }), out;
   }
 
-  // PlotInjector/src/app/runtime.js
+  // src/app/runtime.js
   init_world_sim();
   init_inject();
   init_check();
@@ -31001,7 +31058,7 @@ ${mod.lore}`, kpRulesBlock(settingText)].filter(Boolean);
   init_align();
   init_infinite_flow();
 
-  // PlotInjector/src/core/infinite-state.js
+  // src/core/infinite-state.js
   init_infinite();
   var POLLUTION_LINE = /^[ \t　]*污染[^\n]*$/gm, NEGATION = /(?:未|没|不|尚未|还没|还未)$/;
   function escapeRegExp(text6) {
@@ -31068,10 +31125,10 @@ ${mod.lore}`, kpRulesBlock(settingText)].filter(Boolean);
     return read && read.state ? `上次读到：第${read.floor}楼${resolveHub(config).hubName}：${read.state}` : "最新一楼没有状态块";
   }
 
-  // PlotInjector/src/app/runtime.js
+  // src/app/runtime.js
   init_infinite();
 
-  // PlotInjector/src/core/infinite-world.js
+  // src/core/infinite-world.js
   var DEFAULT_WORLD_SPEC = [
     "你是无限流恐怖故事的世界设计师。主空间把门开向某个世界，你要为这一站写一份世界档案。",
     "整份档案会完整注入正文，之后整个副本期间原样不动，由正文 AI 照着主持。",
@@ -31140,7 +31197,7 @@ ${horrorGuide}` : "",
     return { title: parts.标题.join(" ").trim().slice(0, 30) || "无名之站", body };
   }
 
-  // PlotInjector/src/app/runtime.js
+  // src/app/runtime.js
   init_store();
   init_threads();
   init_trpg();
@@ -32512,10 +32569,10 @@ ${finds.map((d) => `- ${d.text}`).join(`
     return changed ? { ...progress, slots } : progress;
   }
 
-  // PlotInjector/src/index.js
+  // src/index.js
   init_st();
 
-  // PlotInjector/src/ui/tour.js
+  // src/ui/tour.js
   init_st();
   init_dom();
   init_styles();
@@ -32930,14 +32987,14 @@ ${finds.map((d) => `- ${d.text}`).join(`
     return { start, stop, isOpen: () => !!layer, relayout, scope: () => layer ? scope : "" };
   }
 
-  // PlotInjector/src/ui/app.js
+  // src/ui/app.js
   init_infinite();
   init_trpg();
   init_store();
   init_st();
   init_dom();
 
-  // PlotInjector/src/core/project-file.js
+  // src/core/project-file.js
   init_store();
   init_outline();
   init_personas();
@@ -33020,7 +33077,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
     return [...new Set(want)].filter((n) => !names2.has(n));
   }
 
-  // PlotInjector/src/core/card-pack.js
+  // src/core/card-pack.js
   init_outline();
   init_setting();
   var CARD_PACK_KEY = "plot_injector", CARD_PACK_KIND = "plot-injector-card";
@@ -33074,11 +33131,11 @@ ${finds.map((d) => `- ${d.text}`).join(`
     };
   }
 
-  // PlotInjector/src/ui/app.js
+  // src/ui/app.js
   init_choice_card();
   init_styles();
 
-  // PlotInjector/src/ui/tab-discuss.js
+  // src/ui/tab-discuss.js
   var tab_discuss_exports = {};
   __export(tab_discuss_exports, {
     actions: () => actions3,
@@ -33092,13 +33149,14 @@ ${finds.map((d) => `- ${d.text}`).join(`
   init_trpg_route();
   init_outline();
   init_prompts();
+  init_llm();
   init_st();
   init_dom();
   init_styles();
   init_discuss_refs();
   init_outline_refs();
 
-  // PlotInjector/src/ui/markdown.js
+  // src/ui/markdown.js
   init_dom();
   function inline(text6) {
     let codes = [], out = esc(text6).replace(/`([^`]+)`/g, (_, code) => `\0${codes.push(code) - 1}\0`);
@@ -33172,10 +33230,10 @@ ${finds.map((d) => `- ${d.text}`).join(`
     return out.join("");
   }
 
-  // PlotInjector/src/ui/tab-discuss.js
+  // src/ui/tab-discuss.js
   init_tab_outline();
 
-  // PlotInjector/src/ui/tab-setting.js
+  // src/ui/tab-setting.js
   var tab_setting_exports = {};
   __export(tab_setting_exports, {
     actions: () => actions2,
@@ -33249,7 +33307,7 @@ ${finds.map((d) => `- ${d.text}`).join(`
     return `${s.draft ? draftHtml2(view, project, s.draft) : ""}
         <div class="pi-card"><h3>${settingWord(project)}${checkBadge(project.setting.check)}<span class="pi-spacer"></span><button type="button" class="pi-btn is-primary is-sm" data-act="setting-save">保存</button></h3>
         <div class="pi-tools is-c4">
-            <button type="button" class="pi-btn is-sm is-primary" data-act="from-talk"${busy ? " disabled" : ""}>${busy ? '<span class="pi-spin"></span>整理中' : "AI整理"}</button>
+            <button type="button" class="pi-btn is-sm is-primary" data-act="from-talk"${busy ? " disabled" : ""}>${busy ? `<span class="pi-spin"></span>整理中<span data-ai-live="outline">${esc(roleLiveLabel("outline"))}</span>` : "AI整理"}</button>
             <button type="button" class="pi-btn is-sm" data-act="sync-outline"${busy || !hasOutline || !text6.trim() ? " disabled" : ""}>按大纲校对</button>
             <button type="button" class="pi-btn is-sm" data-act="import-wb">从世界书导入</button>
             <button type="button" class="pi-btn is-sm${s.history ? " is-primary" : ""}" data-act="history">历史版本${project.setting.history.length}</button>
@@ -33478,7 +33536,7 @@ ${parsed.body}` : parsed.body;
   }
   var refreshOn2 = [];
 
-  // PlotInjector/src/ui/tab-discuss.js
+  // src/ui/tab-discuss.js
   var st3 = (view) => view.tabState("discuss");
   function render3(view) {
     let chat = view.data.chat(view.projectId);
@@ -33499,33 +33557,65 @@ ${parsed.body}` : parsed.body;
     }).join(""), empty2 = chat.messages.length ? "" : `<div class="pi-empty">输入想写的剧情或设定，一句话即可。<br>AI协助梳理世界观、人物和剧情走向；完成后可在AI回复下方点「${clueWord ? "写新剧情线" : "写新卷"}」。</div>`;
     return `${chips}<div class="pi-chat">
         ${folded ? `<button type="button" class="pi-msg-fold" data-act="summary">更早的${folded}条已折叠为摘要，查看</button>` : ""}
-        ${empty2}${messages}${busy ? '<div class="pi-msg is-ai"><span class="pi-spin"></span></div>' : ""}</div>
+        ${empty2}${messages}${busy ? `<div class="pi-msg is-ai" data-dc-stream="${esc(view.projectId)}">${streamInnerHtml(liveStreams.get(view.projectId))}</div>` : ""}</div>
         <div class="pi-compose">${chat.messages.length ? `<button type="button" class="pi-compose-side" data-act="clear-talk" title="清空讨论">${ICONS.trash}</button>` : ""}<textarea class="pi-ta" data-compose placeholder="Ctrl+Enter发送">${esc(st3(view).draft || "")}</textarea>
         ${busy ? `<button type="button" class="pi-send" data-act="stop" title="停止回复">${ICONS.close}</button>` : `<button type="button" class="pi-send" data-act="send" title="发送（Ctrl+Enter）">${ICONS.send}</button>`}</div>`;
   }
-  var controllers = /* @__PURE__ */ new Map();
+  var controllers = /* @__PURE__ */ new Map(), liveStreams = /* @__PURE__ */ new Map();
+  function streamInnerHtml(state) {
+    if (!state) return '<span class="pi-spin"></span>';
+    if (state.phase === "fold") return '<span class="pi-spin"></span> <span class="pi-meta">正在整理早期讨论摘要…</span>';
+    let { visible, thinking, thinkChars } = splitStreamThinking(state.raw, state.reasoning);
+    return visible ? `<div class="pi-md">${renderMarkdown(visible)}</div>` : thinking || thinkChars > 0 ? `<span class="pi-spin"></span> <span class="pi-meta">思考中（${thinkChars}字）…</span>` : '<span class="pi-spin"></span>';
+  }
+  function paintStream(projectId) {
+    let doc = hostDocument();
+    if (doc)
+      for (let box of doc.querySelectorAll("[data-dc-stream]")) {
+        if (box.dataset.dcStream !== projectId) continue;
+        let chatBox = box.closest(".pi-chat"), stick = chatBox ? chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 48 : !1;
+        box.innerHTML = streamInnerHtml(liveStreams.get(projectId)), chatBox && stick && (chatBox.scrollTop = chatBox.scrollHeight);
+      }
+  }
+  function schedulePaintStream(projectId) {
+    let state = liveStreams.get(projectId);
+    !state || state.timer || (state.timer = hostWindow().setTimeout(() => {
+      let cur = liveStreams.get(projectId);
+      cur && (cur.timer = 0), paintStream(projectId);
+    }, 32));
+  }
   async function reply(view) {
     let projectId = view.projectId, key = `discuss:${projectId}`;
     if (view.busy[key]) return;
     let controller = new AbortController();
-    controllers.set(projectId, controller);
+    controllers.set(projectId, controller), liveStreams.set(projectId, { raw: "", reasoning: "", phase: "reply", timer: 0 });
     let { signal } = controller;
     view.setBusy(key, !0);
     try {
       let chat = await view.data.loadChat(projectId), project = await view.data.loadProject(projectId);
       if (needsFold(chat.messages)) {
+        let curFold = liveStreams.get(projectId);
+        curFold && (curFold.phase = "fold", paintStream(projectId));
         let fold = foldCandidates(chat.messages), summary = await ask(view, "discuss", foldMessages(chat.summary, fold), { signal }), ids2 = new Set(fold.map((msg) => msg.id));
         chat = {
           ...view.data.chat(projectId),
           summary,
           messages: view.data.chat(projectId).messages.map((msg) => ids2.has(msg.id) ? { ...msg, folded: !0 } : msg)
         }, view.data.saveChat(projectId, chat);
+        let afterFold = liveStreams.get(projectId);
+        afterFold && (afterFold.phase = "reply", afterFold.raw = "", afterFold.reasoning = "", paintStream(projectId));
       }
       let system = discussSystemPrompt({
         guide: guideInfo(view),
         refs: await resolveRefs(view, chat, project),
         persona: view.data.settings().persona
-      }), text6 = await ask(view, "discuss", chatRequest(system, chat.summary, chat.messages), { signal });
+      }), text6 = await ask(view, "discuss", chatRequest(system, chat.summary, chat.messages), {
+        signal,
+        onText: (raw, meta2) => {
+          let cur = liveStreams.get(projectId);
+          cur && (cur.raw = raw, cur.reasoning = meta2 && meta2.reasoning || "", schedulePaintStream(projectId));
+        }
+      });
       if (signal.aborted) return;
       let latest2 = view.data.chat(projectId);
       view.data.saveChat(projectId, {
@@ -33543,7 +33633,8 @@ ${parsed.body}` : parsed.body;
     } catch (error) {
       signal.aborted || toast("error", `讨论请求失败：${error.message}`);
     } finally {
-      controllers.get(projectId) === controller && controllers.delete(projectId), view.setBusy(key, !1);
+      let ended = liveStreams.get(projectId);
+      ended && ended.timer && hostWindow().clearTimeout(ended.timer), controllers.get(projectId) === controller && (controllers.delete(projectId), liveStreams.delete(projectId)), view.setBusy(key, !1);
     }
   }
   function updateChat(view, fn) {
@@ -33706,10 +33797,10 @@ ${parsed.body}` : parsed.body;
   }
   var refreshOn3 = [];
 
-  // PlotInjector/src/ui/app.js
+  // src/ui/app.js
   init_tab_outline();
 
-  // PlotInjector/src/ui/tab-persona.js
+  // src/ui/tab-persona.js
   var tab_persona_exports = {};
   __export(tab_persona_exports, {
     actions: () => actions4,
@@ -33723,7 +33814,7 @@ ${parsed.body}` : parsed.body;
   init_progress();
   init_tokens();
 
-  // PlotInjector/src/core/persona-file.js
+  // src/core/persona-file.js
   init_outline();
   init_personas();
   var PERSONA_FILE_KIND = "plot-injector-personas";
@@ -33771,15 +33862,15 @@ ${parsed.body}` : parsed.body;
     return { lines: out, added, replaced, skipped };
   }
 
-  // PlotInjector/src/ui/tab-persona.js
+  // src/ui/tab-persona.js
   init_st();
   init_dom();
   init_styles();
 
-  // PlotInjector/src/ui/persona-import.js
+  // src/ui/persona-import.js
   init_acu();
 
-  // PlotInjector/src/core/persona-import.js
+  // src/core/persona-import.js
   init_outline();
   init_personas();
   var TAG = /<if\s+(cell|cond)\s*=\s*(?:"([^"]*)"|'([^']*)')\s*>|<\/if\s*>/gi, TERM = /^(?:cell:)?\s*(.+?)\s*(==|!=|<=|>=|<|>)\s*(.+?)\s*$/, hasIf = (content) => /<if\s/i.test(String(content || ""));
@@ -34005,7 +34096,7 @@ ${suffix.trim()}` : body;
     return { ...personas2, imported, lines: lines3 };
   }
 
-  // PlotInjector/src/ui/persona-import.js
+  // src/ui/persona-import.js
   init_personas();
   init_tokens();
   init_st();
@@ -34117,7 +34208,7 @@ ${suffix.trim()}` : body;
     return view.data.updateProject(view.projectId, (project) => ({ ...project, personas: releaseImported(normalizePersonas(project.personas), item, { removeLines: choice === "drop" }) })), view.runtime.refresh(), !0;
   }
 
-  // PlotInjector/src/ui/tab-persona.js
+  // src/ui/tab-persona.js
   init_wbtools();
   var st4 = (view) => view.tabState("persona"), modeLabel = (value) => (PERSONA_MODES.find((item) => item.value === value) || PERSONA_MODES[0]).label;
   function personas(view) {
@@ -34342,7 +34433,7 @@ ${suffix.trim()}` : body;
     }
   };
 
-  // PlotInjector/src/trpg/trpg-people-ui.js
+  // src/trpg/trpg-people-ui.js
   var trpg_people_ui_exports = {};
   __export(trpg_people_ui_exports, {
     actions: () => actions5,
@@ -34410,7 +34501,7 @@ ${suffix.trim()}` : body;
     }
   };
 
-  // PlotInjector/src/ui/tab-run.js
+  // src/ui/tab-run.js
   var tab_run_exports = {};
   __export(tab_run_exports, {
     actions: () => actions6,
@@ -34989,7 +35080,7 @@ ${suffix.trim()}` : body;
     }
   }
 
-  // PlotInjector/src/ui/tab-worlds.js
+  // src/ui/tab-worlds.js
   var tab_worlds_exports = {};
   __export(tab_worlds_exports, {
     actions: () => actions7,
@@ -35094,7 +35185,7 @@ ${suffix.trim()}` : body;
   }
   var refreshOn4 = ["progress", "project", "chat", "switch", "opened"];
 
-  // PlotInjector/src/ui/tab-infinite-run.js
+  // src/ui/tab-infinite-run.js
   var tab_infinite_run_exports = {};
   __export(tab_infinite_run_exports, {
     actions: () => actions8,
@@ -35133,7 +35224,7 @@ ${suffix.trim()}` : body;
     }
   };
 
-  // PlotInjector/src/ui/page-settings.js
+  // src/ui/page-settings.js
   var page_settings_exports = {};
   __export(page_settings_exports, {
     actions: () => actions9,
@@ -35182,7 +35273,7 @@ ${suffix.trim()}` : body;
         <label class="pi-field"><span>温度</span><input class="pi-inp" data-llm="${role}" data-k="temperature" value="${esc(llm.temperature)}" placeholder="默认"></label>
         <label class="pi-field"><span>流式输出</span><select class="pi-sel" data-llm="${role}" data-k="stream">${options(
       [
-        { value: "", label: "开启（导入长文时显示字数进度）" },
+        { value: "", label: "开启（讨论实时输出，生成时显示字数进度）" },
         { value: "off", label: "关闭（整段返回）" }
       ],
       llm.stream === "off" ? "off" : ""
@@ -35376,7 +35467,7 @@ ${suffix.trim()}` : body;
     }
   }, refreshOn5 = [];
 
-  // PlotInjector/src/ui/page-data.js
+  // src/ui/page-data.js
   var page_data_exports = {};
   __export(page_data_exports, {
     actions: () => actions10,
@@ -35387,7 +35478,7 @@ ${suffix.trim()}` : body;
   init_import_store();
   init_store();
 
-  // PlotInjector/src/core/zip.js
+  // src/core/zip.js
   var CRC_TABLE = (() => {
     let table = new Uint32Array(256);
     for (let n = 0; n < 256; n += 1) {
@@ -35418,12 +35509,12 @@ ${suffix.trim()}` : body;
     return out;
   }
 
-  // PlotInjector/src/ui/page-data.js
+  // src/ui/page-data.js
   init_progress_store();
   init_files();
   init_st();
 
-  // PlotInjector/src/host/update.js
+  // src/host/update.js
   init_st();
   var REPOSITORY = "Anyno001/PlotInjector", VERSION_RE = /^v?\d+\.\d+\.\d+$/;
   function compareVersions(a, b) {
@@ -35459,7 +35550,7 @@ ${suffix.trim()}` : body;
     throw last || new Error("没有找到发布版本");
   }
 
-  // PlotInjector/src/ui/page-data.js
+  // src/ui/page-data.js
   init_dom();
   init_outline();
   init_fact_labels();
@@ -35716,7 +35807,7 @@ ${suffix.trim()}` : body;
     }
   }, refreshOn6 = ["index"];
 
-  // PlotInjector/src/ui/page-books.js
+  // src/ui/page-books.js
   var page_books_exports = {};
   __export(page_books_exports, {
     actions: () => actions11,
@@ -36205,7 +36296,7 @@ ${suffix.trim()}` : body;
   }
   var refreshOn7 = ["chat"];
 
-  // PlotInjector/src/ui/page-diag.js
+  // src/ui/page-diag.js
   var page_diag_exports = {};
   __export(page_diag_exports, {
     actions: () => actions12,
@@ -36398,7 +36489,7 @@ ${suffix.trim()}` : body;
     ].map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</tbody></table>` : "";
   }
 
-  // PlotInjector/src/ui/app.js
+  // src/ui/app.js
   var TABS = [
     { key: "discuss", label: "讨论", mod: tab_discuss_exports },
     { key: "setting", label: "设定", mod: tab_setting_exports },
@@ -36919,10 +37010,10 @@ ${suffix.trim()}` : body;
     return { open, close, refresh, isOpen: () => !!root, view, cardName, destroyExtras: () => choiceCard.destroy() };
   }
 
-  // PlotInjector/src/index.js
+  // src/index.js
   init_dom();
 
-  // PlotInjector/src/ui/notice.js
+  // src/ui/notice.js
   init_st();
   init_dom();
   init_styles();
@@ -37002,7 +37093,7 @@ ${suffix.trim()}` : body;
     return { show, hide, destroy, topBar, hideBar };
   }
 
-  // PlotInjector/src/index.js
+  // src/index.js
   var VERSION = "0.4.31", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();

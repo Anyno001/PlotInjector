@@ -16,7 +16,7 @@ import { flattenUnits } from '../core/outline.js';
 import { currentIndex } from '../core/progress.js';
 import { estimateTokens } from '../core/tokens.js';
 import { toast } from '../host/st.js';
-import { ask, guideText, runTask } from './ai.js';
+import { ask, guideText, roleLiveLabel, runTask } from './ai.js';
 import { confirmDialog, esc, openDialog, options } from './dom.js';
 import { ICONS } from './styles.js';
 import { genActions, genRefTexts, genRefsBar } from './gen-refs.js';
@@ -105,7 +105,7 @@ export function render(view) {
     return `${s.draft ? draftHtml(view, project, s.draft) : ''}
         <div class="pi-card"><h3>${settingWord(project)}${checkBadge(project.setting.check)}<span class="pi-spacer"></span><button type="button" class="pi-btn is-primary is-sm" data-act="setting-save">保存</button></h3>
         <div class="pi-tools is-c4">
-            <button type="button" class="pi-btn is-sm is-primary" data-act="from-talk"${busy ? ' disabled' : ''}>${busy ? '<span class="pi-spin"></span>整理中' : 'AI整理'}</button>
+            <button type="button" class="pi-btn is-sm is-primary" data-act="from-talk"${busy ? ' disabled' : ''}>${busy ? `<span class="pi-spin"></span>整理中<span data-ai-live="outline">${esc(roleLiveLabel('outline'))}</span>` : 'AI整理'}</button>
             <button type="button" class="pi-btn is-sm" data-act="sync-outline"${busy || !hasOutline || !text.trim() ? ' disabled' : ''}>按大纲校对</button>
             <button type="button" class="pi-btn is-sm" data-act="import-wb">从世界书导入</button>
             <button type="button" class="pi-btn is-sm${s.history ? ' is-primary' : ''}" data-act="history">历史版本${project.setting.history.length}</button>

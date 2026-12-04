@@ -371,6 +371,101 @@ const MERGE = `剧情_卷一_合并:
       - 名称: 尾事件
 `;
 
+test('独立接口默认启用真流式传输（含无回调后台调用、思考流拆分与 stream:off 整段返回切换）', async () => {
+    const { requestLlm, splitStreamThinking } = await import('../src/host/llm.js');
+
+    // 1. splitStreamThinking：未闭合思考块不混入可见正文，闭合后实时输出正文
+    assert.deepEqual(splitStreamThinking('<think>正在构思第一幕'), { visible: '', thinking: true, thinkChars: 7 });
+    assert.deepEqual(splitStreamThinking('', '独立思考字段'), { visible: '', thinking: true, thinkChars: 6 });
+    assert.deepEqual(splitStreamThinking('<think>想好了</think>\n\n第一幕开场'), { visible: '第一幕开场', thinking: false, thinkChars: 3 });
+
+    const sentBodies = [];
+    const encoder = new TextEncoder();
+    const makeSseStream = (chunks) =>
+        new ReadableStream({
+            async start(controller) {
+                for (const c of chunks) {
+                    await new Promise((r) => setTimeout(r, 5));
+                    controller.enqueue(encoder.encode(c));
+                }
+                controller.close();
+            },
+        });
+
+    const prevWin = globalThis.window;
+    globalThis.window = {
+        setTimeout,
+        clearTimeout,
+        AbortController,
+        SillyTavern: {
+            getContext: () => ({
+                getRequestHeaders: () => ({ 'X-CSRF-Token': 'tok' }),
+            }),
+        },
+        fetch: async (_url, init) => {
+            const parsed = JSON.parse(init.body);
+            sentBodies.push(parsed);
+            if (!parsed.stream) {
+                return {
+                    ok: true,
+                    status: 200,
+                    text: async () => JSON.stringify({ choices: [{ message: { content: '<think>略</think>非流式整段结果' } }] }),
+                };
+            }
+            return {
+                ok: true,
+                status: 200,
+                body: makeSseStream([
+                    ': keep-alive\n\n',
+                    'data: {"choices":[{"delta":{"reasoning_content":"先梳理关系"}}]}\n\n',
+                    'data: {"choices":[{"delta":{"content":"<think>内联思考</thi"}}]}\n\n',
+                    'data: {"choices":[{"delta":{"content":"nk>第一句回复，"}}]}\n\n',
+                    'data: {"choices":[{"delta":{"content":"第二句收尾。"}}]}\n\ndata: [DONE]\n\n',
+                ]),
+            };
+        },
+    };
+
+    try {
+        // 2. 即使不传 onText，默认独立接口也真正发送 stream: true 并拼接完整流式响应
+        const noCbText = await requestLlm(
+            [{ role: 'user', content: '你好' }],
+            { source: 'custom', endpoint: 'https://api.example.com/v1', apiKey: 'k', model: 'm1', stream: '' },
+        );
+        assert.equal(sentBodies[0].stream, true);
+        assert.equal(noCbText, '第一句回复，第二句收尾。');
+
+        // 3. 传入 onText 时逐分片收到实时文本与独立思考内容
+        const events = [];
+        const withCbText = await requestLlm(
+            [{ role: 'user', content: '讨论剧情' }],
+            { source: 'custom', endpoint: 'https://api.example.com/v1', apiKey: 'k', model: 'm1', stream: '' },
+            {
+                onText: (raw, meta) => {
+                    events.push(splitStreamThinking(raw, meta.reasoning));
+                },
+            },
+        );
+        assert.equal(sentBodies[1].stream, true);
+        assert.equal(withCbText, '第一句回复，第二句收尾。');
+        assert.equal(events[0].thinking, true);
+        assert.equal(events[0].visible, '');
+        assert.equal(events[1].thinking, true);
+        assert.equal(events[2].visible, '第一句回复，');
+        assert.equal(events[3].visible, '第一句回复，第二句收尾。');
+
+        // 4. 显式设置 stream: 'off' 时发非流式请求（stream: false）
+        const offText = await requestLlm(
+            [{ role: 'user', content: '关闭流式' }],
+            { source: 'custom', endpoint: 'https://api.example.com/v1', apiKey: 'k', model: 'm1', stream: 'off' },
+        );
+        assert.equal(sentBodies[2].stream, false);
+        assert.equal(offText, '非流式整段结果');
+    } finally {
+        globalThis.window = prevWin;
+    }
+});
+
 
 
 

@@ -86,8 +86,9 @@ async function askLive(view, jobId, label, messages) {
     try {
         return await ask(view, 'outline', messages, {
             signal: ctl ? ctl.signal : void 0,
-            onText: (t) => {
-                m.set(key, { label, chars: t.length });
+            onText: (t, meta) => {
+                const chars = t.length || (meta && meta.reasoning ? meta.reasoning.length : 0);
+                m.set(key, { label, chars });
                 let now = Date.now();
                 now - last > 400 && ((last = now), paintLive(jobId));
             },
