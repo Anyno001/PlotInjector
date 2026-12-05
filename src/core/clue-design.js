@@ -1,7 +1,7 @@
 // 大纲设计提醒（D64，2026-12-02）：机械检查查不出、但实玩会卡关或出戏的写法。
 // 来自一张线索卡的完整实测和写卡复核规则（同一阶段串成直线、玩家不知道的日期门槛、
 // 限时事件没有上限、登记标准写内心判断或限定做法）。只提醒，不拦。
-import { conditionRefs, computeClueState, emptyClueProgress } from './clue-rules.js';
+import { conditionRefs, computeClueState, emptyClueProgress, evalCondition, TRI } from './clue-rules.js';
 import { discoveryList, clueText } from './clue-project.js';
 import { isPlainObject, stageLabel } from './outline.js';
 import { stripAuthorBlocks } from './clue-model.js';
@@ -44,7 +44,8 @@ export function dateKeys(text) {
 }
 
 // ---------- 登记标准 / 口径的写法 ----------
-const INNER = ['确信', '怀疑锁定', '认定', '意识到', '下定决心', '心动'];
+// 「认定」常是跨词拼出来的（确认定时、默认定位、承认定罪），前面是这几个字的不算（D66）
+const INNER = [['确信', /确信/], ['怀疑锁定', /怀疑锁定/], ['认定', /(?<![确默辨承公否])认定/], ['意识到', /意识到/], ['下定决心', /下定决心/], ['心动', /心动/]];
 // 「亲自查看」「亲手打开读到」是在分清亲眼看到和听人转述，口径提示词也这样要求，不算限定做法
 const CHOICE = ['主角决定', '主角选择', '没有同行'];
 const METHOD = /经(?:由|过)?[^，。；、]{1,12}(?:未果|之后)|(?:必须|只有|只能)(?:先|通过|经过|靠|亲自)/;
@@ -60,7 +61,7 @@ export function criterionIssues(text) {
         .split(/[，,；;。\n]/)
         .filter((s) => !/不算|不登记|不计|不能算|不能登记/.test(s))
         .join('；');
-    let inner = INNER.filter((w) => pos.includes(w));
+    let inner = INNER.filter(([, re]) => re.test(pos)).map(([w]) => w);
     inner.length && out.push(`写了内心活动「${inner.join('、')}」：正文不替主角写心理，填表模型也看不到，可能一直登记不上。改成看得见的言行或事件`);
     let choice = CHOICE.filter((w) => pos.includes(w));
     choice.length && out.push(`限定了由谁、怎么做「${choice.join('、')}」：主角换个做法或别人代劳就可能登记不上。写结果，谁做到都算`);
@@ -160,34 +161,48 @@ function recordHints(compiled) {
     return out;
 }
 
-// 可选节点要等的事实一拿到，整条线就结束了：线结束后节点不再开放，它从来没有可进入的时机（D65）。
-// 只报能确定的：前面阶段的事实全给上，再给它开放条件里「全部」要的事实，它能开放、线却已经完成。
-// 开放条件里有任一、时间、表格、知情的，或有提前条件的，证明不了就不报。
+// 可选节点要等的事实一拿到，整条线就结束了（D65），或者写了「阶段结束时关闭」而所在阶段已经结束了（D66）：
+// 节点不再开放，它从来没有可进入的时机。
+// 只报能确定的：只给「一定会拿到」的事实——前面阶段的进入、结束条件和必需节点完成条件里「全部」要的，加上它自己开放条件里「全部」要的；
+// 可选节点的发现、必需节点的附带发现都不给（玩家可以不拿）。{事实} 只要求出现过，按存疑给，{核实} 才按已核实给（D66 复审 V33-2）。
+// 这样开放条件成立、线或阶段却已经结束，才报。开放条件里有任一、时间、表格、知情的，或有提前条件的，证明不了就不报。
 function noWindowHints(compiled) {
     let out = [],
         cfg = { mode: 'clue', bindings: { facts: [], knowledge: [] } },
-        need = (c) => (!c ? [] : c.kind === 'fact' ? [c.fact] : c.kind === 'group' && c.mode === 'all' ? c.items.flatMap(need) : []);
+        need = (c) => (!c ? [] : c.kind === 'fact' ? [c] : c.kind === 'group' && c.mode === 'all' ? c.items.flatMap(need) : []);
     for (let n of compiled.nodes) {
         let line = n.unit.line,
             wants = need(n.open);
-        if (n.required || n.early || !line || !wants.length) continue;
-        let before = compiled.nodes.filter((x) => x.unit.line === line && x.unit.index < n.unit.index).flatMap((x) => gives(x).map((d) => d.fact)),
-            fs = [...new Set([...before, ...wants])].filter(Boolean),
-            st = computeClueState(
+        if (n.required || n.early || (!line && !n.closeWithStage) || !wants.length) continue;
+        let earlier = compiled.units.filter((u) => u.line === line && u.index < n.unit.index),
+            atoms = [
+                ...wants,
+                ...need(n.unit.clue && n.unit.clue.enter),
+                ...earlier.flatMap((u) => [...need(u.clue && u.clue.enter), ...need(u.clue && u.clue.end)]),
+                ...compiled.nodes.filter((x) => x.required && earlier.includes(x.unit)).flatMap((x) => need(x.done)),
+            ],
+            verified = new Map();
+        for (let a of atoms) verified.set(a.fact, !!verified.get(a.fact) || !!a.verified);
+        let st = computeClueState(
                 compiled,
-                { facts: new Map(fs.map((f) => [f, { id: f, status: 'confirmed', raw: '已核实' }])), knowledge: [], tables: {}, problems: [] },
-                { ...emptyClueProgress(), lines: { [line.id]: { started: !0 } } },
+                {
+                    facts: new Map([...verified].map(([f, v]) => [f, v ? { id: f, status: 'confirmed', raw: '已核实' } : { id: f, status: 'unconfirmed', claimed: !0, raw: '存疑' }])),
+                    knowledge: [],
+                    tables: {},
+                    problems: [],
+                },
+                { ...emptyClueProgress(), lines: line ? { [line.id]: { started: !0 } } : {} },
                 cfg,
                 { endedOpen: !0 },
             ),
-            ns = st.nodeStates.find((s) => s.node === n),
-            ls = st.lineStates.find((s) => s.line === line);
-        ns &&
-            ls &&
-            ls.state === '完成' &&
-            (ns.status === 'available' || ns.status === 'active') &&
+            ss = st.stageStates.get(n.unit.id),
+            ls = line && st.lineStates.find((s) => s.line === line),
+            canOpen = ss && ss.entered.v === TRI.t && evalCondition(n.open, st.env).v === TRI.t,
+            ended = ls && ls.state === '完成' ? `线 ${line.id} 已经结束，线结束后里面的节点不再开放` : n.closeWithStage && ss && ss.done ? '所在阶段已经结束，它写了「阶段结束时关闭」' : '';
+        canOpen &&
+            ended &&
             out.push(
-                `可选节点「${nodeName(n)}」要等 ${wants.join('、')} 才开放，可这时线 ${line.id} 已经结束，线结束后里面的节点不再开放，它没有可进入的时机。把它挪到后面仍在进行的阶段或线里，或者给这条线留一个独立的收尾节点`,
+                `可选节点「${nodeName(n)}」要等 ${[...new Set(wants.map((a) => a.fact))].join('、')} 才开放，可这时${ended}，它没有可进入的时机。把它挪到后面仍在进行的阶段或线里，或者给这条线留一个独立的收尾节点${n.closeWithStage ? '；不需要互斥的话，去掉「阶段结束时关闭」' : ''}`,
             );
     }
     return out;

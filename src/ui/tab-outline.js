@@ -1979,7 +1979,7 @@ export function putDraft(view, projectId, draft) {
 
 export const CLUE_TEXT_KEYS = ['入口', '场景', '作者备注'];
 
-export const CLUE_YAML_KEYS = ['必需', '开放条件', '提前条件', '完成条件', '发现', '相关事实'];
+export const CLUE_YAML_KEYS = ['必需', '阶段结束时关闭', '开放条件', '提前条件', '完成条件', '发现', '相关事实'];
 
 // 线索推进的节点字段：入口、场景直接显示；完成条件和发现收在「线索条件」里（有内容则展开）；
 // 不常用的（事件、偏转、触发、作者备注、开放 / 提前条件、相关事实）收在「更多」里，写了内容的不藏。
@@ -1990,7 +1990,7 @@ export function clueNodeFields(meta2, index, value, project = null) {
         yaml = (key) => `<label class="pi-field"><span>${esc(key)}</span><textarea class="pi-ta is-mono pi-ta-auto" rows="2" data-node-yaml="${esc(meta2.field)}" data-i="${index}" data-k="${esc(key)}" placeholder="${esc(CLUE_PLACEHOLDER[key] || '')}">${esc(yamlOf(value[key]))}</textarea></label>`,
         gets = discoveryList(value).map((d) => d.fact).filter(Boolean),
         condSum = [has('完成条件') ? `完成：${condBrief(value.完成条件, project)}` : '', gets.length ? `获得${gets.join('、')}` : ''].filter(Boolean).join('；') || '都未填写',
-        moreKeys = ['事件', '偏转', '触发', '作者备注', '开放条件', '提前条件', '相关事实'].filter((k) => k in value || ['作者备注', '开放条件', '提前条件', '相关事实'].includes(k)),
+        moreKeys = ['事件', '偏转', '触发', '作者备注', '开放条件', '提前条件', '阶段结束时关闭', '相关事实'].filter((k) => k in value || ['作者备注', '开放条件', '提前条件', '相关事实'].includes(k)),
         moreHas = moreKeys.filter(has),
         moreSum = moreHas.length ? `已填写：${moreHas.join('、')}` : '都未填写',
         moreField = (k) => (CLUE_YAML_KEYS.includes(k) ? yaml(k) : k === '作者备注' ? text(k, '只给作者看，不注入') : `<label class="pi-field"><span>${esc(k)}</span><textarea class="pi-ta pi-ta-auto" rows="2" data-node-field="${esc(meta2.field)}" data-i="${index}" data-k="${esc(k)}">${esc(value[k] ?? '')}</textarea></label>`);
@@ -2002,6 +2002,7 @@ export function clueNodeFields(meta2, index, value, project = null) {
 
 export const CLUE_PLACEHOLDER = {
     必需: '主线默认必需；可选写false',
+    阶段结束时关闭: '是：所在阶段结束后不再开放（只给互斥的可选节点用）',
     开放条件: '全部:\n  - 事实: F00',
     提前条件: '任一:\n  - 事实: F紧急',
     完成条件: '事实: FA',

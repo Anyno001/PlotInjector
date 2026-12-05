@@ -12,6 +12,7 @@ import {
     emptyClueProgress,
     TRI,
     compareTime,
+    doneStages,
 } from './clue-rules.js';
 import { findSheet, sheetRows, cellText, findRow, cellEntries, pickEntry, tierOrderInNote, tierIndex, knowKey, knowKeyOf, readFacts, readKnowledge } from './clue-tables.js';
 
@@ -448,27 +449,34 @@ export function withdrawnFillPlan(compiled, snap, prog, config, fact) {
                 .map((d) => d.fact)
                 .filter(Boolean),
         base = computeClueState(compiled, snap, prog, config),
+        // 假设补上前面的节点时，「阶段结束时关闭」只认现在已经结束的阶段：不因一起假设了同阶段的收尾就判定补不了（D66 复审 V33-1）
+        closedStages = doneStages(base),
         done = new Set(base.nodeStates.filter((s) => s.status === 'done').map((s) => s.node)),
         overs = (prog && prog.overrides) || {};
     for (let p of compiled.nodes.filter((n) => gives(n).includes(fact))) {
         let at = compiled.nodes.indexOf(p),
-            opens = (list) => {
+            // strict：按真实规则（补上之后阶段结束了，「阶段结束时关闭」的节点就关）；否则只认现在已经结束的阶段
+            opens = (list, strict = !1) => {
                 let ov = { ...overs };
                 for (let n of list) ov[n.uid] = { ...(ov[n.uid] || {}), done: 'force' };
                 let have = new Set(list.flatMap(gives)),
-                    st = computeClueState(compiled, assumeHave(compiled, snap, config, have), { ...prog, overrides: ov }, config),
+                    st = computeClueState(compiled, assumeHave(compiled, snap, config, have), { ...prog, overrides: ov }, config, strict ? {} : { closedStages }),
                     s = st.nodeStates.find((x) => x.node === p);
                 return !!s && !!s.open && s.open.v === TRI.t;
             };
-        if (opens([])) return [];
+        if (opens([], !0)) return [];
         let need = compiled.nodes
             .slice(0, at)
-            .filter((n) => n.uid && n.unit.line === p.unit.line && !done.has(n) && (overs[n.uid] || {}).open !== 'block');
+            .filter((n) => n.uid && n.unit.line === p.unit.line && !done.has(n) && (overs[n.uid] || {}).open !== 'block'),
+            without = (list, n) => list.filter((x) => x !== n);
         if (!need.length || !opens(need)) continue;
-        for (let n of [...need].reverse()) {
-            let rest = need.filter((x) => x !== n);
-            opens(rest) && (need = rest);
+        // 全部补上会让产出节点所在阶段结束、把它关掉（D66 复核 R1）：先去掉那个收尾的节点，补出来的方案要按真实规则成立
+        if (!opens(need, !0)) {
+            let fix = [...need].reverse().find((n) => opens(without(need, n), !0));
+            if (!fix) continue;
+            need = without(need, fix);
         }
+        for (let n of [...need].reverse()) opens(without(need, n), !0) && (need = without(need, n));
         return need.map((n) => n.uid);
     }
     return null;
@@ -485,7 +493,9 @@ export function nodeFrontier(compiled, state, snap, prog, config, { cap = FRONTI
     let simSnap = assumeHave(compiled, snap, config, have),
         // D59（用户 2026-11-29：多建空行没事，别漏）：再推一遍，时间条件当作会到；别的线保持真实状态（GPT 审阅 R1：
         // 不能把所有可开启的线一起当作开始，互斥的入口、要求某条支线没进行的定时节点会被一起挡掉）
-        sims = [computeClueState(compiled, simSnap, prog, config), computeClueState(compiled, simSnap, prog, config, { timeAhead: !0 })],
+        // 「阶段结束时关闭」只认现在已经结束的阶段：假设的线索让阶段提前结束，不能把同阶段还走得到的节点排除掉（D66 复审 V33-1）
+        closedStages = doneStages(state),
+        sims = [computeClueState(compiled, simSnap, prog, config, { closedStages }), computeClueState(compiled, simSnap, prog, config, { timeAhead: !0, closedStages })],
         realStarted = startedLines(state) || /* @__PURE__ */ new Set(),
         byUid = new Map(compiled.nodes.filter((n) => n.uid).map((n) => [n.uid, n])),
         added = 0,
@@ -551,13 +561,22 @@ export function admitRegistrations(compiled, snap, prog, config, accepted) {
         let { state, ...rest } = v || {};
         lines[k] = state === 'pause' ? rest : v;
     }
-    let loose = { ...prog, paused: !1, mainPaused: !1, sidePaused: !1, lines };
+    let loose = { ...prog, paused: !1, mainPaused: !1, sidePaused: !1, lines },
+        stateOf = (held) => computeClueState(compiled, withHeld(snap, held, config && config.bindings), loose, config, { endedOpen: !0 }),
+        // 写了「阶段结束时关闭」时，纳入的先后有影响（D66 复审 V33-1、复核 R1）：同一批里，先纳入不会让阶段结束的，会收尾的放到最后。
+        // 合法的「先做后收尾」照常通过；没有合法顺序的（收尾之后才能做的关闭节点结果）照真实规则挡住
+        closing = compiled.nodes.some((n) => n.closeWithStage);
     for (let round = 0; round < 64 && pending.size; round++) {
-        let st = computeClueState(compiled, withHeld(snap, pending, config && config.bindings), loose, config, { endedOpen: !0 }),
+        let st = stateOf(pending),
             // 看节点开没开放，不看显示状态：完成条件另有写法时，「已完成」不等于开放条件成立（GPT 发布前审阅 R7）
             ok = new Set(st.nodeStates.filter((x) => x.open && x.open.v === TRI.t).map((x) => x.node)),
             got = [...pending].filter((id) => producers.get(id).some((n) => ok.has(n)));
         if (!got.length) break;
+        if (closing && got.length > 1) {
+            let now = doneStages(st),
+                quiet = got.filter((id) => [...doneStages(stateOf(new Set([...pending].filter((x) => x !== id))))].every((u) => now.has(u)));
+            quiet.length && (got = quiet);
+        }
         got.forEach((id) => (pending.delete(id), admit.add(id)));
     }
     return { admit, held: pending };
@@ -1225,6 +1244,8 @@ export function claimSnapshot(allFacts, have, claimed) {
     );
 }
 
+// 静态检查不让「阶段结束时关闭」关掉节点：只看走不走得到（D66 复审 V33-1）
+const NO_CLOSE = new Set();
 export function clueReachability(volumes, { knownFacts = [], claimedFacts = [] } = {}) {
     let compiled = compileClue(volumes || []),
         have = new Set(knownFacts),
@@ -1276,7 +1297,7 @@ export function clueReachability(volumes, { knownFacts = [], claimedFacts = [] }
             knowledge = [...knowActors].flatMap(([fact, actors]) =>
                 have.has(fact) ? [...actors].map((actor) => ({ fact, actor, way: '亲见', verified: !0 })) : [],
             );
-        state = computeClueState(compiled, { facts, knowledge, tables: {}, problems: [], choices: REACH_CHOICES }, { ...emptyClueProgress(), ...lineProg }, cfg);
+        state = computeClueState(compiled, { facts, knowledge, tables: {}, problems: [], choices: REACH_CHOICES }, { ...emptyClueProgress(), ...lineProg }, cfg, { closedStages: NO_CLOSE });
         let before0 = Object.keys(lineProg.lines).length;
         for (let s of state.lineStates || [])
             (s.state === '可开启' || (s.state === '未触发' && s.cond.v === TRI.u)) && (lineProg.lines[s.line.id] = { started: !0 });
@@ -1396,10 +1417,10 @@ export function clueAlternativeRoutes(volumes, { knownFacts = [], claimedFacts =
         // 别的支线排在前面也不直接算起点（复核：卷顺序不代表已经玩完），统一按路线内推演解锁
         for (let n of compiled.nodes) units.indexOf(n.unit) < ui && !sideNodes.includes(n) && gives(n).forEach((f) => got.has(f) && base.add(f));
         // 推演里没开始的支线：可开启或开启条件判断不了的当作开始（同 clueReachability）
-        let route = (have) => {
+        let route = (have, opts = {}) => {
             let lines = {};
             for (let round = 0; round < 8; round++) {
-                let st = computeClueState(compiled, snapshot(have), { ...emptyClueProgress(), lines }, cfg),
+                let st = computeClueState(compiled, snapshot(have), { ...emptyClueProgress(), lines }, cfg, { closedStages: NO_CLOSE, ...opts }),
                     more = !1;
                 for (let s of st.lineStates)
                     sideLines.has(s.line.id) &&
@@ -1408,7 +1429,7 @@ export function clueAlternativeRoutes(volumes, { knownFacts = [], claimedFacts =
                         ((lines[s.line.id] = { started: !0 }), (more = !0));
                 if (!more) return st;
             }
-            return computeClueState(compiled, snapshot(have), { ...emptyClueProgress(), lines }, cfg);
+            return computeClueState(compiled, snapshot(have), { ...emptyClueProgress(), lines }, cfg, { closedStages: NO_CLOSE, ...opts });
         };
         // 进入本阶段：只用之前阶段的事实，再加别的支线凭这些事实拿得到的
         let entry = new Set(base);
@@ -1422,18 +1443,22 @@ export function clueAlternativeRoutes(volumes, { knownFacts = [], claimedFacts =
         for (let start of starts) {
             // 这条线：起点节点 + 非起点的可选节点（共同后继）+ 本阶段必需节点 + 别的支线；另一个起点不参与。都要在推演里开放了才收取产物。
             let allowed = new Set([start, ...alts.filter((n) => !starts.includes(n)), ...required, ...sideNodes]),
-                have = new Set(entry),
-                used = [start],
-                state = null;
-            for (let round = 0; round < 32; round++) {
-                state = route(have);
-                let before = have.size;
-                for (let ns of state.nodeStates)
-                    allowed.has(ns.node) &&
-                        ns.status !== 'locked' &&
-                        (ns.node.required || sideNodes.includes(ns.node) || used.includes(ns.node) || used.push(ns.node), gives(ns.node).forEach((f) => have.add(f)));
-                if (have.size === before) break;
-            }
+                walk = (opts) => {
+                    let have = new Set(entry),
+                        used = [start],
+                        state = null;
+                    for (let round = 0; round < 32; round++) {
+                        state = route(have, opts);
+                        let before = have.size;
+                        for (let ns of state.nodeStates)
+                            allowed.has(ns.node) &&
+                                ns.status !== 'locked' &&
+                                (ns.node.required || sideNodes.includes(ns.node) || used.includes(ns.node) || used.push(ns.node), gives(ns.node).forEach((f) => have.add(f)));
+                        if (have.size === before) break;
+                    }
+                    return { have, used, state };
+                },
+                { have, used, state } = walk();
             // 「下一阶段」只在同一条剧情线内找：线的最后一个阶段之后是另一条独立的线，
             // 那条线等手动开启、等条件都是正常设计，不算这条线走不通。没有线信息的旧大纲仍按整串卷连着算。
             let s = state.stageStates.get(u.id),
@@ -1444,10 +1469,23 @@ export function clueAlternativeRoutes(volumes, { knownFacts = [], claimedFacts =
                 nextV = !next ? TRI.t : tri(ns.entered);
             let verdict =
                 endV === TRI.t && nextV === TRI.t ? 'ok' : endV === TRI.f || (endV === TRI.t && nextV === TRI.f) ? 'blocked' : 'unknown';
+            // 走不通时，把表格、时间这类运行时才知道的条件当作满足，同一条路线再推一遍（D66 复审 V33-3）：
+            // 这样能走通，说明挡住它的是运行时条件（起点或后继都算），报「要看运行时」；这样也走不通的，路线本来就缺推进结果，照旧报走不通
+            let waitRun = null;
+            if (verdict === 'blocked') {
+                let opt = walk({ assumeCell: () => 'yes' }).state,
+                    so = opt.stageStates.get(u.id),
+                    no = next && opt.stageStates.get(next.id);
+                so.done &&
+                    (!next || tri(no.entered) !== TRI.f) &&
+                    ((verdict = 'unknown'), (waitRun = state.nodeStates.filter((x) => allowed.has(x.node) && x.status === 'locked' && x.open.v === TRI.u)));
+            }
             let why =
                 verdict === 'ok'
                     ? ''
-                    : endV !== TRI.t
+                    : waitRun
+                      ? `要看运行时的情况：${waitRun.map((x) => `${x.node.name || x.node.uid}（${x.open.reasons.join('；')}）`).join('，') || '表格或时间条件'}`
+                      : endV !== TRI.t
                       ? `本阶段结束${verdict === 'unknown' ? '要看运行时的情况' : '不了'}：${(s.entered.v !== TRI.t ? s.entered.reasons : s.end.reasons).join('；') || s.requiredLeft.map((n) => n.uid).join('、')}`
                       : `下一阶段${verdict === 'unknown' ? '能否进入要看运行时的情况' : '进不去'}：${ns.entered.reasons.join('；')}`;
             // 结构化字段：给审阅页拼人话、跳转、按根因去重用。原来的 stage / node / why 文字不变。

@@ -86,8 +86,11 @@ export function restrictedNames(project) {
     let out = [];
     for (let unit of flattenUnits(project.outline && project.outline.volumes))
         for (let node of stageNodes(unit.stage.data)) {
-            let name = normText(node.name);
-            name.length >= 4 && out.push({ label: `${stageLabel(unit.stage.key)}·${node.name}·名称`, print: name });
+            let name = normText(node.name),
+                item = isPlainObject(node.item) ? node.item : {},
+                // 名称本来就写在这个节点的入口或地点里（常见：名称就是地名），这些本来就发给正文，不算名称泄露（D66）
+                pub = normText([item.入口, item.地点].flat().map((x) => stripAuthorBlocks(String(x ?? ''))).join(' '));
+            name.length >= 4 && !pub.includes(name) && out.push({ label: `${stageLabel(unit.stage.key)}·${node.name}·名称`, print: name });
         }
     return out;
 }

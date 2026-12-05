@@ -529,6 +529,8 @@ export function compileClue(volumes) {
                     required: isRequired(node),
                     open: parseCondition(item.开放条件, nerrs),
                     early: parseCondition(item.提前条件, nerrs),
+                    // 阶段结束时关闭（D66）：互斥的可选节点（同阶段的替代路线、过了这一段就不该再发生的事）用。默认不关，允许回访
+                    closeWithStage: [!0, '是', 'true'].includes(item.阶段结束时关闭),
                     done: parseCondition(item.完成条件, nerrs),
                     choice: readChoice(item.抉择, nerrs),
                     ending: readEnding(item.收尾, nerrs),
@@ -630,8 +632,16 @@ export function compileClue(volumes) {
     return { units, nodes, errors, warnings, lines };
 }
 
+// 已经结束的阶段（给 opts.closedStages 用）
+export function doneStages(state) {
+    return new Set([...((state && state.stageStates) || [])].filter(([, s]) => s.done).map(([id]) => id));
+}
+
 // opts.endedOpen：判断新登记合不合法时用（线索建行与登记方案 二.3）——正常结束的线，节点照常按条件判断开放。
 // opts.timeAhead：建行往前看时用（D59）——「时间 >= / > 某时」当作已到。
+// opts.closedStages：推演用（D66 复审 V33-1）——「阶段结束时关闭」只对这些阶段生效（推演开始前就已结束的），推演里假设拿到线索才结束的不关；
+//   静态检查传空集合：只看走不走得到。不传就按真实状态，阶段结束即关。
+// opts.assumeCell：推演用（D66 复审 V33-3）——读表格、时间的条件按它给的结果算（'yes' / 'no' / 其他为未知），同结局预览。
 export function computeClueState(compiled, snapshot, clueProg, config = DEFAULT_CLUE, opts = {}) {
     let { units, nodes } = compiled,
         lines = compiled.lines || [],
@@ -650,6 +660,7 @@ export function computeClueState(compiled, snapshot, clueProg, config = DEFAULT_
             timePath: config.bindings && config.bindings.time && config.bindings.time.路径,
             roundTime: snapshot.roundTime || '',
             timeAhead: !!opts.timeAhead,
+            ...(opts.assumeCell ? { assumeCell: opts.assumeCell } : {}),
             factOverrides: clueProg.factOverrides || {},
             nodeDone: (uid) => {
                 let node = byUid.get(uid);
@@ -906,6 +917,7 @@ export function computeClueState(compiled, snapshot, clueProg, config = DEFAULT_
             else if (ls && ls.line.kind === 'main' && clueProg.mainPaused) open = { v: TRI.f, reasons: ['主线已全部暂停'] };
             else if (over.open === 'force') open = { v: TRI.t, reasons: ['人工开放'], manual: !0 };
             else if (over.open === 'block') open = { v: TRI.f, reasons: ['已手动停用'], manual: !0 };
+            else if (node.closeWithStage && stage.done && (!opts.closedStages || opts.closedStages.has(node.unit.id)) && done.v !== TRI.t) open = { v: TRI.f, reasons: ['所在阶段已结束（阶段结束时关闭）'] };
             else {
                 let normal =
                         stage.entered.v !== TRI.t

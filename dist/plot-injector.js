@@ -1,4 +1,4 @@
-// PlotInjector v0.4.32
+// PlotInjector v0.4.33
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -517,7 +517,7 @@ ${body}
       PLOT_MODES = [
         { value: "outline", label: "大纲推进" },
         { value: "clue", label: "线索推进" }
-      ], CLUE_NODE_KEYS = ["id", "必需", "开放条件", "提前条件", "完成条件", "入口", "场景", "发现", "场景值", "作者备注", "相关事实", "抉择", "收尾"], CLUE_STAGE_KEYS = ["进入条件", "结束条件", "作者备注"], AUTHOR_TAG = /<(\/?)仅作者>/g;
+      ], CLUE_NODE_KEYS = ["id", "必需", "阶段结束时关闭", "开放条件", "提前条件", "完成条件", "入口", "场景", "发现", "场景值", "作者备注", "相关事实", "抉择", "收尾"], CLUE_STAGE_KEYS = ["进入条件", "结束条件", "作者备注"], AUTHOR_TAG = /<(\/?)仅作者>/g;
       NODE_COND_KEYS = ["开放条件", "提前条件", "完成条件"], STAGE_COND_KEYS = ["进入条件", "结束条件"];
       DEFAULT_CLUE = {
         mode: "outline",
@@ -7143,7 +7143,7 @@ ${u.yaml}`].filter(Boolean).join(`
   function criterionIssues(text6) {
     let t = clueText2(text6), out = [];
     if (!t) return out;
-    let pos = t.split(/[，,；;。\n]/).filter((s) => !/不算|不登记|不计|不能算|不能登记/.test(s)).join("；"), inner = INNER.filter((w) => pos.includes(w));
+    let pos = t.split(/[，,；;。\n]/).filter((s) => !/不算|不登记|不计|不能算|不能登记/.test(s)).join("；"), inner = INNER.filter(([, re]) => re.test(pos)).map(([w]) => w);
     inner.length && out.push(`写了内心活动「${inner.join("、")}」：正文不替主角写心理，填表模型也看不到，可能一直登记不上。改成看得见的言行或事件`);
     let choice = CHOICE.filter((w) => pos.includes(w));
     choice.length && out.push(`限定了由谁、怎么做「${choice.join("、")}」：主角换个做法或别人代劳就可能登记不上。写结果，谁做到都算`);
@@ -7215,19 +7215,31 @@ ${u.yaml}`].filter(Boolean).join(`
     return out;
   }
   function noWindowHints(compiled) {
-    let out = [], cfg = { mode: "clue", bindings: { facts: [], knowledge: [] } }, need = (c) => c ? c.kind === "fact" ? [c.fact] : c.kind === "group" && c.mode === "all" ? c.items.flatMap(need) : [] : [];
+    let out = [], cfg = { mode: "clue", bindings: { facts: [], knowledge: [] } }, need = (c) => c ? c.kind === "fact" ? [c] : c.kind === "group" && c.mode === "all" ? c.items.flatMap(need) : [] : [];
     for (let n of compiled.nodes) {
       let line = n.unit.line, wants = need(n.open);
-      if (n.required || n.early || !line || !wants.length) continue;
-      let before = compiled.nodes.filter((x) => x.unit.line === line && x.unit.index < n.unit.index).flatMap((x) => gives(x).map((d) => d.fact)), fs = [.../* @__PURE__ */ new Set([...before, ...wants])].filter(Boolean), st10 = computeClueState2(
+      if (n.required || n.early || !line && !n.closeWithStage || !wants.length) continue;
+      let earlier = compiled.units.filter((u) => u.line === line && u.index < n.unit.index), atoms = [
+        ...wants,
+        ...need(n.unit.clue && n.unit.clue.enter),
+        ...earlier.flatMap((u) => [...need(u.clue && u.clue.enter), ...need(u.clue && u.clue.end)]),
+        ...compiled.nodes.filter((x) => x.required && earlier.includes(x.unit)).flatMap((x) => need(x.done))
+      ], verified = /* @__PURE__ */ new Map();
+      for (let a of atoms) verified.set(a.fact, !!verified.get(a.fact) || !!a.verified);
+      let st10 = computeClueState2(
         compiled,
-        { facts: new Map(fs.map((f) => [f, { id: f, status: "confirmed", raw: "已核实" }])), knowledge: [], tables: {}, problems: [] },
-        { ...emptyClueProgress2(), lines: { [line.id]: { started: !0 } } },
+        {
+          facts: new Map([...verified].map(([f, v]) => [f, v ? { id: f, status: "confirmed", raw: "已核实" } : { id: f, status: "unconfirmed", claimed: !0, raw: "存疑" }])),
+          knowledge: [],
+          tables: {},
+          problems: []
+        },
+        { ...emptyClueProgress2(), lines: line ? { [line.id]: { started: !0 } } : {} },
         cfg,
         { endedOpen: !0 }
-      ), ns = st10.nodeStates.find((s) => s.node === n), ls = st10.lineStates.find((s) => s.line === line);
-      ns && ls && ls.state === "完成" && (ns.status === "available" || ns.status === "active") && out.push(
-        `可选节点「${nodeName(n)}」要等 ${wants.join("、")} 才开放，可这时线 ${line.id} 已经结束，线结束后里面的节点不再开放，它没有可进入的时机。把它挪到后面仍在进行的阶段或线里，或者给这条线留一个独立的收尾节点`
+      ), ss = st10.stageStates.get(n.unit.id), ls = line && st10.lineStates.find((s) => s.line === line), canOpen = ss && ss.entered.v === TRI2.t && evalCondition2(n.open, st10.env).v === TRI2.t, ended = ls && ls.state === "完成" ? `线 ${line.id} 已经结束，线结束后里面的节点不再开放` : n.closeWithStage && ss && ss.done ? "所在阶段已经结束，它写了「阶段结束时关闭」" : "";
+      canOpen && ended && out.push(
+        `可选节点「${nodeName(n)}」要等 ${[...new Set(wants.map((a) => a.fact))].join("、")} 才开放，可这时${ended}，它没有可进入的时机。把它挪到后面仍在进行的阶段或线里，或者给这条线留一个独立的收尾节点${n.closeWithStage ? "；不需要互斥的话，去掉「阶段结束时关闭」" : ""}`
       );
     }
     return out;
@@ -7245,7 +7257,7 @@ ${u.yaml}`].filter(Boolean).join(`
         let out = [];
         return walk(c, (x) => x.kind === "time" && out.push(x)), out;
       }, clockOnly = (v) => /^\d{1,2}[:：]\d{2}$/.test(String(v).trim()), lower = (a) => a.op === ">=" || a.op === ">", upper = (a) => a.op === "<=" || a.op === "<", nodeName = (n) => `${stageLabel(n.unit.stage.key)}·${n.name || n.uid}`, gives = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}), CN = { 零: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
-      INNER = ["确信", "怀疑锁定", "认定", "意识到", "下定决心", "心动"], CHOICE = ["主角决定", "主角选择", "没有同行"], METHOD = /经(?:由|过)?[^，。；、]{1,12}(?:未果|之后)|(?:必须|只有|只能)(?:先|通过|经过|靠|亲自)/;
+      INNER = [["确信", /确信/], ["怀疑锁定", /怀疑锁定/], ["认定", /(?<![确默辨承公否])认定/], ["意识到", /意识到/], ["下定决心", /下定决心/], ["心动", /心动/]], CHOICE = ["主角决定", "主角选择", "没有同行"], METHOD = /经(?:由|过)?[^，。；、]{1,12}(?:未果|之后)|(?:必须|只有|只能)(?:先|通过|经过|靠|亲自)/;
     }
   });
 
@@ -7538,21 +7550,23 @@ ${brief.join(`
     return { ...snap2 || {}, facts, knowledge, tables };
   }
   function withdrawnFillPlan(compiled, snap2, prog, config, fact) {
-    let gives3 = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), base = computeClueState2(compiled, snap2, prog, config), done = new Set(base.nodeStates.filter((s) => s.status === "done").map((s) => s.node)), overs = prog && prog.overrides || {};
+    let gives3 = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), base = computeClueState2(compiled, snap2, prog, config), closedStages = doneStages(base), done = new Set(base.nodeStates.filter((s) => s.status === "done").map((s) => s.node)), overs = prog && prog.overrides || {};
     for (let p of compiled.nodes.filter((n) => gives3(n).includes(fact))) {
-      let at = compiled.nodes.indexOf(p), opens = (list3) => {
+      let at = compiled.nodes.indexOf(p), opens = (list3, strict = !1) => {
         let ov = { ...overs };
         for (let n of list3) ov[n.uid] = { ...ov[n.uid] || {}, done: "force" };
-        let have = new Set(list3.flatMap(gives3)), st10 = computeClueState2(compiled, assumeHave(compiled, snap2, config, have), { ...prog, overrides: ov }, config), s = st10.nodeStates.find((x) => x.node === p);
+        let have = new Set(list3.flatMap(gives3)), st10 = computeClueState2(compiled, assumeHave(compiled, snap2, config, have), { ...prog, overrides: ov }, config, strict ? {} : { closedStages }), s = st10.nodeStates.find((x) => x.node === p);
         return !!s && !!s.open && s.open.v === TRI2.t;
       };
-      if (opens([])) return [];
-      let need = compiled.nodes.slice(0, at).filter((n) => n.uid && n.unit.line === p.unit.line && !done.has(n) && (overs[n.uid] || {}).open !== "block");
+      if (opens([], !0)) return [];
+      let need = compiled.nodes.slice(0, at).filter((n) => n.uid && n.unit.line === p.unit.line && !done.has(n) && (overs[n.uid] || {}).open !== "block"), without2 = (list3, n) => list3.filter((x) => x !== n);
       if (!(!need.length || !opens(need))) {
-        for (let n of [...need].reverse()) {
-          let rest = need.filter((x) => x !== n);
-          opens(rest) && (need = rest);
+        if (!opens(need, !0)) {
+          let fix = [...need].reverse().find((n) => opens(without2(need, n), !0));
+          if (!fix) continue;
+          need = without2(need, fix);
         }
+        for (let n of [...need].reverse()) opens(without2(need, n), !0) && (need = without2(need, n));
         return need.map((n) => n.uid);
       }
     }
@@ -7562,7 +7576,7 @@ ${brief.join(`
     if (!state || !state.nodeStates) return null;
     let gives3 = (n) => discoveryList2(isPlainObject(n.item) ? n.item : {}).map((d) => d.fact).filter(Boolean), out = /* @__PURE__ */ new Set(), have = /* @__PURE__ */ new Set();
     for (let ns of state.nodeStates) ns.status !== "locked" && (out.add(ns.node), gives3(ns.node).forEach((f) => have.add(f)));
-    let simSnap = assumeHave(compiled, snap2, config, have), sims = [computeClueState2(compiled, simSnap, prog, config), computeClueState2(compiled, simSnap, prog, config, { timeAhead: !0 })], realStarted = startedLines(state) || /* @__PURE__ */ new Set(), byUid = new Map(compiled.nodes.filter((n) => n.uid).map((n) => [n.uid, n])), added = 0, take = (node) => {
+    let simSnap = assumeHave(compiled, snap2, config, have), closedStages = doneStages(state), sims = [computeClueState2(compiled, simSnap, prog, config, { closedStages }), computeClueState2(compiled, simSnap, prog, config, { timeAhead: !0, closedStages })], realStarted = startedLines(state) || /* @__PURE__ */ new Set(), byUid = new Map(compiled.nodes.filter((n) => n.uid).map((n) => [n.uid, n])), added = 0, take = (node) => {
       if (!node || out.has(node)) return !1;
       let fresh = gives3(node).filter((f) => !have.has(f));
       return added + fresh.length > cap ? !1 : (added += fresh.length, out.add(node), !0);
@@ -7602,10 +7616,14 @@ ${brief.join(`
       let { state, ...rest } = v || {};
       lines3[k] = state === "pause" ? rest : v;
     }
-    let loose2 = { ...prog, paused: !1, mainPaused: !1, sidePaused: !1, lines: lines3 };
+    let loose2 = { ...prog, paused: !1, mainPaused: !1, sidePaused: !1, lines: lines3 }, stateOf = (held) => computeClueState2(compiled, withHeld(snap2, held, config && config.bindings), loose2, config, { endedOpen: !0 }), closing = compiled.nodes.some((n) => n.closeWithStage);
     for (let round = 0; round < 64 && pending.size; round++) {
-      let st10 = computeClueState2(compiled, withHeld(snap2, pending, config && config.bindings), loose2, config, { endedOpen: !0 }), ok = new Set(st10.nodeStates.filter((x) => x.open && x.open.v === TRI2.t).map((x) => x.node)), got2 = [...pending].filter((id) => producers.get(id).some((n) => ok.has(n)));
+      let st10 = stateOf(pending), ok = new Set(st10.nodeStates.filter((x) => x.open && x.open.v === TRI2.t).map((x) => x.node)), got2 = [...pending].filter((id) => producers.get(id).some((n) => ok.has(n)));
       if (!got2.length) break;
+      if (closing && got2.length > 1) {
+        let now = doneStages(st10), quiet = got2.filter((id) => [...doneStages(stateOf(new Set([...pending].filter((x) => x !== id))))].every((u) => now.has(u)));
+        quiet.length && (got2 = quiet);
+      }
       got2.forEach((id) => (pending.delete(id), admit.add(id)));
     }
     return { admit, held: pending };
@@ -8011,7 +8029,7 @@ ${guide ? `${guide}
       let facts = claimSnapshot2(allFacts, have, claimed), knowledge = [...knowActors].flatMap(
         ([fact, actors]) => have.has(fact) ? [...actors].map((actor) => ({ fact, actor, way: "亲见", verified: !0 })) : []
       );
-      state = computeClueState2(compiled, { facts, knowledge, tables: {}, problems: [], choices: REACH_CHOICES }, { ...emptyClueProgress2(), ...lineProg }, cfg);
+      state = computeClueState2(compiled, { facts, knowledge, tables: {}, problems: [], choices: REACH_CHOICES }, { ...emptyClueProgress2(), ...lineProg }, cfg, { closedStages: NO_CLOSE });
       let before0 = Object.keys(lineProg.lines).length;
       for (let s of state.lineStates || [])
         (s.state === "可开启" || s.state === "未触发" && s.cond.v === TRI2.u) && (lineProg.lines[s.line.id] = { started: !0 });
@@ -8087,15 +8105,15 @@ ${guide ? `${guide}
       if (starts.length < 2) continue;
       let base = new Set(knownFacts), got2 = obtainable(), required = own.filter((n) => n.required), sideNodes = compiled.nodes.filter((n) => n.unit.line && n.unit.line !== u.line && n.unit.line.kind === "side"), sideLines = new Set(sideNodes.map((n) => n.unit.line.id));
       for (let n of compiled.nodes) units.indexOf(n.unit) < ui && !sideNodes.includes(n) && gives3(n).forEach((f) => got2.has(f) && base.add(f));
-      let route = (have) => {
+      let route = (have, opts = {}) => {
         let lines3 = {};
         for (let round = 0; round < 8; round++) {
-          let st10 = computeClueState2(compiled, snapshot(have), { ...emptyClueProgress2(), lines: lines3 }, cfg), more = !1;
+          let st10 = computeClueState2(compiled, snapshot(have), { ...emptyClueProgress2(), lines: lines3 }, cfg, { closedStages: NO_CLOSE, ...opts }), more = !1;
           for (let s of st10.lineStates)
             sideLines.has(s.line.id) && !lines3[s.line.id] && (s.state === "可开启" || s.state === "未触发" && s.cond.v === TRI2.u) && (lines3[s.line.id] = { started: !0 }, more = !0);
           if (!more) return st10;
         }
-        return computeClueState2(compiled, snapshot(have), { ...emptyClueProgress2(), lines: lines3 }, cfg);
+        return computeClueState2(compiled, snapshot(have), { ...emptyClueProgress2(), lines: lines3 }, cfg, { closedStages: NO_CLOSE, ...opts });
       }, entry = new Set(base);
       for (let round = 0; round < 32; round++) {
         let st10 = route(entry), before = entry.size;
@@ -8104,15 +8122,22 @@ ${guide ? `${guide}
       }
       if (!(units.length && route(entry).stageStates.get(u.id).entered.v !== TRI2.t))
         for (let start of starts) {
-          let allowed = /* @__PURE__ */ new Set([start, ...alts.filter((n) => !starts.includes(n)), ...required, ...sideNodes]), have = new Set(entry), used = [start], state = null;
-          for (let round = 0; round < 32; round++) {
-            state = route(have);
-            let before = have.size;
-            for (let ns2 of state.nodeStates)
-              allowed.has(ns2.node) && ns2.status !== "locked" && (ns2.node.required || sideNodes.includes(ns2.node) || used.includes(ns2.node) || used.push(ns2.node), gives3(ns2.node).forEach((f) => have.add(f)));
-            if (have.size === before) break;
+          let allowed = /* @__PURE__ */ new Set([start, ...alts.filter((n) => !starts.includes(n)), ...required, ...sideNodes]), walk2 = (opts) => {
+            let have2 = new Set(entry), used2 = [start], state2 = null;
+            for (let round = 0; round < 32; round++) {
+              state2 = route(have2, opts);
+              let before = have2.size;
+              for (let ns2 of state2.nodeStates)
+                allowed.has(ns2.node) && ns2.status !== "locked" && (ns2.node.required || sideNodes.includes(ns2.node) || used2.includes(ns2.node) || used2.push(ns2.node), gives3(ns2.node).forEach((f) => have2.add(f)));
+              if (have2.size === before) break;
+            }
+            return { have: have2, used: used2, state: state2 };
+          }, { have, used, state } = walk2(), s = state.stageStates.get(u.id), next = units[ui + 1] && units[ui + 1].line === u.line ? units[ui + 1] : null, ns = next && state.stageStates.get(next.id), tri = (x) => x && x.v, endV = s.done ? TRI2.t : s.entered.v !== TRI2.t ? tri(s.entered) : s.requiredLeft.length ? TRI2.f : tri(s.end), nextV = next ? tri(ns.entered) : TRI2.t, verdict = endV === TRI2.t && nextV === TRI2.t ? "ok" : endV === TRI2.f || endV === TRI2.t && nextV === TRI2.f ? "blocked" : "unknown", waitRun = null;
+          if (verdict === "blocked") {
+            let opt = walk2({ assumeCell: () => "yes" }).state, so = opt.stageStates.get(u.id), no = next && opt.stageStates.get(next.id);
+            so.done && (!next || tri(no.entered) !== TRI2.f) && (verdict = "unknown", waitRun = state.nodeStates.filter((x) => allowed.has(x.node) && x.status === "locked" && x.open.v === TRI2.u));
           }
-          let s = state.stageStates.get(u.id), next = units[ui + 1] && units[ui + 1].line === u.line ? units[ui + 1] : null, ns = next && state.stageStates.get(next.id), tri = (x) => x && x.v, endV = s.done ? TRI2.t : s.entered.v !== TRI2.t ? tri(s.entered) : s.requiredLeft.length ? TRI2.f : tri(s.end), nextV = next ? tri(ns.entered) : TRI2.t, verdict = endV === TRI2.t && nextV === TRI2.t ? "ok" : endV === TRI2.f || endV === TRI2.t && nextV === TRI2.f ? "blocked" : "unknown", why = verdict === "ok" ? "" : endV !== TRI2.t ? `本阶段结束${verdict === "unknown" ? "要看运行时的情况" : "不了"}：${(s.entered.v !== TRI2.t ? s.entered.reasons : s.end.reasons).join("；") || s.requiredLeft.map((n) => n.uid).join("、")}` : `下一阶段${verdict === "unknown" ? "能否进入要看运行时的情况" : "进不去"}：${ns.entered.reasons.join("；")}`, need = verdict === "ok" ? null : endV !== TRI2.t ? s.entered.v !== TRI2.t ? u.clue && u.clue.enter : u.clue && u.clue.end : next && next.clue && next.clue.enter;
+          let why = verdict === "ok" ? "" : waitRun ? `要看运行时的情况：${waitRun.map((x) => `${x.node.name || x.node.uid}（${x.open.reasons.join("；")}）`).join("，") || "表格或时间条件"}` : endV !== TRI2.t ? `本阶段结束${verdict === "unknown" ? "要看运行时的情况" : "不了"}：${(s.entered.v !== TRI2.t ? s.entered.reasons : s.end.reasons).join("；") || s.requiredLeft.map((n) => n.uid).join("、")}` : `下一阶段${verdict === "unknown" ? "能否进入要看运行时的情况" : "进不去"}：${ns.entered.reasons.join("；")}`, need = verdict === "ok" ? null : endV !== TRI2.t ? s.entered.v !== TRI2.t ? u.clue && u.clue.enter : u.clue && u.clue.end : next && next.clue && next.clue.enter;
           out.push({
             stage: stageLabel(u.stage.key),
             node: used.map((n) => n.uid || n.name).join(" → "),
@@ -8208,7 +8233,7 @@ ${guide ? `${guide}
     }
     return n;
   }
-  var CLUE_STATUS_TEXT, FRONTIER_CAP, ARRIVE_RULE, CLUE_OFF_MATERIAL_RULE2, init_clue_project = __esm({
+  var CLUE_STATUS_TEXT, FRONTIER_CAP, NO_CLOSE, ARRIVE_RULE, CLUE_OFF_MATERIAL_RULE2, init_clue_project = __esm({
     "src/core/clue-project.js"() {
       init_clue_rules();
       init_clue_tables();
@@ -8219,6 +8244,7 @@ ${guide ? `${guide}
       init_clue_design();
       CLUE_STATUS_TEXT = { locked: "未开放", available: "可进行", active: "进行中", done: "已完成" };
       FRONTIER_CAP = 30;
+      NO_CLOSE = /* @__PURE__ */ new Set();
       ARRIVE_RULE = "用户这一轮刚到这里：只写到达时自然看到的、对方主动说出的；需要用户进一步搜查、说服、检验才能得到的，留到用户真的做了再写。", CLUE_OFF_MATERIAL_RULE2 = "用户转去调查另一件事，而本轮材料没有提供那件事的具体发现时，写到到达、接触和开始调查为止：可以写环境、人物和对方的反应；东西上写着什么、翻开或打开后看到什么、对方说出的关键信息，都不要自己编，待后续材料提供后再写。本轮已经提供的发现、前文已经明确的内容以及普通日常行动，可以按实际行动继续，不必机械等到下一轮。";
     }
   });
@@ -8247,6 +8273,7 @@ ${guide ? `${guide}
     conditionRefs: () => conditionRefs2,
     confirmTierOrder: () => confirmTierOrder2,
     digitsOf: () => digitsOf2,
+    doneStages: () => doneStages,
     effectiveFact: () => effectiveFact2,
     emptyClueProgress: () => emptyClueProgress2,
     evalAtom: () => evalAtom2,
@@ -8576,6 +8603,8 @@ ${guide ? `${guide}
           required: isRequired2(node),
           open: parseCondition2(item.开放条件, nerrs),
           early: parseCondition2(item.提前条件, nerrs),
+          // 阶段结束时关闭（D66）：互斥的可选节点（同阶段的替代路线、过了这一段就不该再发生的事）用。默认不关，允许回访
+          closeWithStage: [!0, "是", "true"].includes(item.阶段结束时关闭),
           done: parseCondition2(item.完成条件, nerrs),
           choice: readChoice(item.抉择, nerrs),
           ending: readEnding(item.收尾, nerrs)
@@ -8645,6 +8674,9 @@ ${guide ? `${guide}
       }
     return { units, nodes, errors, warnings, lines: lines3 };
   }
+  function doneStages(state) {
+    return new Set([...state && state.stageStates || []].filter(([, s]) => s.done).map(([id]) => id));
+  }
   function computeClueState2(compiled, snapshot, clueProg, config = DEFAULT_CLUE, opts = {}) {
     let { units, nodes } = compiled, lines3 = compiled.lines || [], byUid = new Map(nodes.filter((n) => n.uid).map((n) => [n.uid, n])), overrides = clueProg.overrides || {}, doneMemo = /* @__PURE__ */ new Map(), visiting = /* @__PURE__ */ new Set(), cycles = [], lineMemo = /* @__PURE__ */ new Map(), lineVisiting = /* @__PURE__ */ new Set(), byLine = new Map(lines3.map((l) => [l.id, l])), env = {
       facts: snapshot.facts || /* @__PURE__ */ new Map(),
@@ -8653,6 +8685,7 @@ ${guide ? `${guide}
       timePath: config.bindings && config.bindings.time && config.bindings.time.路径,
       roundTime: snapshot.roundTime || "",
       timeAhead: !!opts.timeAhead,
+      ...opts.assumeCell ? { assumeCell: opts.assumeCell } : {},
       factOverrides: clueProg.factOverrides || {},
       nodeDone: (uid2) => {
         let node = byUid.get(uid2);
@@ -8813,6 +8846,7 @@ ${guide ? `${guide}
       else if (ls && ls.line.kind === "main" && clueProg.mainPaused) open = { v: TRI2.f, reasons: ["主线已全部暂停"] };
       else if (over.open === "force") open = { v: TRI2.t, reasons: ["人工开放"], manual: !0 };
       else if (over.open === "block") open = { v: TRI2.f, reasons: ["已手动停用"], manual: !0 };
+      else if (node.closeWithStage && stage.done && (!opts.closedStages || opts.closedStages.has(node.unit.id)) && done.v !== TRI2.t) open = { v: TRI2.f, reasons: ["所在阶段已结束（阶段结束时关闭）"] };
       else {
         let normal = stage.entered.v !== TRI2.t ? { v: stage.entered.v, reasons: [`阶段未进入：${stage.entered.reasons.join("；")}`] } : evalCondition2(node.open, env), early = node.early ? evalCondition2(node.early, env) : null;
         open = normal.v === TRI2.t ? normal : early && early.v === TRI2.t ? { v: TRI2.t, reasons: ["提前条件满足", ...early.reasons] } : normal;
@@ -9980,8 +10014,8 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     let out = [];
     for (let unit of flattenUnits(project.outline && project.outline.volumes))
       for (let node of stageNodes(unit.stage.data)) {
-        let name = normText(node.name);
-        name.length >= 4 && out.push({ label: `${stageLabel(unit.stage.key)}·${node.name}·名称`, print: name });
+        let name = normText(node.name), item = isPlainObject(node.item) ? node.item : {}, pub = normText([item.入口, item.地点].flat().map((x) => stripAuthorBlocks(String(x ?? ""))).join(" "));
+        name.length >= 4 && !pub.includes(name) && out.push({ label: `${stageLabel(unit.stage.key)}·${node.name}·名称`, print: name });
       }
     return out;
   }
@@ -15921,7 +15955,7 @@ ${ref.text}`).join(`
         "· 几处同时发生的事（突袭、决战里几处同时出事）允许玩家选择，不要求逐处到场，写大纲时也不知道玩家会在哪一处：每一处现场写成「必需: false」的节点。这一段必须交代的结果，放进一个必需的、玩家能走进去的报信或善后节点（优先复用已有节点），写成它的发现；入口写清何时、在哪里听到后续（如「天亮后回值房听各处的消息」）。这个节点的完成条件覆盖必须交代的那几条结果（{全部: [...]}），都交代了阶段才结束。",
         "· 是否必需，看这个结果是否必须交代，不看主角是否在场：必要的结果不因主角不在场就改成可选，需要交代的开场铺垫和收尾同理。「任一」只用于能达成同一个推进目标的几条替代途径，不要因为几处里任一处出了事就结束阶段。",
         "阶段的 AI指令：一两句写给正文的这一段写法——基调和节奏；视角（只跟主角，还是穿插别的角色；穿插时写明哪些事在被告知之前主角不知道）；时间怎么过（没有新消息时可以用「几天后」过渡）。不写剧情内容和答案；同样的要求只写在这里，不在每个节点重复。",
-        "节点字段：id、名称、入口、地点、场景、发现、完成条件，可选 开放条件、提前条件、相关事实、必需、作者备注。",
+        "节点字段：id、名称、入口、地点、场景、发现、完成条件，可选 开放条件、提前条件、相关事实、必需、阶段结束时关闭、作者备注。",
         "· id：英文字母开头的稳定编号（如 n05_archive），全大纲唯一。已有节点的 id 不要改。",
         "· 名称、作者备注只给作者看；入口是节点开放后告诉正文「可以去做这件事」的一句话，不能含答案。",
         "· 地点写具体的地方（如「码头仓库值夜棚」），不写「附近」「街上」。一段剧情要用到几个地方时都列出来：地点: [码头仓库, 值夜棚]。",
@@ -15937,7 +15971,7 @@ ${ref.text}`).join(`
         "· 开放条件 / 进入条件只写因果前提。每写一个 {节点: X} 或依赖前一步发现的条件，都问一句：没有 X，这件事真的不会发生吗？只是原作里 X 排在前面的，去掉这个条件，改成并行或时间条件。同一阶段的节点尽量互不依赖，让玩家可以自选顺序。",
         '· 时间条件能不用就不用，只用来挡住「日子没到就不会发生」的事，并且只在前面的正文一定会说出这个日期时用（请柬、约定、通知）；门槛就写那个日期，不另编提前几天的日子。几周、几个月没有剧情的空档，不设玩家不知道的日期门槛：在空档前放一个不设门槛的节点交代下一件事的日期，或在场景开头写「进入这一场时，先用一两句把时间推进到某月某日」。限时机会（生日、节日、只在那几天才有、错过就没了）写进阶段的「支线事件:」（默认不阻塞阶段），同时写上下限：{全部: ["时间 >= 2024-05-29 00:00", "时间 <= 2024-05-31 23:59"]}；后面的节点不要以它为前提。主线节点不写时间上限，过了日期它就永远打不开，主线会卡死。',
         "· 关键结论最好有两条获得途径（用「任一」），避免某个角色不配合就永远卡住。替代途径上的节点写「必需: false」，各条途径产出的事实都写进下一步条件的「任一」里。能不能走通由插件按条件检查。",
-        "· 互斥的路线（选 A / 选 B、走这条支线 / 不走）要写死：另一条路的节点加上排除条件，走任一条时另一条的节点都不会打开。",
+        "· 互斥的路线（选 A / 选 B、走这条支线 / 不走）要写死：另一条线的节点加上排除条件（{线: S01 != 开过}：那条线开始过就算，做完、放弃了也不再打开），走过一条，另一条的节点就不会打开。同一阶段里只能走一条的替代途径，各自写「阶段结束时关闭: 是」，阶段结束后没走的就不再开放。不互斥的可选节点不写，阶段结束后玩家还能回去。",
         "· 只引用大纲里确实有节点产出的事实编号。",
         "真相、幕后安排等不能提前给正文的内容，写在作者备注里，用 <仅作者>…</仅作者> 包住。作者备注里不写依赖别的事先后的细节（「此时那封信还没寄出」），玩家的走向会打乱先后。",
         "每个阶段 1 到 4 个剧情节点（主线节点:）。可选事件（支线事件:）可以不写，写法与剧情节点相同，默认不阻塞阶段。",
@@ -29190,7 +29224,7 @@ ${extra.length ? `<p class="pi-hint">另有字段：${esc(extra.join("、"))}（
     projectId === view.projectId ? st(view).draft = draft ? { ...draft, projectId } : null : draft ? parkedDrafts.set(projectId, { ...draft, projectId }) : parkedDrafts.delete(projectId);
   }
   function clueNodeFields(meta2, index, value, project = null) {
-    let yamlOf = (v) => v == null || v === "" ? "" : typeof v == "string" ? v : stringifyYaml(v).trim(), has = (k) => value[k] !== void 0 && value[k] !== null && value[k] !== "", text6 = (key, hint = "") => `<label class="pi-field"><span>${esc(key)}</span><textarea class="pi-ta pi-ta-auto" rows="2" data-node-field="${esc(meta2.field)}" data-i="${index}" data-k="${esc(key)}"${hint ? ` placeholder="${esc(hint)}"` : ""}>${esc(value[key] ?? "")}</textarea></label>`, yaml = (key) => `<label class="pi-field"><span>${esc(key)}</span><textarea class="pi-ta is-mono pi-ta-auto" rows="2" data-node-yaml="${esc(meta2.field)}" data-i="${index}" data-k="${esc(key)}" placeholder="${esc(CLUE_PLACEHOLDER[key] || "")}">${esc(yamlOf(value[key]))}</textarea></label>`, gets = discoveryList2(value).map((d) => d.fact).filter(Boolean), condSum = [has("完成条件") ? `完成：${condBrief(value.完成条件, project)}` : "", gets.length ? `获得${gets.join("、")}` : ""].filter(Boolean).join("；") || "都未填写", moreKeys = ["事件", "偏转", "触发", "作者备注", "开放条件", "提前条件", "相关事实"].filter((k) => k in value || ["作者备注", "开放条件", "提前条件", "相关事实"].includes(k)), moreHas = moreKeys.filter(has), moreSum = moreHas.length ? `已填写：${moreHas.join("、")}` : "都未填写", moreField = (k) => CLUE_YAML_KEYS.includes(k) ? yaml(k) : k === "作者备注" ? text6(k, "只给作者看，不注入") : `<label class="pi-field"><span>${esc(k)}</span><textarea class="pi-ta pi-ta-auto" rows="2" data-node-field="${esc(meta2.field)}" data-i="${index}" data-k="${esc(k)}">${esc(value[k] ?? "")}</textarea></label>`;
+    let yamlOf = (v) => v == null || v === "" ? "" : typeof v == "string" ? v : stringifyYaml(v).trim(), has = (k) => value[k] !== void 0 && value[k] !== null && value[k] !== "", text6 = (key, hint = "") => `<label class="pi-field"><span>${esc(key)}</span><textarea class="pi-ta pi-ta-auto" rows="2" data-node-field="${esc(meta2.field)}" data-i="${index}" data-k="${esc(key)}"${hint ? ` placeholder="${esc(hint)}"` : ""}>${esc(value[key] ?? "")}</textarea></label>`, yaml = (key) => `<label class="pi-field"><span>${esc(key)}</span><textarea class="pi-ta is-mono pi-ta-auto" rows="2" data-node-yaml="${esc(meta2.field)}" data-i="${index}" data-k="${esc(key)}" placeholder="${esc(CLUE_PLACEHOLDER[key] || "")}">${esc(yamlOf(value[key]))}</textarea></label>`, gets = discoveryList2(value).map((d) => d.fact).filter(Boolean), condSum = [has("完成条件") ? `完成：${condBrief(value.完成条件, project)}` : "", gets.length ? `获得${gets.join("、")}` : ""].filter(Boolean).join("；") || "都未填写", moreKeys = ["事件", "偏转", "触发", "作者备注", "开放条件", "提前条件", "阶段结束时关闭", "相关事实"].filter((k) => k in value || ["作者备注", "开放条件", "提前条件", "相关事实"].includes(k)), moreHas = moreKeys.filter(has), moreSum = moreHas.length ? `已填写：${moreHas.join("、")}` : "都未填写", moreField = (k) => CLUE_YAML_KEYS.includes(k) ? yaml(k) : k === "作者备注" ? text6(k, "只给作者看，不注入") : `<label class="pi-field"><span>${esc(k)}</span><textarea class="pi-ta pi-ta-auto" rows="2" data-node-field="${esc(meta2.field)}" data-i="${index}" data-k="${esc(k)}">${esc(value[k] ?? "")}</textarea></label>`;
     return `${text6("入口", "开放后提示正文可前往")}${text6("场景", "成为焦点时注入")}
         <details class="pi-fold"${has("完成条件") || gets.length ? " open" : ""}><summary><b>线索条件</b><span>${esc(condSum)}</span></summary>${yaml("完成条件")}${yaml("发现")}</details>
         <details class="pi-fold"${moreHas.length ? " open" : ""}><summary><b>更多</b><span>${esc(moreSum)}</span></summary>${moreKeys.map(moreField).join("")}<p class="pi-hint">ID ${esc(value.id || "保存后自动补")}</p></details>
@@ -29921,9 +29955,10 @@ ${yaml}
       };
       pendingNames = /* @__PURE__ */ new Map(), nameKey = (stageId, field3, index) => [stageId, field3, index].join("|");
       refreshOn = [];
-      CLUE_TEXT_KEYS = ["入口", "场景", "作者备注"], CLUE_YAML_KEYS = ["必需", "开放条件", "提前条件", "完成条件", "发现", "相关事实"];
+      CLUE_TEXT_KEYS = ["入口", "场景", "作者备注"], CLUE_YAML_KEYS = ["必需", "阶段结束时关闭", "开放条件", "提前条件", "完成条件", "发现", "相关事实"];
       CLUE_PLACEHOLDER = {
         必需: "主线默认必需；可选写false",
+        阶段结束时关闭: "是：所在阶段结束后不再开放（只给互斥的可选节点用）",
         开放条件: `全部:
   - 事实: F00`,
         提前条件: `任一:
@@ -37022,7 +37057,7 @@ ${suffix.trim()}` : body;
   }
 
   // src/index.js
-  var VERSION = "0.4.32", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  var VERSION = "0.4.33", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")

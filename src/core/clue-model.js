@@ -8,7 +8,7 @@ export const PLOT_MODES = [
 ];
 
 
-export const CLUE_NODE_KEYS = ['id', '必需', '开放条件', '提前条件', '完成条件', '入口', '场景', '发现', '场景值', '作者备注', '相关事实', '抉择', '收尾'];
+export const CLUE_NODE_KEYS = ['id', '必需', '阶段结束时关闭', '开放条件', '提前条件', '完成条件', '入口', '场景', '发现', '场景值', '作者备注', '相关事实', '抉择', '收尾'];
 
 export const CLUE_STAGE_KEYS = ['进入条件', '结束条件', '作者备注'];
 
