@@ -718,14 +718,15 @@ export function computeClueState(compiled, snapshot, clueProg, config = DEFAULT_
             let own = nodes.filter((n) => n.unit === unit),
                 required = own.filter((n) => n.required),
                 gate = k === 0 && firstEntered ? firstEntered() : null,
+                // 阶段按顺序推进：后一阶段先要上一阶段结束，写了进入条件再加一道门槛（D65，原来进入条件会顶替顺序，
+                // 只写「时间 >= …」就能越过前面必需的剧情，末阶段完成又直接结束整条线）
+                gateOwn = unit.clue.hasEnter ? evalCondition(unit.clue.enter, env) : null,
                 entered =
                     gate && gate.v !== TRI.t
                         ? gate
-                        : unit.clue.hasEnter
-                          ? evalCondition(unit.clue.enter, env)
-                          : prevDone
-                            ? { v: TRI.t, reasons: [k === 0 && gate ? gate.reasons[0] : '上一阶段已结束'] }
-                            : { v: TRI.f, reasons: ['上一阶段尚未结束'] },
+                        : !prevDone
+                          ? { v: TRI.f, reasons: ['上一阶段尚未结束', ...(gateOwn && gateOwn.v !== TRI.t ? gateOwn.reasons : [])] }
+                          : gateOwn || { v: TRI.t, reasons: [k === 0 && gate ? gate.reasons[0] : '上一阶段已结束'] },
                 requiredLeft = required.filter((n) => !(overrides[n.uid] || {}).skip && nodeDone(n).v !== TRI.t),
                 end = evalCondition(unit.clue.end, env),
                 done = entered.v === TRI.t && !requiredLeft.length && end.v === TRI.t;

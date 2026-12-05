@@ -1,7 +1,7 @@
 // 大纲设计提醒（D64，2026-12-02）：机械检查查不出、但实玩会卡关或出戏的写法。
 // 来自一张线索卡的完整实测和写卡复核规则（同一阶段串成直线、玩家不知道的日期门槛、
 // 限时事件没有上限、登记标准写内心判断或限定做法）。只提醒，不拦。
-import { conditionRefs } from './clue-rules.js';
+import { conditionRefs, computeClueState, emptyClueProgress } from './clue-rules.js';
 import { discoveryList, clueText } from './clue-project.js';
 import { isPlainObject, stageLabel } from './outline.js';
 import { stripAuthorBlocks } from './clue-model.js';
@@ -160,8 +160,41 @@ function recordHints(compiled) {
     return out;
 }
 
+// 可选节点要等的事实一拿到，整条线就结束了：线结束后节点不再开放，它从来没有可进入的时机（D65）。
+// 只报能确定的：前面阶段的事实全给上，再给它开放条件里「全部」要的事实，它能开放、线却已经完成。
+// 开放条件里有任一、时间、表格、知情的，或有提前条件的，证明不了就不报。
+function noWindowHints(compiled) {
+    let out = [],
+        cfg = { mode: 'clue', bindings: { facts: [], knowledge: [] } },
+        need = (c) => (!c ? [] : c.kind === 'fact' ? [c.fact] : c.kind === 'group' && c.mode === 'all' ? c.items.flatMap(need) : []);
+    for (let n of compiled.nodes) {
+        let line = n.unit.line,
+            wants = need(n.open);
+        if (n.required || n.early || !line || !wants.length) continue;
+        let before = compiled.nodes.filter((x) => x.unit.line === line && x.unit.index < n.unit.index).flatMap((x) => gives(x).map((d) => d.fact)),
+            fs = [...new Set([...before, ...wants])].filter(Boolean),
+            st = computeClueState(
+                compiled,
+                { facts: new Map(fs.map((f) => [f, { id: f, status: 'confirmed', raw: '已核实' }])), knowledge: [], tables: {}, problems: [] },
+                { ...emptyClueProgress(), lines: { [line.id]: { started: !0 } } },
+                cfg,
+                { endedOpen: !0 },
+            ),
+            ns = st.nodeStates.find((s) => s.node === n),
+            ls = st.lineStates.find((s) => s.line === line);
+        ns &&
+            ls &&
+            ls.state === '完成' &&
+            (ns.status === 'available' || ns.status === 'active') &&
+            out.push(
+                `可选节点「${nodeName(n)}」要等 ${wants.join('、')} 才开放，可这时线 ${line.id} 已经结束，线结束后里面的节点不再开放，它没有可进入的时机。把它挪到后面仍在进行的阶段或线里，或者给这条线留一个独立的收尾节点`,
+            );
+    }
+    return out;
+}
+
 // compiled：compileClue 的结果；setting：项目设定（可空）。返回提醒文字列表
 export function clueDesignHints(compiled, { setting = '' } = {}) {
     if (!compiled || !compiled.nodes) return [];
-    return [...chainHints(compiled), ...timeGapHints(compiled, setting), ...deadlineHints(compiled), ...recordHints(compiled)];
+    return [...chainHints(compiled), ...timeGapHints(compiled, setting), ...deadlineHints(compiled), ...recordHints(compiled), ...noWindowHints(compiled)];
 }
