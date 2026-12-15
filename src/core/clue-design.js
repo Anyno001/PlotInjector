@@ -1,7 +1,7 @@
 // 大纲设计提醒（D64，2026-12-02）：机械检查查不出、但实玩会卡关或出戏的写法。
 // 来自一张线索卡的完整实测和写卡复核规则（同一阶段串成直线、玩家不知道的日期门槛、
 // 限时事件没有上限、登记标准写内心判断或限定做法）。只提醒，不拦。
-import { conditionRefs, computeClueState, emptyClueProgress, evalCondition, TRI } from './clue-rules.js';
+import { conditionRefs, computeClueState, emptyClueProgress, evalCondition, TRI, nodeConds } from './clue-rules.js';
 import { discoveryList, clueText } from './clue-project.js';
 import { isPlainObject, stageLabel } from './outline.js';
 import { stripAuthorBlocks } from './clue-model.js';
@@ -208,8 +208,71 @@ function noWindowHints(compiled) {
     return out;
 }
 
+// 条件成立时一定成立的单项（只看「全部」，任一里的不算）
+const sure = (c) => (!c ? [] : c.kind === 'fact' || c.kind === 'know' ? [c] : c.kind === 'group' && c.mode === 'all' ? c.items.flatMap(sure) : []);
+// 这些单项都成立时，cond 一定成立吗（推不出的写法一律当不一定）
+function implies(atoms, cond) {
+    if (!cond) return !1;
+    if (cond.kind === 'group') return cond.items.length > 0 && (cond.mode === 'all' ? cond.items.every((x) => implies(atoms, x)) : cond.items.some((x) => implies(atoms, x)));
+    if (cond.kind === 'fact') return atoms.some((a) => a.kind === 'fact' && a.fact === cond.fact && (!cond.verified || a.verified));
+    if (cond.kind === 'know') return atoms.some((a) => a.kind === 'know' && a.fact === cond.fact && a.actor === cond.actor && (!cond.verified || a.verified));
+    return !1;
+}
+// 只记录、揭示条件的写法（D67）：只记录还写了内容；揭示条件等它自己、或同一节点里几条互相等（只看「全部」都要的，任一里有别的出路就不算）
+function revealHints(compiled) {
+    let out = [],
+        must = (c) => {
+            if (!c) return new Set();
+            if (c.kind === 'fact' || c.kind === 'know') return new Set([c.fact]);
+            if (c.kind !== 'group' || !c.items.length) return new Set();
+            let sets = c.items.map(must);
+            return c.mode === 'all' ? new Set(sets.flatMap((s) => [...s])) : sets.reduce((a, s) => new Set([...a].filter((x) => s.has(x))));
+        };
+    // 只记录的事实后面有没有地方用：条件（线、阶段、节点、揭示条件）或某一场的相关事实
+    let used = new Set(),
+        refs = (c) => conditionRefs(c).facts.forEach((f) => used.add(f));
+    for (let u of compiled.units) u.clue && (refs(u.clue.enter), refs(u.clue.end));
+    for (let l of compiled.lines || []) refs(l.open);
+    for (let n of compiled.nodes) {
+        nodeConds(n).forEach(refs);
+        let extra = isPlainObject(n.item) ? n.item.相关事实 : null;
+        for (let f of Array.isArray(extra) ? extra : extra ? [extra] : []) used.add(String(f).trim());
+    }
+    for (let n of compiled.nodes) {
+        let raw = isPlainObject(n.item) ? n.item.发现 : null;
+        for (let d of Array.isArray(raw) ? raw : raw ? [raw] : []) {
+            if (!isPlainObject(d) || ![!0, '是', 'true'].includes(d.只记录)) continue;
+            let id = String(d.事实 || '').trim();
+            clueText(d.内容) && out.push(`「${nodeName(n)}」的 ${id || '发现'} 标了只记录，「内容」不会交给正文；要让正文主动演出就去掉只记录`);
+            id && !used.has(id) && out.push(`「${nodeName(n)}」的 ${id} 是只记录的，但没有哪一场的相关事实或条件用到它；后面用不上可以删掉，要用就写进那一场的相关事实`);
+        }
+        if (!n.reveal) continue;
+        let next = new Map([...n.reveal].map(([f, c]) => [f, [...must(c)].filter((x) => n.reveal.has(x))])),
+            loops = [...n.reveal.keys()].filter((f) => {
+                let seen = new Set(),
+                    todo = [...next.get(f)];
+                while (todo.length) {
+                    let x = todo.pop();
+                    if (x === f) return !0;
+                    seen.has(x) || (seen.add(x), todo.push(...next.get(x)));
+                }
+                return !1;
+            });
+        loops.length &&
+            out.push(
+                `「${nodeName(n)}」里 ${loops.join('、')} 的揭示条件${loops.length > 1 ? '互相等' : '等的是它自己'}，插件不会主动给出，只能靠玩家自己做到；确实想这样，改成只记录`,
+            );
+        // 揭示条件一成立，节点的完成条件也一定成立：节点当场结束，这条转折没有下一轮可给（GPT D67 审阅 P3）。
+        // 只在能保证时报（D67 复审 P1）：揭示条件「全部」都要的单项，逐项推得出完成条件才算；核实推得出事实，反过来不行，知情要同一人。
+        let late = n.done ? [...n.reveal].filter(([, c]) => implies(sure(c), n.done)).map(([f]) => f) : [];
+        late.length &&
+            out.push(`「${nodeName(n)}」的完成条件在 ${late.join('、')} 的揭示条件成立时就满足了，节点会当场结束，${late.join('、')} 没机会交给正文；完成条件改成写 ${late[0]}（或更后面的一步）`);
+    }
+    return out;
+}
+
 // compiled：compileClue 的结果；setting：项目设定（可空）。返回提醒文字列表
 export function clueDesignHints(compiled, { setting = '' } = {}) {
     if (!compiled || !compiled.nodes) return [];
-    return [...chainHints(compiled), ...timeGapHints(compiled, setting), ...deadlineHints(compiled), ...recordHints(compiled), ...noWindowHints(compiled)];
+    return [...chainHints(compiled), ...timeGapHints(compiled, setting), ...deadlineHints(compiled), ...recordHints(compiled), ...noWindowHints(compiled), ...revealHints(compiled)];
 }

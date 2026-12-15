@@ -441,6 +441,8 @@ export function nodeConds(node) {
     let out = [node.open, node.early, node.done];
     node.choice && node.choice.options.forEach((o) => out.push(...(o.proCond || []), ...(o.conCond || []), o.whenCond));
     node.ending && [...node.ending.endings, ...node.ending.segments.flatMap((s) => s.versions)].forEach((x) => out.push(x.cond));
+    // 发现的揭示条件：只为建行、跨线引用收集（D67），不进「相关事实」，不会因此把前情交给正文
+    node.reveal && out.push(...node.reveal.values());
     return out.filter(Boolean);
 }
 
@@ -505,6 +507,37 @@ export function isRequired(node) {
     return flag === void 0 || flag === null || flag === '' ? node.kind === 'main' : flag === !0 || flag === '是' || flag === 'true';
 }
 
+// 发现的「只记录」「揭示条件」（D67）。揭示条件只认事实、核实、知情和全部 / 任一：它只管哪一轮开始把这条交给正文，
+// 不挡登记，也不参与开放、完成。返回 Map（事实编号 → 条件），没有就是 null。
+const REVEAL_KINDS = ['fact', 'know', 'group'];
+function readReveals(item, errs) {
+    let list = Array.isArray(item.发现) ? item.发现 : item.发现 ? [item.发现] : [],
+        out = /* @__PURE__ */ new Map(),
+        kinds = (c) => !c || (REVEAL_KINDS.includes(c.kind) && (c.kind !== 'group' || c.items.every(kinds)));
+    for (let d of list) {
+        if (!isPlainObject(d)) continue;
+        let fact = String(d.事实 || d.id || '').trim(),
+            quiet = [!0, '是', 'true'].includes(d.只记录),
+            has = d.揭示条件 != null && d.揭示条件 !== '';
+        quiet && (!fact || !clueText(d.记录)) && errs.push(`只记录的发现要写事实编号和记录${fact ? `（${fact}）` : ''}`);
+        if (!has) continue;
+        if (quiet) {
+            errs.push(`${fact || '发现'}：只记录的发现不会交给正文，不能再写揭示条件`);
+            continue;
+        }
+        if (!fact) {
+            errs.push('写了揭示条件的发现要有事实编号');
+            continue;
+        }
+        let e = [],
+            cond = parseCondition(d.揭示条件, e);
+        e.forEach((x) => errs.push(`${fact}的揭示条件：${x}`));
+        if (!cond) continue;
+        kinds(cond) ? out.set(fact, cond) : errs.push(`${fact}的揭示条件只能用 事实 / 核实 / 知情（可以用 全部 / 任一 组合）`);
+    }
+    return out.size ? out : null;
+}
+
 export function compileClue(volumes) {
     let errors = [],
         units = flattenUnits(volumes),
@@ -534,6 +567,7 @@ export function compileClue(volumes) {
                     done: parseCondition(item.完成条件, nerrs),
                     choice: readChoice(item.抉择, nerrs),
                     ending: readEnding(item.收尾, nerrs),
+                    reveal: readReveals(item, nerrs),
                 };
             // 有利 / 不利、结局条件也走同一套条件解析，写法错误在这里报
             c.choice &&

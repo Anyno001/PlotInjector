@@ -44,6 +44,8 @@ export function factLabelContext(volumes, codes = null) {
                 scene: clueText(item.场景),
                 answer: d.text,
                 record: d.record,
+                // 只记录（D67）：剧情不安排它，口径只写真的出现时怎么登记
+                quiet: !!d.quiet,
                 before: before(node),
             };
             if (out.has(d.fact)) {
@@ -141,6 +143,7 @@ export function factLabelMessages(items, { secrets = [] } = {}) {
                 x.scene && `  场景（正文看得到）: ${x.scene}`,
                 x.answer && `  发现内容（答案，不能写进标签和口径）: ${x.answer}`,
                 x.record && `  作者写的登记标准（可能含答案，只作参考）: ${x.record}`,
+                x.quiet && '  只记录：剧情不会安排这件事，可能发生也可能不发生',
                 ...(x.routes || []).map((r, k) =>
                     [
                         `  另一种取得方式 ${k + 1}: ${[r.stage, r.nodeName].filter(Boolean).join(' · ')}`,
@@ -178,6 +181,7 @@ export function factLabelMessages(items, { secrets = [] } = {}) {
                 '- 判断、结论类（如「证词被推翻」）：写「读到某样东西之后，正文里有人当面说出这个判断时登记」，不写判断的内容，也不写成某人心里认定（心里想的正文不写，填表模型也看不到）。',
                 '- 有「另一种取得方式」的，口径要把每种方式都包括进去，否则走另一条路的玩家登记不上；一种是说法、一种是实物时，写「先记为存疑，拿到实物后改为已核实」。',
                 '- 被条件用作「核实」的，写到被证实的那一步；只用作「事实」的，写到正文里出现即可。',
+                '- 标了「只记录」的：剧情不会安排它，口径照样写清正文里真的出现什么才登记（谁说的、对谁说、做了什么），保留作者标准里分清亲口说和转述、记下实际听到的人这类要求；不要写成一定会发生，也不要写「没出现就记为否定」。',
                 '- 保留作者登记标准里只说形式、位置的细节（如「背面那行铅笔字」「信封上的邮戳」），不要写成「亲眼看清时」这种看到什么都算的说法；也不要和材料的取得方式冲突（材料里是当面说出的，不要求读到原件；东西本来没打开的，不把「没打开」写成不算）。',
                 '例：「阿青从看守那里出来后，走到仓库后门外、看清泥地上留着什么痕迹时登记；只看到有痕迹、没走近看清不算」。',
                 secrets.length ? `这些名字在揭示之前不能出现在标签和口径里：${secrets.join('、')}。` : '',
@@ -364,6 +368,8 @@ export function factLabelSig(x) {
             x.scene,
             ...(x.routes || []).map((r) => `${r.answer}|${r.record}|${r.entry}`),
             ...(x.usedBy || []).slice().sort(),
+            // 只记录（D67）：只在是的时候多一项，旧事实的签名不变（分隔符是 ，空项也会改签名，GPT D67 审阅 P1）
+            ...(x.quiet ? ['只记录'] : []),
         ]
             .map((p) => String(p || ''))
             .join(''),

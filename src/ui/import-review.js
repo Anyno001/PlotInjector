@@ -158,7 +158,7 @@ function nodeLine(n, clue = !0) {
             trig = n.kind === 'side' && item.触发 ? `触发：${cut(clueText(item.触发), 16)}` : '';
         return `<div class="pi-rv-node"><b>${esc(n.name)}</b><span>${esc([trig, place, cut(what, 40)].filter(Boolean).join('，') || '—')}</span></div>`;
     }
-    let gets = discoveryList(item).map((d) => cut(d.text.replace(/[。；;]+$/, ''), 20)),
+    let gets = discoveryList(item).map((d) => cut((d.quiet ? `（只记录）${d.record}` : d.text).replace(/[。；;]+$/, ''), 20)),
         req = item.必需 === !1 || item.必需 === 'false' || n.kind === 'side' ? '可选' : '必需';
     return `<div class="pi-rv-node"><b>${esc(n.name)}</b><span><i class="pi-rv-tag">${req}</i>${gets.length ? `获得：${esc(gets.join('、'))}` : ''}</span></div>`;
 }
@@ -169,7 +169,7 @@ function nodeFull(n, clue, names) {
     let item = isPlainObject(n.item) ? n.item : {},
         val = (k, v) => (/条件$/.test(k) && v && typeof v == 'object' ? condWords(parseCondition(v, []), names) || clueText(JSON.stringify(v)) : clueText(v)),
         rows = (clue ? FULL_CLUE : FULL_OUTLINE).filter(([k]) => item[k] != null && item[k] !== '').map(([k, label]) => [label, val(k, item[k])]),
-        gets = clue ? discoveryList(item).map((d) => d.text.replace(/[。；;]+$/, '')) : [],
+        gets = clue ? discoveryList(item).map((d) => (d.quiet ? `（只记录）${d.record}` : d.text).replace(/[。；;]+$/, '')) : [],
         req = clue ? (item.必需 === !1 || item.必需 === 'false' || n.kind === 'side' ? '可选' : '必需') : n.kind === 'side' ? '可选' : '',
         note = clueText(item.作者备注 || '');
     gets.length && rows.splice(rows.findIndex(([l]) => l === '完成') < 0 ? rows.length : rows.findIndex(([l]) => l === '完成'), 0, ['获得', `${gets.join('；')}。`]);

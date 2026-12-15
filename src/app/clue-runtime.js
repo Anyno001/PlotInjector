@@ -56,6 +56,7 @@ import {
     prebuildPlan,
     focusScore,
     discoveryList,
+    naturalFind,
     buildClueProjection,
     clueText,
     rowScope,
@@ -232,6 +233,7 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
         snap.frontier = frontier;
         snap.held = held;
         snap.admit = reg ? reg.admit : /* @__PURE__ */ new Set();
+        snap.natural = reg ? reg.natural : /* @__PURE__ */ new Set();
         snap.cond = cond;
         snap.fold = foldSt;
         snap.foldBusy = busy;
@@ -1149,7 +1151,8 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
         let at = anchorOf(chat, lastAi),
             list = prog.clueAccept.filter((e) => e && anchorValid(e.at, chat) && (regs.has(e.f) || busy.has(e.f) || c.snap.held.has(e.f))),
             have = new Set(list.map((e) => e.f));
-        for (let id of c.snap.admit) have.has(id) || (list.push({ f: id, at }), have.add(id));
+        // natural（D67）：纳入时有只记录 / 揭示条件的来源开着，不经投放取得也正常，「从没投放」不报；随认可锚点一起失效
+        for (let id of c.snap.admit) have.has(id) || (list.push({ f: id, at, ...(c.snap.natural && c.snap.natural.has(id) ? { natural: 1 } : {}) }), have.add(id));
         let wd = new Map(
                 (prog.clueWithdrawn || []).filter((w) => w && anchorValid(w.at, chat) && !have.has(w.f)).map((w) => [w.f, w]),
             ),
@@ -1240,6 +1243,13 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
         return { ok: !0 };
     }
     // 撤回的登记要先补哪几个节点（D63）：[{ uid, name }]；补不了（线没开始、前提不在前面的节点里）返回 []
+    // 撤回的这条现在合法了没有（产出它的节点开放）：补记后按实际补了什么核对，缺的仍缺就不保留（D67）
+    function withdrawnReady(id) {
+        let c = compute(),
+            p = project(),
+            plan = c && p ? withdrawnFillPlan(c.compiled, c.snap.cond || c.snap, c.prog, p.clue, id) : null;
+        return !!plan && !plan.length;
+    }
     function withdrawnBlockers(id) {
         let c = compute(),
             p = project();
@@ -1291,11 +1301,14 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
             labels = (project().clue.labels || {}),
             facts = discoveryList(isPlainObject(s.node.item) ? s.node.item : {})
                 .filter((d) => d.fact)
-                .map((d) => ({ f: d.fact, label: (labels[d.fact] && labels[d.fact].label) || '', have: isReg(view.facts && view.facts.get(d.fact)), claim: /存疑|证词|说法|传闻/.test(d.record || '') })),
+                // natural（D67）：只记录、或写了揭示条件的，完成这一步不等于发生过，补记时默认「没拿到」，对应知情不预勾
+                .map((d) => ({ f: d.fact, label: (labels[d.fact] && labels[d.fact].label) || '', have: isReg(view.facts && view.facts.get(d.fact)), claim: /存疑|证词|说法|传闻/.test(d.record || ''), natural: naturalFind(s.node, d) })),
             missing = facts.filter((x) => !x.have),
             known = (fact, actor, verified) =>
                 (view.knowledge || []).some((k) => k.fact === fact && knowKey(fact, k.actor) === knowKey(fact, actor) && (!verified || k.verified)),
-            gates = knowGates(c.compiled, new Set(facts.map((x) => x.f))).filter((g) => !known(g.fact, g.actor, g.verified));
+            gates = knowGates(c.compiled, new Set(facts.map((x) => x.f)))
+                .filter((g) => !known(g.fact, g.actor, g.verified))
+                .map((g) => ({ ...g, natural: facts.some((x) => x.f === g.fact && x.natural) }));
         return { node: s.node, missing, gates, sql: sqlOk() };
     }
     // 写一条线索（和它的知情行）：有行就改，没有行就补一行。返回 { ok, why }
@@ -1435,6 +1448,10 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
             for (let c of x.candidates || []) offered.add(c.fact);
         for (let id of pr && Array.isArray(pr.clueOffered) ? pr.clueOffered : []) offered.add(id);
         for (let c of (pendingCandidates && pendingCandidates.candidates) || []) offered.add(c.fact);
+        // 纳入时有可自然取得的来源（只记录 / 揭示条件，D67）的，不算没投放
+        for (let id of snap.natural || []) offered.add(id);
+        let chat = chatMessages();
+        for (let e of pr && Array.isArray(pr.clueAccept) ? pr.clueAccept : []) e && e.natural && anchorValid(e.at, chat) && offered.add(e.f);
         let tracked = /* @__PURE__ */ new Set();
         for (let n of compiled.nodes) for (let d of discoveryList(isPlainObject(n.item) ? n.item : {})) d.fact && tracked.add(d.fact);
         let out = [],
@@ -1884,6 +1901,7 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
         settleWithdrawn,
         withdrawnList,
         withdrawnBlockers,
+        withdrawnReady,
         nodeFillIn,
         markNodeDone,
         clearNodeDone,

@@ -3,6 +3,7 @@ import { choiceRunBlock, choiceRunActions } from './choice-card.js';
 import { ENDED_STATES, FOLD_AUTO_RELEASED } from '../core/fold.js';
 import {
     discoveryList,
+    canOffer,
     clueText,
     tableCondChecks,
     prebuildPlan,
@@ -120,12 +121,14 @@ time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主�
 
 // 线索编号不给用户看：本次渲染里编号到名字的对照（标签，没有就用大纲里这条发现的文字）；取不到名字的写「一条线索」
 let FACT_NAMES = new Map();
+// 发现的简称：只记录的没有内容，用登记标准（D67）
+const dText = (d) => d.text || d.record || '';
 function buildFactNames(project, c) {
     let labels = isPlainObject(project.clue.labels) ? project.clue.labels : {},
         map = new Map();
     for (let s of c.state.nodeStates)
         for (let d of discoveryList(isPlainObject(s.node.item) ? s.node.item : {}))
-            d.fact && !map.has(d.fact) && map.set(d.fact, (labels[d.fact] && labels[d.fact].label) || (d.text.length > 20 ? `${d.text.slice(0, 20)}…` : d.text));
+            d.fact && !map.has(d.fact) && map.set(d.fact, (labels[d.fact] && labels[d.fact].label) || (dText(d).length > 20 ? `${dText(d).slice(0, 20)}…` : dText(d)));
     for (let k of Object.keys(labels)) labels[k] && labels[k].label && map.set(k, labels[k].label);
     return map;
 }
@@ -347,7 +350,7 @@ export function renderClueRun(view, project, st7) {
         notReadyCodes =
             c.notReady && c.notReady.size && focusNode
                 ? discoveryList(isPlainObject(focusNode.node.item) ? focusNode.node.item : {})
-                      .filter((d2) => d2.fact && c.notReady.has(d2.fact))
+                      .filter((d2) => d2.fact && c.notReady.has(d2.fact) && canOffer(focusNode.node, d2, c.state.env))
                       .map((d2) => d2.fact)
                 : [],
         sceneLine = `<p class="pi-hint">${hereText(c)}本轮场景：${focusNode ? `<b>${esc(focusNode.node.name)}</b>（${esc(FOCUS_SOURCE[focus.source])}）` : esc(FOCUS_SOURCE[focus.source])}${focusNode ? ` <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-leave" data-uid="${esc(focusNode.node.uid)}" title="主角已离开这件事：不再注入这件事的场景和发现，仅提供入口">已离开</button>` : ''}${c.prog.focus ? ` <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-unfocus" title="回到按填表判断本轮场景">${c.prog.focus.startsWith(AWAY_PREFIX) ? '未离开' : '取消手选'}</button>` : ''}</p>`;
@@ -1674,12 +1677,12 @@ async function markDoneDialog(view, uid) {
         name = (x) => x.label || factName(x.f) || '一条线索',
         rows = info.missing
             .map(
-                (x, i) => `<div class="pi-fi-row"><b>${esc(name(x))}</b><div class="pi-row">${[
+                (x, i) => `<div class="pi-fi-row"><b>${esc(name(x))}</b>${x.natural ? '<span class="pi-hint">（正文里真的发生过才选）</span>' : ''}<div class="pi-row">${[
                     [yes, '已核实'],
                     [claim, '存疑（只是说法）'],
                     ['', '没拿到'],
                 ]
-                    .map(([v, label]) => `<label class="pi-check"><input type="radio" name="pi-fi-${i}" value="${esc(v)}"${v === (x.claim ? claim : yes) ? ' checked' : ''}><span>${label}</span></label>`)
+                    .map(([v, label]) => `<label class="pi-check"><input type="radio" name="pi-fi-${i}" value="${esc(v)}"${v === (x.natural ? '' : x.claim ? claim : yes) ? ' checked' : ''}><span>${label}</span></label>`)
                     .join('')}</div></div>`,
             )
             .join(''),
@@ -1723,17 +1726,17 @@ async function fillBeforeDialog(view, id) {
         block = (info, k) => {
             let rows = info.missing
                     .map(
-                        (x, i) => `<div class="pi-fi-row"><b>${esc(name(x))}</b><div class="pi-row">${[
+                        (x, i) => `<div class="pi-fi-row"><b>${esc(name(x))}</b>${x.natural ? '<span class="pi-hint">（正文里真的发生过才选）</span>' : ''}<div class="pi-row">${[
                             [yes, '已核实'],
                             [claim, '存疑（只是说法）'],
                             ['', '没拿到'],
                         ]
-                            .map(([v, label]) => `<label class="pi-check"><input type="radio" name="pi-fb-${k}-${i}" value="${esc(v)}"${v === (x.claim ? claim : yes) ? ' checked' : ''}><span>${label}</span></label>`)
+                            .map(([v, label]) => `<label class="pi-check"><input type="radio" name="pi-fb-${k}-${i}" value="${esc(v)}"${v === (x.natural ? '' : x.claim ? claim : yes) ? ' checked' : ''}><span>${label}</span></label>`)
                             .join('')}</div></div>`,
                     )
                     .join(''),
                 gates = info.gates
-                    .map((g, i) => `<label class="pi-check"><input type="checkbox" data-fb-know="${k}-${i}" checked><span>${esc(g.actor)}${g.verified ? '已核实' : '已获知'}「${esc(name({ f: g.fact, label: (info.missing.find((x) => x.f === g.fact) || {}).label }))}」（后面的条件要用）</span></label>`)
+                    .map((g, i) => `<label class="pi-check"><input type="checkbox" data-fb-know="${k}-${i}"${g.natural ? '' : ' checked'}><span>${esc(g.actor)}${g.verified ? '已核实' : '已获知'}「${esc(name({ f: g.fact, label: (info.missing.find((x) => x.f === g.fact) || {}).label }))}」（后面的条件要用）</span></label>`)
                     .join('');
             return `<p class="pi-hint">「${esc(info.node.name)}」${rows || gates ? '这一步还没登记的线索：' : '这一步的线索都已登记，只标记完成。'}</p>${rows}${gates}`;
         },
@@ -1764,6 +1767,8 @@ async function fillBeforeDialog(view, id) {
         let r = await clue.markNodeDone(n.uid, n.picks, n.knows, picked.note || '补记前面的节点', s0);
         if (!r.done) return (view.renderBody(), toast('warning', `没有补完：${r.why}`));
     }
+    // 按实际补的核对（D67）：没勾的只记录 / 揭示条件线索仍缺，这条登记的前提还不成立就不保留
+    if (clue.withdrawnReady && !clue.withdrawnReady(id)) return (view.renderBody(), toast('warning', '前面的节点已补记，但这条登记的前提还没成立（有要用的线索选了没拿到），这次登记没有保留。'));
     let k = await clue.settleWithdrawn(id, !0, s0);
     (view.renderBody(), k && k.done ? toast('success', '已补记前面的节点，并保留了这次登记。') : toast('warning', `前面的节点已补记，这次登记没有恢复：${(k && k.why) || '原因未知'}`));
 }
@@ -1906,7 +1911,7 @@ export function readableReason(text, c, labels) {
                 !names.has(d.fact) &&
                 names.set(
                     d.fact,
-                    `「${(labels[d.fact] && labels[d.fact].label) || (d.text.length > 20 ? `${d.text.slice(0, 20)}…` : d.text)}」`,
+                    `「${(labels[d.fact] && labels[d.fact].label) || (dText(d).length > 20 ? `${dText(d).slice(0, 20)}…` : dText(d))}」`,
                 );
     }
     for (let l of c.compiled.lines || []) names.set(l.id, `「${l.name}」`);

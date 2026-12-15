@@ -40,16 +40,30 @@ export function clueText(value) {
         : stripAuthorBlocks(value == null ? '' : String(value)).trim();
 }
 
+// quiet：「只记录」的发现（D67），只建行给填表登记，插件不主动交给正文；「内容」写了也不用。
+// revealRaw：「揭示条件」原文，编译时解析到 node.reveal（编号 → 条件）。
+export const isQuiet = (d) => isPlainObject(d) && [!0, '是', 'true'].includes(d.只记录);
 export function discoveryList(item) {
     let list = Array.isArray(item.发现) ? item.发现 : item.发现 ? [item.发现] : [];
     return list
         .map((d) =>
             isPlainObject(d)
-                ? { fact: String(d.事实 || d.id || '').trim(), text: clueText(d.内容), record: clueText(d.记录) }
+                ? isQuiet(d)
+                    ? { fact: String(d.事实 || d.id || '').trim(), text: '', record: clueText(d.记录), quiet: !0 }
+                    : { fact: String(d.事实 || d.id || '').trim(), text: clueText(d.内容), record: clueText(d.记录), revealRaw: d.揭示条件 }
                 : { fact: '', text: clueText(d), record: '' },
         )
-        .filter((d) => d.text);
+        .filter((d) => d.text || (d.quiet && d.fact && d.record));
 }
+// 这条发现本轮能不能由插件主动交给正文（D67）：只记录的不给；写了揭示条件的，条件确定成立才给。
+// node 是编译后的节点，env 用状态里过滤过越序登记的 state.env。
+export function canOffer(node, d, env) {
+    if (d.quiet) return !1;
+    let cond = d.fact && node && node.reveal ? node.reveal.get(d.fact) : null;
+    return !cond || (!!env && evalCondition(cond, env).v === TRI.t);
+}
+// 能不能不经插件投放、自然取得：只记录的，或写了揭示条件的（玩家先做到也算）。只用来消「从没投放」的误报
+export const naturalFind = (node, d) => !!d.quiet || !!(d.fact && node && node.reveal && node.reveal.has(d.fact));
 
 export function nodeFactRefs(node) {
     let refs = /* @__PURE__ */ new Set();
@@ -439,6 +453,16 @@ function assumeHave(compiled, snap, config, have) {
     return { ...(snap || {}), facts, knowledge, tables };
 }
 
+// 登记检查用的进度：暂停的线、暂停全部当作照常进行（暂停不挡登记）
+function admitProg(prog) {
+    let lines = {};
+    for (let [k, v] of Object.entries((prog && prog.lines) || {})) {
+        let { state, ...rest } = v || {};
+        lines[k] = state === 'pause' ? rest : v;
+    }
+    return { ...prog, paused: !1, mainPaused: !1, sidePaused: !1, lines };
+}
+
 // 越序撤回的登记，要先补哪几个节点才合法（D63，用户 2026-12-02 定的 A：撤回卡片上一键补记前面的节点）。
 // 只在产出它的节点所在的线里、大纲排在前面、还没完成的节点中找：假设这些节点完成、线索都拿到（补记默认已核实），
 // 产出节点就开放；再逐个去掉不需要的，留最少的几个。返回节点编号（大纲顺序）；补哪些都开不了时返回 null。
@@ -452,15 +476,19 @@ export function withdrawnFillPlan(compiled, snap, prog, config, fact) {
         // 假设补上前面的节点时，「阶段结束时关闭」只认现在已经结束的阶段：不因一起假设了同阶段的收尾就判定补不了（D66 复审 V33-1）
         closedStages = doneStages(base),
         done = new Set(base.nodeStates.filter((s) => s.status === 'done').map((s) => s.node)),
-        overs = (prog && prog.overrides) || {};
-    for (let p of compiled.nodes.filter((n) => gives(n).includes(fact))) {
+        overs = (prog && prog.overrides) || {},
+        sources = compiled.nodes.filter((n) => gives(n).includes(fact)),
+        // 先按登记检查的口径看：已经有哪个来源真的开着，就不用再补（同一编号几处产出时，补完前面的节点可能开的是另一处，GPT D67 审阅 P2）
+        now = computeClueState(compiled, snap, admitProg(prog), config, { endedOpen: !0 });
+    if (now.nodeStates.some((x) => sources.includes(x.node) && x.open && x.open.v === TRI.t)) return [];
+    for (let p of sources) {
         let at = compiled.nodes.indexOf(p),
             // strict：按真实规则（补上之后阶段结束了，「阶段结束时关闭」的节点就关）；否则只认现在已经结束的阶段
             opens = (list, strict = !1) => {
                 let ov = { ...overs };
                 for (let n of list) ov[n.uid] = { ...(ov[n.uid] || {}), done: 'force' };
                 let have = new Set(list.flatMap(gives)),
-                    st = computeClueState(compiled, assumeHave(compiled, snap, config, have), { ...prog, overrides: ov }, config, strict ? {} : { closedStages }),
+                    st = computeClueState(compiled, assumeHave(compiled, snap, config, have), { ...admitProg(prog), overrides: ov }, config, strict ? { endedOpen: !0 } : { closedStages, endedOpen: !0 }),
                     s = st.nodeStates.find((x) => x.node === p);
                 return !!s && !!s.open && s.open.v === TRI.t;
             };
@@ -544,24 +572,23 @@ export function timedEntries(compiled, state, snap, prog, config) {
 // 越序登记检查（线索建行与登记方案 二.3）：只看还没认可的新登记。
 // 已认可的登记是起点；时间、关系等普通格子用现在的值；新登记里，产出它的节点前提成立的先纳入，再看它让哪些后继节点成立，
 // 直到不再变化。暂停的线、正常结束的线不挡（按照常进行算），没开始、错过、放弃的线挡。没有节点产出的线索（开线事件等）直接纳入。
-// accepted：已认可的编号集合。返回 { admit: 这次纳入的, held: 前提不成立的 }。
+// accepted：已认可的编号集合。返回 { admit: 这次纳入的, held: 前提不成立的, natural: 纳入时有可自然取得的来源开着的（D67） }。
 export function admitRegistrations(compiled, snap, prog, config, accepted) {
     let overs = prog.factOverrides || {},
         pending = /* @__PURE__ */ new Set(),
-        admit = /* @__PURE__ */ new Set();
+        admit = /* @__PURE__ */ new Set(),
+        // 纳入时，开放的来源里有只记录、或写了揭示条件的发现（D67）：本来就可能不经投放自然取得，「从没投放」不报
+        natural = /* @__PURE__ */ new Set();
     for (let [id, f] of (snap && snap.facts) || [])
         f && (f.status === 'confirmed' || f.claimed) && !accepted.has(id) && !(overs[id] && ['confirmed', 'kept'].includes(overs[id].status)) && pending.add(id);
-    if (!pending.size) return { admit, held: pending };
-    let producers = /* @__PURE__ */ new Map();
+    if (!pending.size) return { admit, held: pending, natural };
+    let producers = /* @__PURE__ */ new Map(),
+        nat = /* @__PURE__ */ new Map();
     for (let n of compiled.nodes)
-        for (let d of discoveryList(isPlainObject(n.item) ? n.item : {})) d.fact && producers.set(d.fact, [...(producers.get(d.fact) || []), n]);
+        for (let d of discoveryList(isPlainObject(n.item) ? n.item : {}))
+            d.fact && (producers.set(d.fact, [...(producers.get(d.fact) || []), n]), naturalFind(n, d) && nat.set(d.fact, [...(nat.get(d.fact) || []), n]));
     for (let id of [...pending]) producers.has(id) || (pending.delete(id), admit.add(id));
-    let lines = {};
-    for (let [k, v] of Object.entries(prog.lines || {})) {
-        let { state, ...rest } = v || {};
-        lines[k] = state === 'pause' ? rest : v;
-    }
-    let loose = { ...prog, paused: !1, mainPaused: !1, sidePaused: !1, lines },
+    let loose = admitProg(prog),
         stateOf = (held) => computeClueState(compiled, withHeld(snap, held, config && config.bindings), loose, config, { endedOpen: !0 }),
         // 写了「阶段结束时关闭」时，纳入的先后有影响（D66 复审 V33-1、复核 R1）：同一批里，先纳入不会让阶段结束的，会收尾的放到最后。
         // 合法的「先做后收尾」照常通过；没有合法顺序的（收尾之后才能做的关闭节点结果）照真实规则挡住
@@ -577,9 +604,9 @@ export function admitRegistrations(compiled, snap, prog, config, accepted) {
                 quiet = got.filter((id) => [...doneStages(stateOf(new Set([...pending].filter((x) => x !== id))))].every((u) => now.has(u)));
             quiet.length && (got = quiet);
         }
-        got.forEach((id) => (pending.delete(id), admit.add(id)));
+        got.forEach((id) => (pending.delete(id), admit.add(id), (nat.get(id) || []).some((n) => ok.has(n)) && natural.add(id)));
     }
-    return { admit, held: pending };
+    return { admit, held: pending, natural };
 }
 // 内存里改线索表的读视图（不写库）：事实行改状态；知情行改获知方式和可信度。
 // set：{ facts: Map(编号 → 'yes' | 'no'), knows: Map(knowKey → 'yes' | 'no') }。只改已有的行（读视图里按完整模板补过行）。
@@ -1062,11 +1089,14 @@ export function buildClueProjection(
                     over = clueProg && clueProg.factOverrides && clueProg.factOverrides[d.fact];
                 return !!(f && f.claimed) && !(over && over.status === 'revoked');
             },
-            got = finds.filter((d) => d.fact && effectiveFact(d.fact, snapshot, clueProg).confirmed),
-            voiced = finds.filter((d) => !got.includes(d) && isClaimed(d)),
-            held = finds.filter((d) => !got.includes(d) && !voiced.includes(d) && d.fact && notReady && notReady.has(d.fact)),
-            pending = finds.filter((d) => !got.includes(d) && !voiced.includes(d) && !held.includes(d)),
-            gotFacts = new Set([...got, ...voiced].map((d) => d.fact)),
+            // 只记录的（D67）：没拿到不提，拿到了也不自动列进本场，作者要本场回应就写进相关事实。
+            // 揭示条件没成立的：不进待发现、不进「还在准备」，也不进候选；已经拿到、已经说出的照常列（那是实际证据）
+            got = finds.filter((d) => !d.quiet && d.fact && effectiveFact(d.fact, snapshot, clueProg).confirmed),
+            voiced = finds.filter((d) => !d.quiet && !got.includes(d) && isClaimed(d)),
+            rest = finds.filter((d) => !got.includes(d) && !voiced.includes(d) && canOffer(node, d, state.env)),
+            held = rest.filter((d) => d.fact && notReady && notReady.has(d.fact)),
+            pending = rest.filter((d) => !held.includes(d)),
+            shown = new Set([...got, ...voiced, ...rest].map((d) => d.fact).filter(Boolean)),
             phase = choicePhase(snapshot, node);
         // 抉择待决定或正在演出：不给这个节点的发现内容，只给抉择材料（成功的结果不能当候选交给正文）
         phase && phase !== 'done' && ((pending = []), (held = []), lines.push(...choiceMaterial(node.choice, phase, snapshot.choices.stateOf(node.uid)?.rec, (o) => !o.whenCond || (state.env && evalCondition(o.whenCond, state.env).v === TRI.t))));
@@ -1117,12 +1147,14 @@ export function buildClueProjection(
                     }),
                 ),
                 voiced.forEach((d) => {
-                    (used.facts.push(d.fact), used.candidates.push({ fact: d.fact, record: d.record }));
+                    // 揭示条件还没成立的说法：原话照列，但不算插件投放过（GPT D67 审阅 P5）
+                    (used.facts.push(d.fact), canOffer(node, d, state.env) && used.candidates.push({ fact: d.fact, record: d.record }));
                 })));
         let known = [],
             claims = [];
         for (let id of nodeFactRefs(node)) {
-            if (gotFacts.has(id) || finds.some((d) => d.fact === id && !got.includes(d))) continue;
+            // 本场已经按发现列出的不重复；只记录、揭示条件没成立的发现，拿到了（或有人说出）才按相关事实带出
+            if (shown.has(id)) continue;
             let eff = effectiveFact(id, snapshot, clueProg),
                 fact = snapshot.facts && snapshot.facts.get(id);
             if (eff.confirmed) {

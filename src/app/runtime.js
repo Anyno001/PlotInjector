@@ -73,7 +73,7 @@ import {
     makeId,
     pushOutlineHistory,
 } from '../core/outline.js';
-import { discoveryList, clueText, otherLinesText, crossLineLoss } from '../core/clue-project.js';
+import { discoveryList, canOffer, clueText, otherLinesText, crossLineLoss } from '../core/clue-project.js';
 
 import { requestToText, auditOutlineRequest, dropConditionalBlocks } from '../core/clue-audit.js';
 
@@ -1475,7 +1475,8 @@ export function createRuntime({ data, notice, emit, askReason = async () => '' }
                 ? checkPersonasOnly({ manual: true })
                 : (toast('info', '线索模式需先确定本轮场景才能检测。'), null);
         let item = isPlainObject(focus.node.item) ? focus.node.item : {},
-            finds = discoveryList(item),
+            // 只交本轮能主动给正文的发现（D67）：只记录、揭示条件没成立的不列，免得从检测材料里露底
+            finds = discoveryList(item).filter((d) => canOffer(focus.node, d, c.state.env)),
             material = [
                 clueText(item.入口) && `入口：${clueText(item.入口)}`,
                 clueText(item.地点) && `地点：${clueText(item.地点)}`,
