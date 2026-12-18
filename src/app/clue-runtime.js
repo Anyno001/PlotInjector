@@ -782,7 +782,15 @@ export function createClueRuntime({ data, getProject, getProgress, setProgress, 
             problems: rows.problems,
         };
     }
-    let plot = createPlotOps({ api: acuApi, note, timeText: plotTimeTask });
+    let plot = createPlotOps({
+        api: acuApi,
+        note,
+        timeText: plotTimeTask,
+        own: () => {
+            let p = project();
+            return !!p && p.clue.ownPlot === !0;
+        },
+    });
     // 推进里的时间判断那一段：大纲里有时间条件，且时间绑定指向一张单行表里存在的列（SQL 按表名、列名读）时才加
     function plotTimeTask() {
         let p = project(),

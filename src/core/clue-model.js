@@ -314,6 +314,8 @@ export function normalizeClue(value) {
         // 多线：同时进行的支线最多几条（1 或 2，默认 1）；顶端小条提示开没开（默认开）。
         sideLimit: src.sideLimit === 2 ? 2 : 1,
         lineToast: src.lineToast !== !1,
+        // 推进判断用卡自带的推进任务：插件不复制推进预设、不追加场景和时间判断，只读当前预设输出的 <pi_scene>、<pi_time>（默认关）
+        ownPlot: src.ownPlot === !0,
         // 收起已结束的线时保留在表里的线索编号（方案 三.2「这条线索不收」）
         // 收起已结束的线（项目开关，默认开；实际是否自动收起还要看存储模式是否放行、本聊天是否开启）
         foldAuto: src.foldAuto !== !1,

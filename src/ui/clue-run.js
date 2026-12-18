@@ -254,6 +254,16 @@ function lineOpts(c, project) {
     )}</select></label>
           <label class="pi-check"><input type="checkbox" data-clue-linetoast${project.clue.lineToast !== !1 ? ' checked' : ''}><span>剧情线变化时在顶端提示（自动开始、支线已满、收起）</span></label></div>`;
 }
+// 推进判断交给卡自带的推进任务。只有 SQLite 存储会复制推进预设（生成前那次同步不看场景绑定），所以按存储模式显示
+const ownPlotOn = (project) => {
+    let api = acuApi();
+    return !!project.clue.ownPlot && !!api && typeof api.querySql == 'function';
+};
+function ownPlotOpts(project) {
+    let api = acuApi();
+    if (!api || typeof api.querySql != 'function') return '';
+    return `<div class="pi-row pi-line-opts"><label class="pi-check"><input type="checkbox" data-clue-ownplot${project.clue.ownPlot ? ' checked' : ''}><span>用卡自带的推进任务判断场景和时间</span></label></div>${project.clue.ownPlot ? '<p class="pi-hint">插件不再给推进预设追加判断，只读推进输出里的 &lt;pi_scene&gt; 和 &lt;pi_time&gt;；没输出就按填表结果走。</p>' : ''}`;
+}
 // 收起已结束的线：存储模式放行后才显示开关（方案 三.7、三.9）
 function foldOpts(project, foldChat) {
     let api = acuApi(),
@@ -312,7 +322,7 @@ export function renderClueRun(view, project, st7) {
         ${
             setOpen
                 ? `<div class="pi-rl-sec"><div class="pi-run-sec-hd">线索表格</div><div class="pi-tools is-c3"><button type="button" class="pi-btn is-sm" data-act="clue-prebuild" title="表已经建好、大纲后来又加了线索时用：把缺的行补进关键事实表、知情表；已有的行不动">补全表格…</button><button type="button" class="pi-btn is-sm" data-act="clue-labels-edit" title="修改关键事实表里已有线索的标签和登记口径">修改线索…</button><button type="button" class="pi-btn is-sm" data-act="clue-gen-template" title="在当前聊天的表格上加入三张线索表（带上大纲要用的行），并调整默认表的规则；先预览，确认后才写入">创建模板</button></div></div>
-        <div class="pi-rl-sec"><div class="pi-run-sec-hd">推进</div><div class="pi-pace"><span class="pi-pace-label">推进速度</span><div class="pi-seg">${PACES.map((pace) => `<button type="button" class="pi-seg-btn${pace.value === runtime.progress().pace ? ' is-sel' : ''}" data-act="pace" data-pace="${pace.value}">${pace.label}</button>`).join('')}</div></div>${lineOpts(c, project)}${multi ? foldOpts(project, clue.foldChat()) : ''}</div>
+        <div class="pi-rl-sec"><div class="pi-run-sec-hd">推进</div><div class="pi-pace"><span class="pi-pace-label">推进速度</span><div class="pi-seg">${PACES.map((pace) => `<button type="button" class="pi-seg-btn${pace.value === runtime.progress().pace ? ' is-sel' : ''}" data-act="pace" data-pace="${pace.value}">${pace.label}</button>`).join('')}</div></div>${lineOpts(c, project)}${ownPlotOpts(project)}${multi ? foldOpts(project, clue.foldChat()) : ''}</div>
         <div class="pi-rl-sec"><div class="pi-run-sec-hd">高级</div>${modeCard(project, !0)}${bindingCard(project, st7, c.snap.api ? c.snap.tables : null, !0)}</div>`
                 : ''
         }</div>`;
@@ -364,7 +374,7 @@ export function renderClueRun(view, project, st7) {
         ${unofferedHtml(c, project)}
         ${(c.hints || []).map((h) => `<p class="pi-hint is-warn">两表核对：${esc(h)}</p>`).join('')}
         ${notReadyCodes.length ? `<p class="pi-hint is-warn">本场有线索尚在准备，本轮暂不提供给正文：${esc(factNamesText(notReadyCodes))}。下次填表后自动补齐；长期没补齐可以用「补全表格」。</p>` : ''}
-        ${!c.prog.paused && d.plot && d.plot.items.length ? `<p class="pi-hint is-warn">数据库剧情推进预设「${esc(d.plot.preset)}」里启用了召回以外的任务：${esc(d.plot.items.map((x) => `「${x.task}」（输出${x.tags.join('、')}）`).join('、'))}。它们会替角色安排行动，可能和线索剧情抢方向。建议在数据库里先关掉，只留召回（插件不会替你改）。</p>` : ''}
+        ${!c.prog.paused && !ownPlotOn(project) && d.plot && d.plot.items.length ? `<p class="pi-hint is-warn">数据库剧情推进预设「${esc(d.plot.preset)}」里启用了召回以外的任务：${esc(d.plot.items.map((x) => `「${x.task}」（输出${x.tags.join('、')}）`).join('、'))}。它们会替角色安排行动，可能和线索剧情抢方向。建议在数据库里先关掉，只留召回（插件不会替你改）。</p>` : ''}
         <p class="pi-hint">本轮注入${clueEntry && clueEntry.content ? `约${estimateTokens(clueEntry.content)} token` : `内容为空${!c.snap.api ? '（数据库未连接）' : clueEntry && clueEntry.reason ? `（${esc(clueEntry.reason)}）` : ''}`}${last ? `；上次实际注入${new Date(last.at).toLocaleTimeString('zh-CN', { hour12: !1 })}，${last.chars}字` : ''}。</p>
         <p class="pi-hint">依据数据库最近一次填好的表格计算${d.lastTableUpdate ? `（表格${new Date(d.lastTableUpdate).toLocaleTimeString('zh-CN', { hour12: !1 })}更新）` : ''}。上一轮填表未完成就发送时，新线索晚一轮生效。</p>
         </div>
@@ -1841,6 +1851,11 @@ export function clueOnChange(view, target) {
           view.runtime.clue.scheduleSync(),
           view.renderBody(),
           !0)
+        : target.dataset.clueOwnplot !== void 0
+          ? (view.data.updateProject(view.projectId, (p) => ({ ...p, clue: normalizeClue({ ...p.clue, ownPlot: target.checked }) })),
+            view.runtime.clue.syncPlotPreset({ force: !0 }).catch(() => {}),
+            view.renderBody(),
+            !0)
         : target.dataset.clueFoldauto !== void 0
             ? (foldAutoToggle(view, target), !0)
             : target.dataset.clueLinetoast !== void 0

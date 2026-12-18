@@ -264,7 +264,8 @@ export function plotPresetConflicts(preset) {
             .split(/[,，\s]+/)
             .map((x) => x.trim().toLowerCase())
             .filter(Boolean);
-        let other = tags.filter((x) => !RECALL_TAGS.includes(x));
+        // <pi_scene>、<pi_time> 是给插件读的判断结果，不算抢方向
+        let other = tags.filter((x) => !RECALL_TAGS.includes(x) && x !== 'pi_scene' && x !== 'pi_time');
         other.length && out.push({ task: String(t.name || t.id || '未命名任务'), tags: other });
     }
     return out;

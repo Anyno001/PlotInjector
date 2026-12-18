@@ -5,6 +5,8 @@ import { chatMessages, hostWindow } from '../host/st.js';
 // 复制品按聊天绑定（官方 switchPlotPreset 只改当前聊天），原预设改了就重新生成；手改复制品会被覆盖。
 // 只给线索模式（跑团项目由外层 runtime.js 挡住）；d.off() 为真时不复制、不切换、不读场景。
 // d.timeText()：要加时间判断时返回那一段（大纲里有时间条件、时间绑定能用 SQL 读），否则 ''。
+// d.own() 为真（项目设了「用卡自带的推进任务」）：不复制、不追加；正用着复制品就切回原预设；每轮照样读当前预设输出的标签。
+// 和复制一样只在 SQLite 存储下生效：原生存储看不到这个开关，项目带着这个值也照旧不读（GPT D69 审阅 P2）。
 export const PLOT_WAIT = { ms: 2e3, step: 100 };
 const SYNC_GAP_MS = 2e4;
 const API_FNS = ['getCurrentPlotPreset', 'getPlotPresetDetails', 'importPlotPresetFromData', 'switchPlotPreset'];
@@ -35,6 +37,8 @@ export function createPlotOps(d) {
             name = src + PLOT_SUFFIX,
             base = api.getPlotPresetDetails(src);
         if (!base) return;
+        // 复制品留着不删（别的聊天可能还在用），原预设不动
+        if (d.own && d.own()) return void (cur !== src && api.switchPlotPreset(src) && d.note(`本聊天的推进预设换回「${src}」（项目用卡自带的推进任务）`));
         let timeText = (d.timeText && d.timeText()) || '',
             want = withSceneTask(base, name, timeText);
         if (!want) return;
@@ -56,7 +60,7 @@ export function createPlotOps(d) {
     // 直接读存着的）；别的情况最后一条不是用户消息时不动已有的判断（试算等不该把本轮跳时清掉）。
     async function awaitScene(type = '') {
         let api = d.api();
-        if (!usable(api) || !current(api).endsWith(PLOT_SUFFIX)) return void ((scene = null), (time = null));
+        if (!usable(api) || !((d.own && d.own() && typeof api.querySql == 'function') || current(api).endsWith(PLOT_SUFFIX))) return void ((scene = null), (time = null));
         let chat = chatMessages(),
             i = chat.length - 1;
         while (i >= 0 && chat[i] && chat[i].is_system) i--;

@@ -1,4 +1,4 @@
-// PlotInjector v0.4.34
+// PlotInjector v0.4.35
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -469,6 +469,8 @@ ${body}
       // 多线：同时进行的支线最多几条（1 或 2，默认 1）；顶端小条提示开没开（默认开）。
       sideLimit: src.sideLimit === 2 ? 2 : 1,
       lineToast: src.lineToast !== !1,
+      // 推进判断用卡自带的推进任务：插件不复制推进预设、不追加场景和时间判断，只读当前预设输出的 <pi_scene>、<pi_time>（默认关）
+      ownPlot: src.ownPlot === !0,
       // 收起已结束的线时保留在表里的线索编号（方案 三.2「这条线索不收」）
       // 收起已结束的线（项目开关，默认开；实际是否自动收起还要看存储模式是否放行、本聊天是否开启）
       foldAuto: src.foldAuto !== !1,
@@ -6778,7 +6780,7 @@ ${u.yaml}`].filter(Boolean).join(`
     ], out = [];
     for (let t of tasks) {
       if (!t || t.enabled === !1) continue;
-      let other = `${t.extractTags || ""},${t.extractInjectTags || ""}`.split(/[,，\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean).filter((x) => !RECALL_TAGS2.includes(x));
+      let other = `${t.extractTags || ""},${t.extractInjectTags || ""}`.split(/[,，\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean).filter((x) => !RECALL_TAGS2.includes(x) && x !== "pi_scene" && x !== "pi_time");
       other.length && out.push({ task: String(t.name || t.id || "未命名任务"), tags: other });
     }
     return out;
@@ -9857,6 +9859,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
       lastSync = Date.now();
       let src = cur.endsWith(PLOT_SUFFIX) ? cur.slice(0, -PLOT_SUFFIX.length) : cur, name = src + PLOT_SUFFIX, base = api.getPlotPresetDetails(src);
       if (!base) return;
+      if (d.own && d.own()) return void (cur !== src && api.switchPlotPreset(src) && d.note(`本聊天的推进预设换回「${src}」（项目用卡自带的推进任务）`));
       let timeText = d.timeText && d.timeText() || "", want = withSceneTask(base, name, timeText);
       if (!want) return;
       let have = api.getPlotPresetDetails(name), key = JSON.stringify(base) + timeText;
@@ -9870,7 +9873,7 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
     let readFor = /* @__PURE__ */ new WeakMap(), fresh = (msg) => !!msg && readFor.get(msg) === String(msg.mes ?? "");
     async function awaitScene(type = "") {
       let api = d.api();
-      if (!usable(api) || !current(api).endsWith(PLOT_SUFFIX)) return scene = null, void (time2 = null);
+      if (!usable(api) || !(d.own && d.own() && typeof api.querySql == "function" || current(api).endsWith(PLOT_SUFFIX))) return scene = null, void (time2 = null);
       let chat = chatMessages(), i = chat.length - 1;
       for (; i >= 0 && chat[i] && chat[i].is_system; ) i--;
       if (i < 0 || !chat[i]) return scene = null, void (time2 = null);
@@ -10600,7 +10603,15 @@ ${timeText}` : PLOT_SCENE_TEXT, clone = (x) => JSON.parse(JSON.stringify(x)), is
         problems: rows2.problems
       };
     }
-    let plot = createPlotOps({ api: acuApi, note, timeText: plotTimeTask });
+    let plot = createPlotOps({
+      api: acuApi,
+      note,
+      timeText: plotTimeTask,
+      own: () => {
+        let p = project();
+        return !!p && p.clue.ownPlot === !0;
+      }
+    });
     function plotTimeTask() {
       let p = project(), c = p && compute();
       if (!c || !usesTimeCond(c.compiled)) return "";
@@ -19010,6 +19021,10 @@ ${mainLines}`,
     )}</select></label>
           <label class="pi-check"><input type="checkbox" data-clue-linetoast${project.clue.lineToast !== !1 ? " checked" : ""}><span>剧情线变化时在顶端提示（自动开始、支线已满、收起）</span></label></div>`;
   }
+  function ownPlotOpts(project) {
+    let api = acuApi();
+    return !api || typeof api.querySql != "function" ? "" : `<div class="pi-row pi-line-opts"><label class="pi-check"><input type="checkbox" data-clue-ownplot${project.clue.ownPlot ? " checked" : ""}><span>用卡自带的推进任务判断场景和时间</span></label></div>${project.clue.ownPlot ? '<p class="pi-hint">插件不再给推进预设追加判断，只读推进输出里的 &lt;pi_scene&gt; 和 &lt;pi_time&gt;；没输出就按填表结果走。</p>' : ""}`;
+  }
   function foldOpts(project, foldChat) {
     let api = acuApi(), storage = api && typeof api.querySql == "function" ? "sqlite" : "native";
     return !api || !FOLD_AUTO_RELEASED[storage] ? "" : `<div class="pi-row pi-line-opts"><label class="pi-check"><input type="checkbox" data-clue-foldauto${project.clue.foldAuto !== !1 ? " checked" : ""}><span>收起已结束的线</span></label></div><p class="pi-hint">已结束剧情线的表格行移入插件记录并从表格删除，剧情判断不受影响。</p>`;
@@ -19033,7 +19048,7 @@ ${mainLines}`,
       };
     }), last = clue.lastInjected(), b0 = project.clue.bindings, unbound = !(b0.facts.length || b0.knowledge.length), setOpen = st72.setOpen !== void 0 ? st72.setOpen : unbound || !c.snap.api, mode0 = (PLOT_MODES.find((m) => m.value === project.clue.mode) || PLOT_MODES[0]).label, setSummary = [mode0, unbound ? "表格未绑定" : "表格已绑定", `推进速度${(PACES.find((x) => x.value === runtime.progress().pace) || PACES[1]).label}`].join("，"), settings = `<div class="pi-card pi-run-set"><h3><button type="button" class="pi-run-fold" data-act="run-set-toggle" aria-expanded="${setOpen}">${foldIcon(setOpen)}<span>运行设置</span></button>${setOpen ? "" : `<span class="pi-meta" title="${esc(setSummary)}">${esc(setSummary)}</span>`}</h3>
         ${setOpen ? `<div class="pi-rl-sec"><div class="pi-run-sec-hd">线索表格</div><div class="pi-tools is-c3"><button type="button" class="pi-btn is-sm" data-act="clue-prebuild" title="表已经建好、大纲后来又加了线索时用：把缺的行补进关键事实表、知情表；已有的行不动">补全表格…</button><button type="button" class="pi-btn is-sm" data-act="clue-labels-edit" title="修改关键事实表里已有线索的标签和登记口径">修改线索…</button><button type="button" class="pi-btn is-sm" data-act="clue-gen-template" title="在当前聊天的表格上加入三张线索表（带上大纲要用的行），并调整默认表的规则；先预览，确认后才写入">创建模板</button></div></div>
-        <div class="pi-rl-sec"><div class="pi-run-sec-hd">推进</div><div class="pi-pace"><span class="pi-pace-label">推进速度</span><div class="pi-seg">${PACES.map((pace) => `<button type="button" class="pi-seg-btn${pace.value === runtime.progress().pace ? " is-sel" : ""}" data-act="pace" data-pace="${pace.value}">${pace.label}</button>`).join("")}</div></div>${lineOpts(c, project)}${multi ? foldOpts(project, clue.foldChat()) : ""}</div>
+        <div class="pi-rl-sec"><div class="pi-run-sec-hd">推进</div><div class="pi-pace"><span class="pi-pace-label">推进速度</span><div class="pi-seg">${PACES.map((pace) => `<button type="button" class="pi-seg-btn${pace.value === runtime.progress().pace ? " is-sel" : ""}" data-act="pace" data-pace="${pace.value}">${pace.label}</button>`).join("")}</div></div>${lineOpts(c, project)}${ownPlotOpts(project)}${multi ? foldOpts(project, clue.foldChat()) : ""}</div>
         <div class="pi-rl-sec"><div class="pi-run-sec-hd">高级</div>${modeCard(project, !0)}${bindingCard(project, st72, c.snap.api ? c.snap.tables : null, !0)}</div>` : ""}</div>`, labelRow = multi ? labelsPendingHtml(project, c) : "", noDb = !c.snap.api, lack = noDb ? [] : problems2.filter((p) => /^缺少表「/.test(p)), lackRow = lack.length ? `<div class="pi-row is-todo"><p class="pi-hint is-warn">当前聊天还没有线索表（${esc(lack.map((p) => p.replace(/^缺少表/, "")).join("、"))}）。</p><button type="button" class="pi-btn is-sm is-primary" data-act="clue-gen-template">创建模板</button></div>` : "", rowBtn = (text6, act, label, tip = "", remake = !1) => `<div class="pi-row is-todo"><p class="pi-hint is-warn"${tip ? ` title="${esc(tip)}"` : ""}>${esc(text6)}</p><button type="button" class="pi-btn is-sm" data-act="${act}">${label}</button>${remake ? '<button type="button" class="pi-btn is-sm is-ghost" data-act="clue-gen-template" title="表格出了问题时用：按大纲重新生成线索模板写入当前聊天，先预览，确认后才写入">重新创建模板</button>' : ""}</div>`, gapHit = !1, problemRows = problems2.filter((p) => !lack.includes(p)).map((p) => {
       let gap = /^事实表里没有这些编号的行：(.+?)（/.exec(p);
       return gap ? (gapHit = !0, rowBtn(`关键事实表里还没有这些线索的行：${factNamesText(gap[1].split("、").filter(Boolean))}。`, "clue-prebuild", "补全表格", gap[1], !0)) : /^表「.*缺少.*列|已核实值|方式列/.test(p) ? rowBtn(p, "run-set-open", "打开表格绑定", "", !0) : `<p class="pi-hint is-warn">${esc(noDb && p === c.snap.problems[0] ? "没有检测到数据库插件（shujuku），当前无法注入。剧情线的进度不受影响，装好并开启数据库插件后接着用。" : p)}</p>`;
@@ -19053,7 +19068,7 @@ ${mainLines}`,
         ${unofferedHtml(c, project)}
         ${(c.hints || []).map((h) => `<p class="pi-hint is-warn">两表核对：${esc(h)}</p>`).join("")}
         ${notReadyCodes.length ? `<p class="pi-hint is-warn">本场有线索尚在准备，本轮暂不提供给正文：${esc(factNamesText(notReadyCodes))}。下次填表后自动补齐；长期没补齐可以用「补全表格」。</p>` : ""}
-        ${!c.prog.paused && d.plot && d.plot.items.length ? `<p class="pi-hint is-warn">数据库剧情推进预设「${esc(d.plot.preset)}」里启用了召回以外的任务：${esc(d.plot.items.map((x) => `「${x.task}」（输出${x.tags.join("、")}）`).join("、"))}。它们会替角色安排行动，可能和线索剧情抢方向。建议在数据库里先关掉，只留召回（插件不会替你改）。</p>` : ""}
+        ${!c.prog.paused && !ownPlotOn(project) && d.plot && d.plot.items.length ? `<p class="pi-hint is-warn">数据库剧情推进预设「${esc(d.plot.preset)}」里启用了召回以外的任务：${esc(d.plot.items.map((x) => `「${x.task}」（输出${x.tags.join("、")}）`).join("、"))}。它们会替角色安排行动，可能和线索剧情抢方向。建议在数据库里先关掉，只留召回（插件不会替你改）。</p>` : ""}
         <p class="pi-hint">本轮注入${clueEntry && clueEntry.content ? `约${estimateTokens(clueEntry.content)} token` : `内容为空${c.snap.api ? clueEntry && clueEntry.reason ? `（${esc(clueEntry.reason)}）` : "" : "（数据库未连接）"}`}${last ? `；上次实际注入${new Date(last.at).toLocaleTimeString("zh-CN", { hour12: !1 })}，${last.chars}字` : ""}。</p>
         <p class="pi-hint">依据数据库最近一次填好的表格计算${d.lastTableUpdate ? `（表格${new Date(d.lastTableUpdate).toLocaleTimeString("zh-CN", { hour12: !1 })}更新）` : ""}。上一轮填表未完成就发送时，新线索晚一轮生效。</p>
         </div>
@@ -19465,7 +19480,8 @@ ${mainLines}`,
     note !== null && (view.runtime.clue.act({ kind: "fact", target: code, value: pick, note }), view.renderBody());
   }
   function clueOnChange(view, target) {
-    return target.dataset.clueSidelimit !== void 0 ? (view.data.updateProject(view.projectId, (p) => ({ ...p, clue: normalizeClue({ ...p.clue, sideLimit: Number(target.value) }) })), view.runtime.clue.invalidate("line-limit"), view.runtime.clue.scheduleSync(), view.renderBody(), !0) : target.dataset.clueFoldauto !== void 0 ? (foldAutoToggle(view, target), !0) : target.dataset.clueLinetoast !== void 0 ? (view.data.updateProject(view.projectId, (p) => ({ ...p, clue: normalizeClue({ ...p.clue, lineToast: target.checked }) })), view.renderBody(), !0) : !1;
+    return target.dataset.clueSidelimit !== void 0 ? (view.data.updateProject(view.projectId, (p) => ({ ...p, clue: normalizeClue({ ...p.clue, sideLimit: Number(target.value) }) })), view.runtime.clue.invalidate("line-limit"), view.runtime.clue.scheduleSync(), view.renderBody(), !0) : target.dataset.clueOwnplot !== void 0 ? (view.data.updateProject(view.projectId, (p) => ({ ...p, clue: normalizeClue({ ...p.clue, ownPlot: target.checked }) })), view.runtime.clue.syncPlotPreset({ force: !0 }).catch(() => {
+    }), view.renderBody(), !0) : target.dataset.clueFoldauto !== void 0 ? (foldAutoToggle(view, target), !0) : target.dataset.clueLinetoast !== void 0 ? (view.data.updateProject(view.projectId, (p) => ({ ...p, clue: normalizeClue({ ...p.clue, lineToast: target.checked }) })), view.renderBody(), !0) : !1;
   }
   function clueOnInput(view, target) {
     if (target.dataset.clueLineQ === void 0) return !1;
@@ -19714,7 +19730,7 @@ ${mainLines}`,
       return x.revoked ? `<p class="pi-hint pi-unoffered">已作废（按未获得处理）：<span title="${esc(`${x.id} ${text6}`)}">${esc(short2)}</span> <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-restore" data-id="${esc(x.id)}" title="解除作废，恢复按表格判断；不恢复已清除的记录">解除作废</button></p>` : `<p class="pi-hint is-warn pi-unoffered">正文可能自行编造：<span title="${esc(`${x.id} ${text6}`)}">${esc(short2)}</span> <button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-keep" data-id="${esc(x.id)}" title="视为已发生，剧情照常推进">保留</button><button type="button" class="pi-btn is-sm is-ghost" data-act="clue-fact-void" data-id="${esc(x.id)}" title="视为未发生，表格改回未获得；以后查到了点「解除作废」">作废</button><span class="pi-unoffered-tip">保留：视为已发生；作废：视为未发生</span></p>`;
     }).join("");
   }
-  var CLUE_STATUS_BADGE, FOCUS_SOURCE, BINDING_EXAMPLE, FACT_NAMES, dText, startFace, clueActions, LINE_BADGE, LINE_TABS, FOLD_WHY, labelDrafts, draftKey, labelJob, voidAsked, LABEL_CONCURRENCY, labelProgress, init_clue_run = __esm({
+  var CLUE_STATUS_BADGE, FOCUS_SOURCE, BINDING_EXAMPLE, FACT_NAMES, dText, ownPlotOn, startFace, clueActions, LINE_BADGE, LINE_TABS, FOLD_WHY, labelDrafts, draftKey, labelJob, voidAsked, LABEL_CONCURRENCY, labelProgress, init_clue_run = __esm({
     "src/ui/clue-run.js"() {
       init_lines();
       init_choice_card();
@@ -19755,6 +19771,10 @@ knowledge:
 scene: {路径: 线索控制表/主线/当前场景, 离场值: 无}
 time: {路径: [全局数据表/全局状态/当前时间, 线索控制表/主线/当前时间]}
 `, FACT_NAMES = /* @__PURE__ */ new Map(), dText = (d) => d.text || d.record || "";
+      ownPlotOn = (project) => {
+        let api = acuApi();
+        return !!project.clue.ownPlot && !!api && typeof api.querySql == "function";
+      };
       startFace = (text6) => text6 ? `${ICONS.spark}<span>${text6}</span>` : `${ICONS.check}<span>已全部填好</span>`;
       clueActions = {
         ...choiceRunActions,
@@ -37155,7 +37175,7 @@ ${suffix.trim()}` : body;
   }
 
   // src/index.js
-  var VERSION = "0.4.34", KEY2 = "__plotInjector", BUTTON = "剧情注入";
+  var VERSION = "0.4.35", KEY2 = "__plotInjector", BUTTON = "剧情注入";
   function boot() {
     let host = hostWindow();
     if (host[KEY2] && typeof host[KEY2].destroy == "function")
